@@ -41,16 +41,37 @@ import {
 import {
   STAGE2_SCALE_SYSTEM_TEXT,
   STAGE2_SYSTEM_TEXT,
+  STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT,
 } from "./stage2SystemText"
 
 /** 2段目の指示の版 */
 export const STAGE2_TEMPLATE_VERSION = "stage2-5"
+/**
+ * 点を加減する選択肢を作らせない2段目の指示の版（`STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT` の文言を変えたら
+ * 上げる）。採点方式の問いで「正誤方式のまま」を選んで案を作り直した run は、この版で見分ける
+ */
+export const STAGE2_WITHOUT_ADJUST_TEMPLATE_VERSION = "stage2-without-adjust-1"
 /** 類型方式の設問の2段目の指示の版（`STAGE2_SCALE_SYSTEM_TEXT` の文言を変えたら上げる） */
 export const STAGE2_SCALE_TEMPLATE_VERSION = "stage2-scale-1"
 
-/** 設問の方式で使う2段目の指示の版（類型方式の設問か） */
-export const stage2TemplateVersionFor = (isScaleQuestion: boolean): string =>
-  isScaleQuestion ? STAGE2_SCALE_TEMPLATE_VERSION : STAGE2_TEMPLATE_VERSION
+/**
+ * 設問の方式で使う2段目の指示の版（類型方式の設問か・点を加減する選択肢を作らせないか）。
+ * 類型方式の設問はもともと点を加減する選択肢を作らせない
+ */
+export function stage2TemplateVersionFor(
+  isScaleQuestion: boolean,
+  withoutAdjust = false
+): string {
+  if (isScaleQuestion) return STAGE2_SCALE_TEMPLATE_VERSION
+  return withoutAdjust
+    ? STAGE2_WITHOUT_ADJUST_TEMPLATE_VERSION
+    : STAGE2_TEMPLATE_VERSION
+}
+
+/** 点を加減する選択肢を作らせずに作った2段目の run か（送り直しでも同じ指示にする） */
+export const isWithoutAdjustStage2Run = (run: {
+  templateVersion: string
+}): boolean => run.templateVersion === STAGE2_WITHOUT_ADJUST_TEMPLATE_VERSION
 
 /** 案の名前・説明・助言の文案・選択肢の理由の字数の上限 */
 export const STAGE2_LABEL_MAX_LENGTH = 30
@@ -82,6 +103,8 @@ interface Stage2RequestInput {
    * 類型の節を置き、類型方式の指示にする
    */
   scaleLevels?: readonly ScaleLevelForPrompt[]
+  /** 点を加減する選択肢を作らせない（正誤方式のまま案を作り直すとき。類型方式の設問では効かない） */
+  withoutAdjust?: boolean
   /**
    * 送る答案（この並びで A1, A2, … を振る）。教員の「その他」の指示は再採点（1段目）への
    * 指示なので、ここには送らない
@@ -140,7 +163,11 @@ export function buildStage2RequestParts(
   const scaleLevels = input.scaleLevels ?? []
   return {
     systemText:
-      scaleLevels.length > 0 ? STAGE2_SCALE_SYSTEM_TEXT : STAGE2_SYSTEM_TEXT,
+      scaleLevels.length > 0
+        ? STAGE2_SCALE_SYSTEM_TEXT
+        : input.withoutAdjust
+          ? STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT
+          : STAGE2_SYSTEM_TEXT,
     fixedParts: joinPromptSegments([
       formatScaleLevelsSection(scaleLevels) ??
         formatPointsSection(input.points),
@@ -199,18 +226,26 @@ const SCALE_OPTION_SCHEMA = strictObject({
  * 2段目の出力の形。答案の番号は送った番号の enum で縛る。
  *
  * 類型方式の設問（`isScaleQuestion`）は、選択肢を類型にする形（`SCALE_OPTION_SCHEMA`）にする。
- * 類型の id は enum を null と組めないので、検証（`stage2OptionValidator.ts`）で確かめる
+ * 類型の id は enum を null と組めないので、検証（`stage2OptionValidator.ts`）で確かめる。
+ * 点を加減する選択肢を作らせないとき（`withoutAdjust`）は、効き方を set だけに縛る
  */
 export function buildStage2OutputSchema(
   answerKeys: readonly string[],
-  isScaleQuestion = false
+  isScaleQuestion = false,
+  withoutAdjust = false
 ): GradingJsonSchema {
   const pointOption = strictObject({
-    effectKind: {
-      type: "string",
-      enum: RUBRIC_EFFECT_KINDS,
-      description: "adjust=点を加減する / set=判定と点を決める",
-    },
+    effectKind: withoutAdjust
+      ? {
+          type: "string",
+          enum: ["set"],
+          description: "この設問では常に set（判定と点を決める）",
+        }
+      : {
+          type: "string",
+          enum: RUBRIC_EFFECT_KINDS,
+          description: "adjust=点を加減する / set=判定と点を決める",
+        },
     pointDelta: {
       type: ["number", "null"],
       description: "adjust のときの加減（減点は負）。set のときは null",

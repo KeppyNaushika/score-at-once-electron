@@ -14,8 +14,9 @@
  * - 選択肢のクリックは選ぶだけ（ダブルクリックでも決めない）。カードの「次へ」「戻る」と、問いかけのタブを
  *   開いている間いつでも効く Ctrl/⌘+Enter・Ctrl/⌘+Shift+Enter（選択の場面の外・欄の中・自分で採点の中でも。
  *   変換中・部分点の入力欄を開いている間・タブを閉じているあいだは効かない）
- * - 「自分で採点する」は一覧の答案を ←→ で移り（クリックでも移れる）、採点キー（数字は部分点）か
- *   「自分で採点」のボタン（自分で採点の最中だけ押せる）で点を付ける（下書き。一覧に斜線で出る）
+ * - 「自分で採点する」は選ばなくても使える。一覧の答案を ←→・WASD で移り（クリックでも移れる）、採点キー
+ *   （数字は部分点）か「自分で採点」のボタンで点を付ける（下書き。一覧に斜線で出る）。付けると焦点が
+ *   「自分で採点する」へ移り、点が1つも無いうちは「次へ」で進めない
  * - 「その他」の欄は ↓ で入り、1行目の ↑ で戻る（2行目の ↑ は戻らない）。素の Enter・変換中の
  *   Enter では送らず、Ctrl/⌘+Enter で決める。中身は1打鍵ごとに案ごとの行へ書き（問いを移っても
  *   読み込み直しても残る）、確定のとき「その他」を選んでいない問いの中身（行）は捨てる
@@ -543,6 +544,34 @@ function installFakeElectronApi() {
 }
 
 /** 教員の層へ書く口が1つも呼ばれていないか */
+type ProposalDraftInput = Parameters<
+  typeof fakeAiGradingApi.recordProposalDraft
+>[0]
+/** 自分で採点の点（答案の順は問わない） */
+const byAttempt = (scores: ProposalDraftInput["manualScores"]) =>
+  [...scores].sort((left, right) =>
+    left.attemptId.localeCompare(right.attemptId)
+  )
+/** 最後に書いた案の下書きが、この答えか（自分で採点の点は答案の順を問わない） */
+async function expectLastProposalDraft(expected: ProposalDraftInput) {
+  await waitFor(() => {
+    const actual = fakeAiGradingApi.recordProposalDraft.mock.calls.at(-1)?.[0]
+    expect(actual).toBeDefined()
+    expect({
+      ...actual,
+      manualScores: byAttempt(actual?.manualScores ?? []),
+    }).toEqual({ ...expected, manualScores: byAttempt(expected.manualScores) })
+  })
+}
+
+/** 推奨（部分点 2点）の点 */
+const recommendedPartialOf = (attemptId: string) => ({
+  attemptId,
+  status: "partial",
+  partialScore: 2,
+  scaleLevelId: null,
+})
+
 function expectNoTeacherLayerWrites() {
   expect(fakeAiGradingApi.commitProposalResponse).not.toHaveBeenCalled()
   expect(fakeAiGradingApi.writeQuestioningScores).not.toHaveBeenCalled()
@@ -643,6 +672,7 @@ function QuestioningHarness({
     itemsPerLine: display.itemsPerLine,
     viewSettings,
     pinnedExamStudentIds: questioning.pinnedExamStudentIds,
+    selectionOverride: questioning.gridSelectionOverride,
   })
   const selectionOverride = questioning.gridSelectionOverride
   const selectedIds = selectionOverride?.selectedIds ?? grid.selectedIds
@@ -683,14 +713,10 @@ function QuestioningHarness({
           visibleItems={grid.visibleItems}
           visibleIds={grid.visibleIds}
           selectedIds={selectedIds}
-          onSelect={
-            selectionOverride
-              ? (id) => selectionOverride.select(id)
-              : grid.handleSelectAnswer
-          }
+          onSelect={selectionOverride?.select ?? grid.handleSelectAnswer}
           onReplaceSelection={(ids) =>
             selectionOverride
-              ? ids.forEach(selectionOverride.select)
+              ? selectionOverride.replace(ids)
               : grid.setSelection(new Set(ids))
           }
           totalCount={reviewedAnswers.length}
@@ -830,9 +856,9 @@ describe("AI 採点の問いかけ", () => {
 
     await userEvent.keyboard("{ArrowDown}")
     expect(draftStatusOf("s-c")).toBe("incorrect")
-    // 「自分で採点する」はまだ点を付けていないので斜線なし
+    // 「自分で採点する」は、点を付けていない答案に推奨の点を入れる
     await userEvent.keyboard("{ArrowDown}")
-    expect(draftStatusOf("s-c")).toBeNull()
+    expect(draftStatusOf("s-c")).toBe("partial")
     await userEvent.keyboard("{ArrowUp}{Enter}")
 
     // 次の問い（答案は s-a だけ）。絞り込みを外すと、決めた問いの答案にも斜線が残っている
@@ -979,13 +1005,16 @@ describe("AI 採点の問いかけ", () => {
     await userEvent.keyboard("3")
     await userEvent.keyboard("f")
     await waitFor(() => expect(draftStatusOf("s-b")).toBe("partial"))
-    // 付けていない答案に斜線は出さない
-    expect(draftStatusOf("s-a")).toBeNull()
+    // 付けた部分点の点は札で出す（斜線は状態の色だけなので）
+    expect(
+      within(cellOf("s-b")).getByTestId("ai-draft-points")
+    ).toHaveTextContent("→ 3点")
+    // 付けていない答案は推奨の点（部分点 2点）で入る
+    expect(draftStatusOf("s-a")).toBe("partial")
     expectNoTeacherLayerWrites()
 
     await userEvent.keyboard("{Enter}")
-    await waitFor(() =>
-      expect(fakeAiGradingApi.recordProposalDraft).toHaveBeenCalledWith({
+    await expectLastProposalDraft({
         proposalId: "proposal-sign",
         optionId: null,
         freeText: "",
@@ -1002,14 +1031,116 @@ describe("AI 採点の問いかけ", () => {
             partialScore: 3,
             scaleLevelId: null,
           },
+          recommendedPartialOf(attemptA.id),
         ],
       })
-    )
     await card("単位まで正しい")
     expectNoTeacherLayerWrites()
   })
 
-  it("「自分で採点」のボタンは自分で採点の最中だけ押せ、採点キーと同じく焦点の答案に下書きを付ける", async () => {
+  it("推奨に焦点があるまま一部の答案に点を付けると自分で採点になり、付けていない答案は推奨の点で入る（WASD でも答案を移れる）", async () => {
+    renderView()
+    await card("移項で符号を誤った")
+    await waitFor(() => expect(gridAnswerIds()).toEqual(["s-c", "s-b", "s-a"]))
+    await waitFor(() => expect(selectedIdsShown()).toBe("s-c"))
+    // d で右、a で左（一覧の並びの向きで読む）
+    await userEvent.keyboard("d")
+    expect(selectedIdsShown()).toBe("s-b")
+    await userEvent.keyboard("a")
+    expect(selectedIdsShown()).toBe("s-c")
+    // 推奨に焦点があるまま e で付けると、ほかの答案は推奨の斜線のまま。焦点は推奨に残る
+    await userEvent.keyboard("e")
+    expect(draftStatusOf("s-c")).toBe("correct")
+    expect(draftStatusOf("s-b")).toBe("partial")
+    expect(draftStatusOf("s-a")).toBe("partial")
+    expect(focusedOption()).toHaveTextContent("部分点")
+    expect(selectedIdsShown()).toBe("s-b")
+    expectNoTeacherLayerWrites()
+
+    await userEvent.keyboard("{Enter}")
+    await expectLastProposalDraft({
+        proposalId: "proposal-sign",
+        optionId: null,
+        freeText: "",
+        manualScores: [
+          {
+            attemptId: attemptC.id,
+            status: "correct",
+            partialScore: null,
+            scaleLevelId: null,
+          },
+          recommendedPartialOf(attemptB.id),
+          recommendedPartialOf(attemptA.id),
+        ],
+      })
+
+    // 確定: 自分で採点として、付けた点と推奨の点をすべて自分の採点として書き、答えを確定済みにする
+    await card("単位まで正しい")
+    await userEvent.keyboard("{Enter}")
+    await card("どの案にも入らない答案")
+    await userEvent.keyboard("{ArrowDown}e{Enter}")
+    const review = await screen.findByRole("region", { name: "見直し" })
+    await userEvent.click(
+      within(review).getByRole("button", { name: "採点に反映する" })
+    )
+    await waitFor(() =>
+      expect(fakeAiGradingApi.markQuestioningCommitted).toHaveBeenCalled()
+    )
+    expect(fakeAiGradingApi.commitProposalResponse).toHaveBeenCalledWith({
+      responseId: "response-1",
+      examStudentIds: ["s-c", "s-b", "s-a"],
+    })
+    expect(fakeAiGradingApi.writeQuestioningScores).toHaveBeenCalledWith({
+      cropRegionId: CROP_REGION_ID,
+      scores: expect.arrayContaining([
+        {
+          examStudentId: "s-c",
+          status: "correct",
+          partialScore: null,
+          scaleLevelId: null,
+        },
+      ]),
+    })
+    expect(fakeAiGradingApi.markQuestioningCommitted).toHaveBeenCalledWith({
+      proposalResponseIds: ["response-1"],
+      attemptResponseIds: [expect.any(String)],
+    })
+  })
+
+  it("自分で採点は ⌘/Ctrl+A・Shift+クリック・⌘/Ctrl+クリックでまとめて選び、まとめて付ける", async () => {
+    const user = userEvent.setup()
+    renderView()
+    await card("移項で符号を誤った")
+    await waitFor(() => expect(gridAnswerIds()).toEqual(["s-c", "s-b", "s-a"]))
+    await waitFor(() => expect(selectedIdsShown()).toBe("s-c"))
+    // Shift+クリックで範囲を選ぶ
+    await user.keyboard("{Shift>}")
+    await user.click(cellOf("s-b"))
+    await user.keyboard("{/Shift}")
+    expect(selectedIdsShown()).toBe("s-c,s-b")
+    // ⌘/Ctrl+クリックで外す・足す
+    await user.keyboard("{Control>}")
+    await user.click(cellOf("s-c"))
+    await user.click(cellOf("s-a"))
+    await user.keyboard("{/Control}")
+    expect(selectedIdsShown()).toBe("s-b,s-a")
+    // 選んだ答案にまとめて付ける（複数のときは選びを保つ）
+    await user.keyboard("o")
+    expect(draftStatusOf("s-b")).toBe("incorrect")
+    expect(draftStatusOf("s-a")).toBe("incorrect")
+    // 付けていない答案は推奨の斜線のまま
+    expect(draftStatusOf("s-c")).toBe("partial")
+    expect(selectedIdsShown()).toBe("s-b,s-a")
+    // ⌘/Ctrl+A で問いの答案を全部選ぶ
+    await user.keyboard("{Control>}a{/Control}")
+    expect(selectedIdsShown()).toBe("s-c,s-b,s-a")
+    await user.keyboard("e")
+    expect(draftStatusOf("s-c")).toBe("correct")
+    expect(draftStatusOf("s-a")).toBe("correct")
+    expectNoTeacherLayerWrites()
+  })
+
+  it("「自分で採点」のボタンは選ばなくても押せ、採点キーと同じく焦点の答案に下書きを付ける", async () => {
     renderView()
     await card("移項で符号を誤った")
     await waitFor(() => expect(gridAnswerIds()).toEqual(["s-c", "s-b", "s-a"]))
@@ -1017,13 +1148,11 @@ describe("AI 採点の問いかけ", () => {
       screen.getByRole("region", { name: "自分で採点" })
     const scoringButton = (name: RegExp) =>
       within(scoringSection()).getByRole("button", { name })
-    // 始める前は押せない
-    expect(scoringButton(/^誤答$/)).toBeDisabled()
-    expect(scoringButton(/^部分点入力/)).toBeDisabled()
-
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}")
+    // 推奨に焦点があるままでも、焦点の答案があり押せる
+    expect(focusedOption()).not.toHaveTextContent("自分で採点する")
     await waitFor(() => expect(selectedIdsShown()).toBe("s-c"))
     expect(scoringButton(/^誤答$/)).toBeEnabled()
+    expect(scoringButton(/^部分点入力/)).toBeEnabled()
 
     // 誤答のボタンで付けると、一覧に斜線で出て次の答案へ（o と同じ）
     await userEvent.click(scoringButton(/^誤答$/))
@@ -1038,8 +1167,7 @@ describe("AI 採点の問いかけ", () => {
     expectNoTeacherLayerWrites()
 
     await userEvent.keyboard("{Enter}")
-    await waitFor(() =>
-      expect(fakeAiGradingApi.recordProposalDraft).toHaveBeenCalledWith({
+    await expectLastProposalDraft({
         proposalId: "proposal-sign",
         optionId: null,
         freeText: "",
@@ -1056,9 +1184,9 @@ describe("AI 採点の問いかけ", () => {
             partialScore: 3,
             scaleLevelId: null,
           },
+          recommendedPartialOf(attemptA.id),
         ],
       })
-    )
     expectNoTeacherLayerWrites()
   })
 
@@ -1306,21 +1434,23 @@ describe("問いかけの「戻る」「次へ」と問いの一覧", () => {
     expect(await card(UNIT)).toBeInTheDocument()
   })
 
-  it("「自分で採点する」では、ボタンで始めて、付けた下書きで「次へ」決める", async () => {
+  it("「自分で採点する」は点を付けるまで「次へ」で進めず、付けた下書きで「次へ」決める", async () => {
     renderView()
     await card(SIGN)
     await waitFor(() => expect(gridAnswerIds()).toEqual(["s-c", "s-b", "s-a"]))
     await userEvent.keyboard("{ArrowDown}{ArrowDown}")
-    await userEvent.click(
-      within(await card(SIGN)).getByRole("button", {
-        name: /^自分で採点を始める/,
-      })
+    expect(await nextButton(SIGN)).toBeDisabled()
+    expect(await card(SIGN)).toHaveTextContent(
+      "採点キーか採点ボタンで答案に点を付けると次へ進めます"
     )
+    await userEvent.keyboard("{Enter}")
+    expect(await card(SIGN)).toBeInTheDocument()
+    expect(fakeAiGradingApi.recordProposalDraft).not.toHaveBeenCalled()
     await waitFor(() => expect(selectedIdsShown()).toBe("s-c"))
     await userEvent.keyboard("o")
+    expect(await nextButton(SIGN)).toBeEnabled()
     await userEvent.click(await nextButton(SIGN))
-    await waitFor(() =>
-      expect(fakeAiGradingApi.recordProposalDraft).toHaveBeenCalledWith({
+    await expectLastProposalDraft({
         proposalId: "proposal-sign",
         optionId: null,
         freeText: "",
@@ -1331,9 +1461,10 @@ describe("問いかけの「戻る」「次へ」と問いの一覧", () => {
             partialScore: null,
             scaleLevelId: null,
           },
+          recommendedPartialOf(attemptB.id),
+          recommendedPartialOf(attemptA.id),
         ],
       })
-    )
     expect(await card(UNIT)).toBeInTheDocument()
   })
 
@@ -1418,8 +1549,7 @@ describe("問いかけの「戻る」「次へ」と問いの一覧", () => {
     expect(await card(SIGN)).toBeInTheDocument()
 
     await userEvent.keyboard("{Control>}{Enter}{/Control}")
-    await waitFor(() =>
-      expect(fakeAiGradingApi.recordProposalDraft).toHaveBeenCalledWith({
+    await expectLastProposalDraft({
         proposalId: "proposal-sign",
         optionId: null,
         freeText: "",
@@ -1430,9 +1560,10 @@ describe("問いかけの「戻る」「次へ」と問いの一覧", () => {
             partialScore: null,
             scaleLevelId: null,
           },
+          recommendedPartialOf(attemptB.id),
+          recommendedPartialOf(attemptA.id),
         ],
       })
-    )
     expect(await card(UNIT)).toBeInTheDocument()
   })
 
@@ -1555,6 +1686,22 @@ describe("助言（朱書き）の欄", () => {
     expectNoTeacherLayerWrites()
   })
 
+  it("「クリア」で欄を空にして書く（空なら押せない）", async () => {
+    renderView()
+    const field = await adviceField(SIGN)
+    const clearButton = within(await card(SIGN)).getByRole("button", {
+      name: "クリア",
+    })
+    await userEvent.click(clearButton)
+    expect(field).toHaveValue("")
+    expect(fakeAiGradingApi.setProposalAdviceDraft).toHaveBeenLastCalledWith({
+      proposalId: "proposal-sign",
+      adviceText: "",
+    })
+    expect(clearButton).toBeDisabled()
+    expect(fakeAiGradingApi.recordProposalDraft).not.toHaveBeenCalled()
+  })
+
   it("答える前に直した文は書いてあるので、問いを移っても残る", async () => {
     renderView()
     const field = await adviceField(SIGN)
@@ -1568,6 +1715,78 @@ describe("助言（朱書き）の欄", () => {
     expect(await adviceField(UNIT)).toHaveValue("")
     await userEvent.click(await logRow(SIGN))
     expect(await adviceField(SIGN)).toHaveValue("移項の符号を見直そうね")
+  })
+
+  it("反映済みでも未採点の答案が残る問いを示し、開いて選び直すと付けていない答案に推奨の点が入る", async () => {
+    // 前の版の「自分で採点」で1件だけ付けて確定した（残りの2件は未採点のまま）
+    proposalRuns = [
+      makeProposalRun([
+        {
+          ...makeSignProposal(),
+          responses: [
+            {
+              id: "response-committed",
+              proposalId: "proposal-sign",
+              optionId: null,
+              freeText: "",
+              resultRubricItemId: null,
+              resultRubricItem: null,
+              committedAt: LATER_DATE,
+              createdAt: LATER_DATE,
+              updatedAt: LATER_DATE,
+              scores: [
+                {
+                  id: "response-score-1",
+                  responseId: "response-committed",
+                  attemptId: attemptA.id,
+                  status: "incorrect",
+                  partialScore: null,
+                  scaleLevelId: null,
+                  createdAt: LATER_DATE,
+                  updatedAt: LATER_DATE,
+                },
+              ],
+            },
+          ],
+        },
+      ]),
+    ]
+    runs = [
+      makeRun({
+        id: "grade-run-1",
+        purpose: "grade",
+        status: "ended",
+        attempts: [attemptA, attemptB, attemptC],
+        createdAt: FIXED_DATE,
+      }),
+    ]
+    renderView()
+    const note = await screen.findByRole("note", {
+      name: "未採点の答案が残っている問い",
+    })
+    // s-a は採点済み、s-b・s-c は未採点
+    const reopen = within(note).getByRole("button", { name: /移項で符号を誤った/ })
+    expect(reopen).toHaveTextContent("未採点 2件")
+    await userEvent.click(reopen)
+    await card(SIGN)
+    // 決めた答え（自分で採点）に焦点がある。↑ で推奨へ移って決めると、前に付けた点はそのまま、残りに推奨の点が入る
+    expect(focusedOption()).toHaveTextContent("自分で採点する")
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}{Enter}")
+    await expectLastProposalDraft({
+        proposalId: "proposal-sign",
+        optionId: null,
+        freeText: "",
+        manualScores: [
+          {
+            attemptId: attemptA.id,
+            status: "incorrect",
+            partialScore: null,
+            scaleLevelId: null,
+          },
+          recommendedPartialOf(attemptB.id),
+          recommendedPartialOf(attemptC.id),
+        ],
+      })
   })
 
   it("確定済みの問いの助言を直すと、同じ答えを1回だけ書き直して下書きに戻す", async () => {
@@ -1864,7 +2083,8 @@ describe("類型方式の設問の問いかけ（§4-8-6）", () => {
     expect(toast.info).toHaveBeenCalledWith(POINT_VERDICT_ON_SCALE_NOTICE, {
       id: "scale-point-verdict",
     })
-    expect(draftStatusOf("s-b")).toBeNull()
+    // 付けていない答案は推奨（A）のまま
+    expect(draftLevelChipOf("s-b")).toHaveTextContent("→ A")
     expect(selectedIdsShown()).toBe("s-b")
     await userEvent.keyboard("1")
     await waitFor(() =>
@@ -1872,8 +2092,7 @@ describe("類型方式の設問の問いかけ（§4-8-6）", () => {
     )
 
     await userEvent.keyboard("{Enter}")
-    await waitFor(() =>
-      expect(fakeAiGradingApi.recordProposalDraft).toHaveBeenCalledWith({
+    await expectLastProposalDraft({
         proposalId: "proposal-scale",
         optionId: null,
         freeText: "",
@@ -1890,9 +2109,9 @@ describe("類型方式の設問の問いかけ（§4-8-6）", () => {
             partialScore: null,
             scaleLevelId: LEVEL_A,
           },
+          { attemptId: attemptA.id, status: "evaluated", partialScore: null, scaleLevelId: LEVEL_A },
         ],
       })
-    )
     expectNoTeacherLayerWrites()
   })
 

@@ -53,6 +53,12 @@ const QUESTIONING_SCORING_METHODS = ["deduction", "addition"] as const
 export type QuestioningScoringMethod =
   (typeof QUESTIONING_SCORING_METHODS)[number]
 
+/**
+ * 採点方式の問いの「正誤方式のまま」の選択肢。下書きにはせず、点を加減する選択肢を作らせずに
+ * 2段目を作り直す（§3-5）。作り直した案には点を加減する選択肢が無いので、採点方式の問いは出ない
+ */
+export const KEEP_POINTS_OPTION_KEY = "points"
+
 export const isQuestioningScoringMethod = (
   candidate: string
 ): candidate is QuestioningScoringMethod =>
@@ -210,6 +216,24 @@ function proposalDecisionOf(
   const examStudentIdByAttemptId = new Map(
     step.members.map((member) => [member.attemptId, member.examStudentId])
   )
+  /** 答えの行の点（受験者 → 付けた点。自分で採点の点） */
+  const handScores = new Map(
+    latest.scores.flatMap((score) => {
+      const examStudentId = examStudentIdByAttemptId.get(score.attemptId)
+      return examStudentId
+        ? [
+            [
+              examStudentId,
+              {
+                status: toScoringStatus(score.status),
+                partialScore: score.partialScore,
+                scaleLevelId: score.scaleLevelId,
+              },
+            ] as const,
+          ]
+        : []
+    })
+  )
   const decision = ((): QuestioningDecision => {
     switch (proposalAnswerKindOf(latest)) {
       case "option":
@@ -217,28 +241,7 @@ function proposalDecisionOf(
       case "instruction":
         return { kind: "instruction", text: latest.freeText }
       case "manual":
-        return {
-          kind: "manual",
-          scores: new Map(
-            latest.scores.flatMap((score) => {
-              const examStudentId = examStudentIdByAttemptId.get(
-                score.attemptId
-              )
-              return examStudentId
-                ? [
-                    [
-                      examStudentId,
-                      {
-                        status: toScoringStatus(score.status),
-                        partialScore: score.partialScore,
-                        scaleLevelId: score.scaleLevelId,
-                      },
-                    ] as const,
-                  ]
-                : []
-            })
-          ),
-        }
+        return { kind: "manual", scores: handScores }
     }
   })()
   const isCommitted = latest.committedAt !== null
@@ -289,17 +292,28 @@ export function buildGradingQuestioning({
         detail: "",
         advice: null,
         members: [],
-        options: QUESTIONING_SCORING_METHODS.map((method) => ({
-          key: method,
-          label: SCORING_METHOD_LABELS[method],
-          description:
-            method === "deduction"
-              ? "配点から、該当する項目の減点を引きます"
-              : "0点から、該当する項目の加点を足します",
-          recommended: method === recommended,
-          score: null,
-          writesScore: false,
-        })),
+        options: [
+          ...QUESTIONING_SCORING_METHODS.map((method) => ({
+            key: method,
+            label: SCORING_METHOD_LABELS[method],
+            description:
+              method === "deduction"
+                ? "配点から、該当する項目の減点を引きます"
+                : "0点から、該当する項目の加点を足します",
+            recommended: method === recommended,
+            score: null,
+            writesScore: false,
+          })),
+          {
+            key: KEEP_POINTS_OPTION_KEY,
+            label: `${SCORING_METHOD_LABELS.points}のまま`,
+            description:
+              "点を加減しない案に作り直します（部分点は判定を決める選択肢で示します。画像は送りません）",
+            recommended: false,
+            score: null,
+            writesScore: false,
+          },
+        ],
         allowsManual: false,
         allowsInstruction: false,
         instructionDraft: null,

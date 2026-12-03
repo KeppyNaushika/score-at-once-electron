@@ -100,6 +100,28 @@ describe("既定のキー割り当て", () => {
     expect(canShareKey("choice.nextQuestion", "modal.input1")).toBe(true)
   })
 
+  it("設問の移動（Shift+A/D）と一覧の移動（WASD）は選択の場面にも登録でき、選択の場面のキーとは重ならない", () => {
+    for (const commandId of [
+      "navigation.nextQuestion",
+      "navigation.prevQuestion",
+      "navigation.moveUp",
+      "navigation.moveLeft",
+      "navigation.moveDown",
+      "navigation.moveRight",
+    ]) {
+      expect(sceneWhen(commandId, { scene: "choice" })).toContain(
+        "choiceSceneOpen &&"
+      )
+    }
+    expect(() =>
+      sceneWhen("navigation.nextQuestionArrow", { scene: "choice" })
+    ).toThrow()
+    expect(findConflictingCommand(DEFAULT_KEYBINDINGS, "navigation.moveUp", "w")).toBeUndefined()
+    expect(
+      findConflictingCommand(DEFAULT_KEYBINDINGS, "navigation.nextQuestion", "Shift+d")
+    ).toBeUndefined()
+  })
+
   it("選択の場面にも登録できるのは、そう決めた採点キーだけ", () => {
     expect(sceneWhen("scoring.correct", { scene: "choice" })).toContain(
       "choiceSceneOpen &&"

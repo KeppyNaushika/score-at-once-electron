@@ -136,6 +136,23 @@ const QUESTIONING_MOVE_COMMANDS: ReadonlySet<string> = new Set([
   "choice.nextQuestion",
   "choice.prevQuestion",
 ])
+/**
+ * 選択の場面の中でも効かせてよい移動・選択のキー（設問の移動、一覧の移動、全選択）。
+ *
+ * AI の問いかけのタブを開いている間は選択の場面に入っているので、採点中の場面だけに置くと
+ * 設問も答案も移れず、まとめて選べなくなる。既定のキー（Shift+A/D・WASD・Ctrl/⌘+A）は
+ * 選択の場面のキー（数字・Enter・矢印・Esc）とは重ならない。
+ * 選択の場面で効かせるかは、登録ごとに `scene: "choice"` で選ぶ
+ */
+const CHOICE_SCENE_NAVIGATION_COMMANDS: ReadonlySet<string> = new Set([
+  "navigation.nextQuestion",
+  "navigation.prevQuestion",
+  "navigation.moveUp",
+  "navigation.moveLeft",
+  "navigation.moveDown",
+  "navigation.moveRight",
+  "selection.selectAll",
+])
 const isPartialStartCommand = (commandId: string) =>
   commandId.startsWith("scoring.openPartialWith")
 
@@ -320,12 +337,18 @@ const SCENE_EXTENT: Record<KeyScene, readonly RegistrationScene[]> = {
 
 /**
  * そのコマンドを登録できる場面。効く場面（`keySceneOf`）に、選択の場面でも効かせてよい
- * 採点キー（`CHOICE_SCENE_SCORING_COMMANDS`）なら選択の場面を、問いかけの移り
+ * 採点キー・移動のキー（`CHOICE_SCENE_SCORING_COMMANDS`・`CHOICE_SCENE_NAVIGATION_COMMANDS`）なら
+ * 選択の場面を、問いかけの移り
  * （`QUESTIONING_MOVE_COMMANDS`）なら問いかけの場面を足す
  */
 function registrableScenesOf(commandId: string): readonly RegistrationScene[] {
   const extent = SCENE_EXTENT[keySceneOf(commandId)]
-  if (CHOICE_SCENE_SCORING_COMMANDS.has(commandId)) return [...extent, "choice"]
+  if (
+    CHOICE_SCENE_SCORING_COMMANDS.has(commandId) ||
+    CHOICE_SCENE_NAVIGATION_COMMANDS.has(commandId)
+  ) {
+    return [...extent, "choice"]
+  }
   if (QUESTIONING_MOVE_COMMANDS.has(commandId)) {
     return [...extent, "questioning"]
   }

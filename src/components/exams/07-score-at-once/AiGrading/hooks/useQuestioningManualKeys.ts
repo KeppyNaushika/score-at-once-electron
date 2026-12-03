@@ -1,11 +1,12 @@
 /**
  * 問いかけの「自分で採点する」のキー（docs/vlm-grading-design.md §3-5・§11-4）。
  *
+ * 「自分で採点する」を選ばなくても効く（その選択肢を持つ問いを開いていれば）。
  * カードの答案を ←→ で移り、いつもの採点キー（英字の採点状態・数字で部分点の入力欄）か
- * パネルの採点ボタンで、焦点のある答案に点を付ける。**付けた点は下書き**で（ここでは書かない）、
- * 問いの答えとして残し、見直しの「確定する」で入る。
+ * パネルの採点ボタンで、選んでいる答案（一覧の ⌘/Ctrl・Shift+クリック・全選択で複数にもできる）に点を付ける。
+ * **付けた点は下書き**で（ここでは書かない）、問いの答えとして残し、見直しの「確定する」で入る。
  *
- * 部分点の入力欄は一覧表示と同じもの（`usePartialScore`）を、焦点のある答案1件を選んだものとして使う。
+ * 部分点の入力欄は一覧表示と同じもの（`usePartialScore`）を、選んでいる答案に使う。
  *
  * 類型方式の設問（§4-8-5）では、数字キー 1〜9 が類型を並び順に選び（1 が先頭。部分点の入力は始めない）、
  * 正答・誤答・部分点のキーは付けずに 07 と同じ知らせを出す。保留・無答などのキーは効く（点は持たない）。
@@ -36,19 +37,19 @@ import {
 } from "./useAiScoringKeyCommands"
 
 interface UseQuestioningManualKeysOptions {
-  /** 自分で採点している最中か（キーを効かせるか） */
+  /** 自分で採点できるか（キーを効かせるか） */
   isActive: boolean
   cropRegion: QuestionAnswerRegionRow
   /** 設問が類型方式か・その類型 */
   scaleQuestion: ScaleQuestionState
-  /** 焦点のある答案（受験者）。無ければ null */
-  cursorExamStudentId: string | null
-  /** 焦点のある答案の、いま付けてある点（部分点・保留のキーが点を引き継ぐ） */
-  cursorScore: QuestioningScore | null
+  /** 選んでいる答案（受験者）。無ければ空 */
+  selectedExamStudentIds: ReadonlySet<string>
+  /** その答案に、いま付けてある点（部分点・保留のキーが点を引き継ぐ） */
+  scoreOf: (examStudentId: string) => QuestioningScore | null
   /** 焦点を前後へ */
   onMove: (step: -1 | 1) => void
-  /** 焦点のある答案に点を付けた（下書き） */
-  onScore: (score: QuestioningScore) => void
+  /** 選んでいる答案に点を付けた（下書き。答案ごとの点を渡す） */
+  onScore: (scoreOf: (examStudentId: string) => QuestioningScore) => void
 }
 
 const MANUAL_CONDITION = `${AI_GRADING_MODE_CONDITION} && aiQuestioningManual`
@@ -57,16 +58,17 @@ export function useQuestioningManualKeys({
   isActive,
   cropRegion,
   scaleQuestion,
-  cursorExamStudentId,
-  cursorScore,
+  selectedExamStudentIds,
+  scoreOf,
   onMove,
   onScore,
 }: UseQuestioningManualKeysOptions) {
   useContextValue("aiQuestioningManual", isActive)
   const condition = isActive ? MANUAL_CONDITION : "false"
   const { isScaleQuestion, scaleLevels, isScaleLevelsLoading } = scaleQuestion
+  const hasSelection = selectedExamStudentIds.size > 0
   const scoreWithKey = (status: ScoringStatus) => {
-    if (cursorExamStudentId === null) return
+    if (!hasSelection) return
     if (
       isScaleQuestion &&
       !isStatusCompatibleWithScoringMethod("scale", status)
@@ -77,16 +79,18 @@ export function useQuestioningManualKeys({
     // 類型方式の設問の保留は点を持たない（点は類型の点数から読む）
     const keepsScore =
       !isScaleQuestion && (status === "partial" || status === "pending")
-    onScore({
+    onScore((examStudentId) => ({
       status,
-      partialScore: keepsScore ? (cursorScore?.partialScore ?? null) : null,
+      partialScore: keepsScore
+        ? (scoreOf(examStudentId)?.partialScore ?? null)
+        : null,
       scaleLevelId: null,
-    })
+    }))
   }
-  /** 焦点のある答案にその類型を付ける（下書き） */
+  /** 選んでいる答案にその類型を付ける（下書き） */
   const scoreWithScaleLevel = (scaleLevelId: string) => {
-    if (cursorExamStudentId === null) return
-    onScore({ status: "evaluated", partialScore: null, scaleLevelId })
+    if (!hasSelection) return
+    onScore(() => ({ status: "evaluated", partialScore: null, scaleLevelId }))
   }
   /** 類型方式の設問の数字キー: 並び順の類型を付ける（0・小数点・類型の数を超える数字は何もしない） */
   const scoreWithDigit = (key: string) => {
@@ -114,22 +118,22 @@ export function useQuestioningManualKeys({
   }))
 
   const selectedAnswers = useMemo(
-    () => new Set(cursorExamStudentId === null ? [] : [cursorExamStudentId]),
-    [cursorExamStudentId]
+    () => new Set(selectedExamStudentIds),
+    [selectedExamStudentIds]
   )
   const partialScore = usePartialScore({
     selectedAnswers,
     currentCropRegion: cropRegion,
     onBatchScore: (status, score) => {
-      if (cursorExamStudentId === null) return
-      onScore({
+      if (!hasSelection) return
+      onScore((examStudentId) => ({
         status,
         partialScore:
           status === "partial" || status === "pending"
-            ? (score ?? cursorScore?.partialScore ?? null)
+            ? (score ?? scoreOf(examStudentId)?.partialScore ?? null)
             : null,
         scaleLevelId: null,
-      })
+      }))
     },
   })
   // 類型方式の設問では、数字キーは部分点の入力を始めず類型を選ぶ
@@ -151,9 +155,9 @@ export function useQuestioningManualKeys({
   )
   return {
     partialScore,
-    /** 焦点のある答案に点を付ける（採点キー・採点ボタン。下書き） */
+    /** 選んでいる答案に点を付ける（採点キー・採点ボタン。下書き） */
     scoreCursor: scoreWithKey,
-    /** 焦点のある答案に類型を付ける（類型のボタン。下書き） */
+    /** 選んでいる答案に類型を付ける（類型のボタン。下書き） */
     scoreCursorWithScaleLevel: scoreWithScaleLevel,
   }
 }

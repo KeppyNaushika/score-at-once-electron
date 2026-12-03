@@ -4,6 +4,7 @@
  * - adjust: pointDelta があり（0 でなく、絶対値が配点以内、0.01 単位）、setStatus・setScore は null
  * - set: setStatus が判定の値で、pointDelta は null。setScore は判定と点の規則（1段目と同じ）
  * - 選択肢は 1〜`STAGE2_MAX_OPTIONS` 個、推奨はちょうど1つ
+ * - 点を加減する選択肢を作らせなかったとき（正誤方式のまま案を作り直す。§3-5）: adjust は受け取らない
  * - 類型方式の設問（類型を送ったとき。§4-8-6）: set だけで、setStatus は evaluated / no_answer / pending。
  *   evaluated は送った類型の id（setScaleLevelId）を必ず持ち、ほかでは null。pointDelta・setScore は null
  */
@@ -45,6 +46,8 @@ interface OptionValidationContext {
   readonly maxPoints: number | null
   /** 送った類型の id（類型方式の設問だけ。ほかの設問は空）。空でなければ類型方式の選択肢として検証する */
   readonly scaleLevelIds: readonly string[]
+  /** 点を加減する選択肢を作らせなかったか。true なら adjust を受け取らない */
+  readonly withoutAdjust: boolean
   readonly reasons: string[]
   readonly adjustments: string[]
 }
@@ -133,6 +136,11 @@ function validateOption(
     return validateScaleOption(option, path, context, rationale, recommended)
   }
   if (effectKind === "adjust") {
+    if (context.withoutAdjust) {
+      reasons.push(
+        `${path}: この設問では点を加減する選択肢（adjust）は作れません`
+      )
+    }
     if (option.setStatus !== null || option.setScore !== null) {
       reasons.push(`${path}: adjust の setStatus・setScore は null にします`)
     }

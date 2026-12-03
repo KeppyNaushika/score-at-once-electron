@@ -8,10 +8,13 @@
  * 1段目が終わると自動で続ける（その場の採点は終わった直後、バッチは回収した直後。
  * `gradingJobRunner.ts`・`batchPoller.ts`）。失敗した2段目は画面から送り直せる。
  * 2段目の run は文字だけの1件の依頼なので、送り方は常にその場（realtime）で、使用量は
- * run の列に書く。
+ * run の列に書く。同じ前置きで二度は送らないので、キャッシュさせない（書き込みの割増を払わない）。
  *
  * 類型方式の設問（§4-8-6）では、答案の仮の評価を類型の記号で送り、案の選択肢を類型にさせる。
  * 1段目を類型方式で送ったか（送った類型の一覧の文があるか）と、今の設問の方式が食い違えば作らない。
+ *
+ * 採点方式の問いで「正誤方式のまま」を選んだときは、点を加減する選択肢を作らせずに作り直す
+ * （`withoutAdjust`。§3-5）。そうして作った run は指示の版で見分け、送り直しでも同じ指示にする。
  */
 
 import { isAiGradingOutputStatus } from "@/lib/shared/aiGrading/responseRules"
@@ -79,21 +82,30 @@ export function createGroupingRunner(dependencies: AiGradingJobDependencies) {
    * （送れる試行が無ければ何もせず null）。
    *
    * 送り先は1段目と同じ事業者・モデル・手間。失敗は run の状態（failed）に残して投げない
-   * （事業者を用意できない・入力が正しくないときだけ投げる）
+   * （事業者を用意できない・入力が正しくないときだけ投げる）。
+   * `withoutAdjust` なら点を加減する選択肢を作らせない（類型方式の設問ではもともと作らせない）
    */
-  async function runGrouping(gradeRunId: string, actorUserId: string) {
+  async function runGrouping(
+    gradeRunId: string,
+    actorUserId: string,
+    withoutAdjust = false
+  ) {
     if (groupingGradeRunIds.has(gradeRunId)) {
       throw new Error("この AI採点の項目の案を作っているところです")
     }
     groupingGradeRunIds.add(gradeRunId)
     try {
-      return await launchGrouping(gradeRunId, actorUserId)
+      return await launchGrouping(gradeRunId, actorUserId, withoutAdjust)
     } finally {
       groupingGradeRunIds.delete(gradeRunId)
     }
   }
 
-  async function launchGrouping(gradeRunId: string, actorUserId: string) {
+  async function launchGrouping(
+    gradeRunId: string,
+    actorUserId: string,
+    withoutAdjust: boolean
+  ) {
     const gradeRun = await getAiGradingRunForProcessing(gradeRunId)
     if (!gradeRun) throw new Error("実行が見つかりません")
     if (gradeRun.userId !== actorUserId) {
@@ -136,6 +148,7 @@ export function createGroupingRunner(dependencies: AiGradingJobDependencies) {
       points,
       rubricItems,
       scaleLevels,
+      withoutAdjust,
       answers,
     })
     const attemptIdByAnswerKey = new Map(
@@ -150,7 +163,10 @@ export function createGroupingRunner(dependencies: AiGradingJobDependencies) {
         userId: actorUserId,
         promptId: prompt.id,
         purpose: "group",
-        templateVersion: stage2TemplateVersionFor(isScaleQuestion),
+        templateVersion: stage2TemplateVersionFor(
+          isScaleQuestion,
+          withoutAdjust
+        ),
         provider: gradeRun.provider,
         model: gradeRun.model,
         effort: gradeRun.effort,
@@ -182,8 +198,9 @@ export function createGroupingRunner(dependencies: AiGradingJobDependencies) {
           systemText,
           fixedParts,
           variableParts: [],
+          cacheFixedParts: false,
           outputSchema: toJsonSchemaObject(
-            buildStage2OutputSchema(answerKeys, isScaleQuestion)
+            buildStage2OutputSchema(answerKeys, isScaleQuestion, withoutAdjust)
           ),
           outputSchemaName: STAGE2_OUTPUT_SCHEMA_NAME,
         },
@@ -196,6 +213,7 @@ export function createGroupingRunner(dependencies: AiGradingJobDependencies) {
               maxPoints: points,
               rubricItemIds,
               scaleLevelIds,
+              withoutAdjust,
               answers,
             })
           : null

@@ -272,6 +272,25 @@ export const memberCountLabelOf = (
     ? `${step.members.length}件`
     : null
 
+/**
+ * 自分で付けた点のある問いの答え（自分で採点）。付けていない答案には提案の点（`proposalScores`。
+ * 受験者 → 点）を自分の点として入れる。提案が点を付けない答案（このままにする）は入れない
+ */
+export function manualDecisionWith(
+  proposalScores: ReadonlyMap<string, QuestioningScore>,
+  handScores: ReadonlyMap<string, QuestioningScore>
+): QuestioningDecision {
+  return { kind: "manual", scores: new Map([...proposalScores, ...handScores]) }
+}
+
+/** その答えで自分で付けた点（自分で採点の点）。自分で採点でなければ空 */
+export function handScoresOf(
+  decision: QuestioningDecision | null
+): ReadonlyMap<string, QuestioningScore> {
+  return decision?.kind === "manual" ? decision.scores : NO_HAND_SCORES
+}
+const NO_HAND_SCORES: ReadonlyMap<string, QuestioningScore> = new Map()
+
 /** 2つの決めたことが同じか（同じなら答え直しの行を書かない） */
 export function isSameDecision(
   left: QuestioningDecision | null,

@@ -13,7 +13,7 @@ import type { ScaleQuestionState } from "../ScaleLevel/hooks/useScaleScoringGate
 import { ScaleLevelButtons } from "../ScaleLevel/ScaleLevelButtons"
 
 interface AiManualScoringButtonsProps {
-  /** 自分で採点している最中か（焦点の答案があるときだけ押せる） */
+  /** 自分で採点できるか（焦点の答案があるときだけ押せる） */
   isEnabled: boolean
   /** 焦点の答案に点を付ける（採点キーと同じ。下書き） */
   onScore: (status: ScoringStatus) => void
@@ -88,7 +88,7 @@ export function AiManualScoringButtons({
       />
       {!isEnabled && (
         <p className="text-[10px] text-muted-foreground">
-          「自分で採点する」で使えます
+          この問いでは使えません
         </p>
       )}
     </section>

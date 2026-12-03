@@ -8,18 +8,21 @@
  *   このふたつのキーは、問いかけのタブを開いている間いつでも効く（選択の場面を Esc で抜けていても、
  *   「その他」の欄の中でも、自分で採点の最中でも。ダイアログ・部分点の入力欄を開いている間は効かない）
  * - 選択肢の並びは、問いの選択肢 →「自分で採点する」→「その他：再採点を指示する」
- * - 「自分で採点する」の上の Enter で、問いの答案を ←→ で移りながら（中央の一覧のマスを
- *   クリックしても移れる）採点キーで点を付ける。
- *   もう一度 Enter で決めて次へ。↑↓ で別の選択肢へ移ると抜ける（付けた点はその問いの間は残る）
+ * - 「自分で採点する」を持つ問いでは、どの選択肢に焦点があっても、答案に自分で点を付けられる。
+ *   問いの答案を選び（答案の移動のキー・中央の一覧のクリック。⌘/Ctrl・Shift+クリック・全選択でまとめても）、
+ *   採点キーか採点ボタンで点を付ける。**自分で付けた点が1つでもある問いは、自分で採点として決める。**
+ *   付けていない答案には提案の点（焦点のある選択肢の点。「自分で採点する」の上なら推奨の点）を自分の点として入れるので、
+ *   採点キーを押していない答案も一緒に採点に反映できる（`decisionOfEntry`）。点を1つも付けていなければ選択肢どおり
+ *   （「自分で採点する」の上では進めない）。↑↓ で選択肢を移っても、付けた点はその問いの間は残る（「その他」で決めたときは使わない）
  * - 「その他」へ移ると欄に入る。欄の中は `useOtherInstructionKeys`。欄の文は1打鍵ごとに、案ごと・教員ごとの行へ書く
  *   （デバウンスも `onBlur` 確定も置かない。入力中の文字は `useEditingText` が手元に持ち、欄を抜けたら覚えを捨てる）
  * - 案の問いには助言の欄がある（クリックで入る。Esc で抜ける）。直した文は1打鍵ごとに書く（`useQuestioningAdvice`）
  *
  * 決めたことは下書きとして AI の層へすぐ書く（読み込み直しても消えない）。教員の採点はここでは書かない。
- * 持つのは利用者の選択（開いている問い・焦点・自分で採点の途中・入力中の欄の文字）だけで、問いと答え・欄の文は届いた行から導く。
+ * 持つのは利用者の選択（開いている問い・焦点・自分で採点の焦点と付けた点・入力中の欄の文字）だけで、問いと答え・欄の文は届いた行から導く。
  */
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { useChoiceScene } from "@/components/exams/07-score-at-once/hooks/useChoiceScene"
 import { useSceneCommand } from "@/components/exams/07-score-at-once/hooks/useCommand"
@@ -31,7 +34,9 @@ import {
   resolveOpenedStepId,
 } from "../utils/questioningReview"
 import {
+  handScoresOf,
   isSameDecision,
+  manualDecisionWith,
   type QuestioningDecision,
   type QuestioningScore,
   type QuestioningStep,
@@ -45,11 +50,25 @@ const INSTRUCTION_FIELD = "instruction"
 /** 開いているもの。null は自動（答えていない最初の問い。無ければ見直し） */
 type OpenedEntry = { kind: "step"; stepId: string } | { kind: "review" }
 
-/** 自分で採点の途中 */
+/** 自分で採点の焦点（選んでいる答案。複数のこともある）と付けた点 */
 interface ManualDraft {
   stepId: string
-  cursor: number
+  selectedIds: ReadonlySet<string>
   scores: ReadonlyMap<string, QuestioningScore>
+}
+
+/** その問いの自分で採点（いまの途中があればそれ、無ければ先頭の答案を選び、決めた答えの付けた点から始める） */
+function manualDraftFrom(
+  draft: ManualDraft | null,
+  state: QuestioningStepState
+): ManualDraft {
+  if (draft?.stepId === state.step.id) return draft
+  const firstMember = state.step.members[0]
+  return {
+    stepId: state.step.id,
+    selectedIds: new Set(firstMember ? [firstMember.examStudentId] : []),
+    scores: handScoresOf(state.decision),
+  }
 }
 
 /** 選択肢の並びの1つ */
@@ -93,6 +112,41 @@ function initialFocusOf(state: QuestioningStepState): number {
   )
 }
 
+/**
+ * 選択肢の並びの1つで決めたとしたときの答え（「その他」は欄の文が要るので null）。
+ * 自分で付けた点（`handScores`）が1つでもあれば自分で採点にし、付けていない答案には提案の点を入れる
+ *
+ * @param proposalScoresOf その選択肢で付く点（受験者 → 点。点を付けない選択肢なら空）
+ */
+export function decisionOfEntry(
+  step: QuestioningStep,
+  entry: QuestioningEntry,
+  handScores: ReadonlyMap<string, QuestioningScore>,
+  proposalScoresOf: (
+    step: QuestioningStep,
+    optionKey: string
+  ) => ReadonlyMap<string, QuestioningScore>
+): QuestioningDecision | null {
+  switch (entry.kind) {
+    case "option": {
+      const option = step.options[entry.optionIndex]
+      if (!option) return null
+      return handScores.size > 0
+        ? manualDecisionWith(proposalScoresOf(step, option.key), handScores)
+        : { kind: "option", optionKey: option.key }
+    }
+    case "manual": {
+      const recommended = step.options.find((option) => option.recommended)
+      return manualDecisionWith(
+        recommended ? proposalScoresOf(step, recommended.key) : new Map(),
+        handScores
+      )
+    }
+    case "other":
+      return null
+  }
+}
+
 interface UseQuestioningFlowOptions {
   states: readonly QuestioningStepState[]
   /** 決めたことを下書きとして書く */
@@ -109,6 +163,11 @@ interface UseQuestioningFlowOptions {
   ) => void
   /** 「その他」の欄の文を捨てる（確定のとき、「その他」を選んでいない問い） */
   discardInstructionTexts: (steps: readonly QuestioningStep[]) => void
+  /** その選択肢で付く提案の点（受験者 → 点。自分で採点の付けていない答案に入れる） */
+  proposalScoresOf: (
+    step: QuestioningStep,
+    optionKey: string
+  ) => ReadonlyMap<string, QuestioningScore>
   /** キーを効かせるか（問いかけのタブを開いているあいだだけ） */
   isEnabled: boolean
   /**
@@ -124,6 +183,7 @@ export function useQuestioningFlow({
   persistAdviceText,
   persistInstructionText,
   discardInstructionTexts,
+  proposalScoresOf,
   isEnabled,
   scopeKey,
 }: UseQuestioningFlowOptions) {
@@ -211,34 +271,26 @@ export function useQuestioningFlow({
     else openReview()
   }
 
-  const manualOf = (state: QuestioningStepState): ManualDraft => {
-    if (manual?.stepId === state.step.id) return manual
-    return {
-      stepId: state.step.id,
-      cursor: 0,
-      scores:
-        state.decision?.kind === "manual" ? state.decision.scores : new Map(),
-    }
-  }
+  const manualOf = (state: QuestioningStepState): ManualDraft =>
+    manualDraftFrom(manual, state)
 
   const confirm = (focusedIndex: number) => {
     if (!currentState) return
     const entry = entries[focusedIndex]
     if (!entry) return
     switch (entry.kind) {
-      case "option": {
-        const option = currentState.step.options[entry.optionIndex]
-        if (option) {
-          decideWith(currentState, { kind: "option", optionKey: option.key })
-        }
-        return
-      }
+      case "option":
       case "manual": {
-        if (manual?.stepId !== currentState.step.id) {
-          setManual(manualOf(currentState))
-          return
-        }
-        decideWith(currentState, { kind: "manual", scores: manual.scores })
+        const handScores = manualOf(currentState).scores
+        // 「自分で採点する」の上で自分の点が1つも無ければ進めない（nextBlockedReason）
+        if (entry.kind === "manual" && handScores.size === 0) return
+        const decision = decisionOfEntry(
+          currentState.step,
+          entry,
+          handScores,
+          proposalScoresOf
+        )
+        if (decision) decideWith(currentState, decision)
         return
       }
       case "other": {
@@ -266,10 +318,6 @@ export function useQuestioningFlow({
     usesNumberKeys: false,
     onSelect: () => undefined,
     onConfirm: confirm,
-    onExit: () => {
-      if (manual) setManual(null)
-      else choiceScene.close()
-    },
     isEnabled,
   })
   const { open: openScene, setFocusedIndex, focusedIndex } = choiceScene
@@ -309,61 +357,89 @@ export function useQuestioningFlow({
     if (isOtherFocused) otherTextRef.current?.focus()
   }, [isOtherFocused, currentStepId])
 
-  /** 自分で採点している最中か（焦点が「自分で採点する」にあり、始めている） */
-  const isManualActive =
+  /** 自分で採点できるか（いまの問いが「自分で採点する」を持ち、答案がある）。できる間は焦点の答案が常にある */
+  const canScoreManually =
     currentState !== null &&
-    manual?.stepId === currentState.step.id &&
-    focusedEntry?.kind === "manual"
+    currentState.step.allowsManual &&
+    currentState.step.members.length > 0
   const manualDraft = currentState ? manualOf(currentState) : null
 
-  const moveManualCursor = useCallback(
-    (step: -1 | 1) =>
-      setManual((prev) =>
-        prev && currentState
-          ? {
-              ...prev,
-              cursor: Math.max(
-                0,
-                Math.min(
-                  prev.cursor + step,
-                  currentState.step.members.length - 1
-                )
-              ),
-            }
-          : prev
-      ),
-    [currentState]
-  )
-  /** 自分で採点の焦点を、その答案（受験者）へ（中央の一覧のマスを選んだとき）。問いの外の答案なら動かない */
-  const placeManualCursor = (examStudentId: string) => {
-    if (!currentState || !manual) return
-    const memberIndex = currentState.step.members.findIndex(
-      (member) => member.examStudentId === examStudentId
-    )
-    if (memberIndex >= 0) setManual({ ...manual, cursor: memberIndex })
+  /**
+   * 自分で採点の途中を変える。続けて何度も呼ばれる（Shift+クリックは範囲の答案を1つずつ足す）ので、
+   * 前の変更の上に積む
+   */
+  const updateManual = (
+    change: (draft: ManualDraft, memberIds: readonly string[]) => ManualDraft
+  ) => {
+    if (!currentState) return
+    const state = currentState
+    const memberIds = state.step.members.map((member) => member.examStudentId)
+    setManual((prev) => change(manualDraftFrom(prev, state), memberIds))
   }
-  const scoreManualCursor = (score: QuestioningScore) => {
-    if (!currentState || !manual) return
-    const member = currentState.step.members[manual.cursor]
-    if (!member) return
-    const scores = new Map(manual.scores)
-    scores.set(member.examStudentId, score)
-    setManual({
-      ...manual,
-      scores,
-      cursor: Math.min(manual.cursor + 1, currentState.step.members.length - 1),
+  /** 焦点を1つ前・後の答案へ（選んでいる答案のうち並びの先頭から数え、1つだけを選ぶ） */
+  const moveManualCursor = (step: -1 | 1) =>
+    updateManual((draft, memberIds) => {
+      const anchorIndex = memberIds.findIndex((memberId) =>
+        draft.selectedIds.has(memberId)
+      )
+      const nextIndex = Math.max(
+        0,
+        Math.min(anchorIndex + step, memberIds.length - 1)
+      )
+      return { ...draft, selectedIds: new Set([memberIds[nextIndex]]) }
+    })
+  /**
+   * その答案（受験者）を選びに足す・外す（中央の一覧の ⌘/Ctrl・Shift+クリック）。
+   * 問いの外の答案は選ばない。最後の1つは外さない（焦点の答案が無くならないように）
+   */
+  const selectManualAnswer = (examStudentId: string, isSelected: boolean) =>
+    updateManual((draft, memberIds) => {
+      if (!memberIds.includes(examStudentId)) return draft
+      const selectedIds = new Set(draft.selectedIds)
+      if (isSelected) selectedIds.add(examStudentId)
+      else selectedIds.delete(examStudentId)
+      return selectedIds.size > 0 ? { ...draft, selectedIds } : draft
+    })
+  /** 選びをその答案たちに置き換える（クリック・ドラッグ・全選択・一覧の移動）。問いの外の答案は除く */
+  const replaceManualSelection = (examStudentIds: Iterable<string>) =>
+    updateManual((draft, memberIds) => {
+      const wanted = new Set(examStudentIds)
+      const selectedIds = new Set(
+        memberIds.filter((memberId) => wanted.has(memberId))
+      )
+      return selectedIds.size > 0 ? { ...draft, selectedIds } : draft
+    })
+  /** 選んでいる答案に点を付ける（1件だけなら次の答案へ進む）。選択肢の焦点は動かさない */
+  const scoreManualSelection = (
+    scoreOf: (examStudentId: string) => QuestioningScore
+  ) => {
+    if (!canScoreManually) return
+    updateManual((draft, memberIds) => {
+      const scores = new Map(draft.scores)
+      draft.selectedIds.forEach((examStudentId) =>
+        scores.set(examStudentId, scoreOf(examStudentId))
+      )
+      if (draft.selectedIds.size !== 1) return { ...draft, scores }
+      const [selectedId] = draft.selectedIds
+      const nextIndex = Math.min(
+        memberIds.indexOf(selectedId) + 1,
+        memberIds.length - 1
+      )
+      return { ...draft, scores, selectedIds: new Set([memberIds[nextIndex]]) }
     })
   }
 
-  /** 「次へ」を押せない理由（「その他」を選んで欄が空のとき）。押せるなら null */
-  const nextBlockedReason =
-    currentState &&
-    isOtherFocused &&
-    otherTextOf(currentState.step.id).trim() === ""
-      ? "「その他」を選んでいるときは、指示を書くと次へ進めます。"
-      : null
-  /** 「次へ」で自分で採点を始める（焦点が「自分で採点する」にあり、まだ始めていない）か */
-  const startsManualOnNext = focusedEntry?.kind === "manual" && !isManualActive
+  /** 「次へ」を押せない理由（「その他」で欄が空・「自分で採点する」で点が1つも無いとき）。押せるなら null */
+  const nextBlockedReason = (() => {
+    if (!currentState) return null
+    if (isOtherFocused && otherTextOf(currentState.step.id).trim() === "") {
+      return "「その他」を選んでいるときは、指示を書くと次へ進めます。"
+    }
+    if (focusedEntry?.kind === "manual" && manualDraft?.scores.size === 0) {
+      return "採点キーか採点ボタンで答案に点を付けると次へ進めます。"
+    }
+    return null
+  })()
   const canGoToPrevious = previousStepId(states, currentStepId) !== null
 
   /** 「その他」の欄の1行目で ↑：欄を抜けて上の選択肢へ */
@@ -394,16 +470,16 @@ export function useQuestioningFlow({
     confirm,
     goToNext,
     nextBlockedReason,
-    startsManualOnNext,
     goToPrevious,
     canGoToPrevious,
     openStep,
     openReview,
-    isManualActive,
+    canScoreManually,
     manualDraft,
     moveManualCursor,
-    placeManualCursor,
-    scoreManualCursor,
+    selectManualAnswer,
+    replaceManualSelection,
+    scoreManualSelection,
     otherTextRef,
     otherTextOf,
     adviceTextRef,

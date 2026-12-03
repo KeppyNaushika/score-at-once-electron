@@ -44,6 +44,7 @@ function createGradingRequest(
     variableParts: [
       { kind: "image", mediaType: "image/png", base64Data: answerImage },
     ],
+    cacheFixedParts: true,
     outputSchema: OUTPUT_SCHEMA,
     outputSchemaName: "stage1_grading",
   }
@@ -231,6 +232,16 @@ describe("openaiProvider", () => {
       expect(cacheKeys[0]).toMatch(/^[0-9a-f]{32}$/)
       expect(cacheKeys[1]).toBe(cacheKeys[0])
       expect(cacheKeys[2]).not.toBe(cacheKeys[0])
+    })
+
+    it("固定部をキャッシュさせない依頼には prompt_cache_key を付けない", async () => {
+      const { client, createResponseCall } = createFakeClient({})
+      await createOpenAiProvider(client).grade(
+        { ...createGradingRequest("a"), cacheFixedParts: false },
+        new AbortController().signal
+      )
+      const [params] = createResponseCall.mock.calls[0]
+      expect(params).not.toHaveProperty("prompt_cache_key")
     })
   })
 

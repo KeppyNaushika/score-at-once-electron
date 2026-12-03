@@ -56,6 +56,7 @@ function createGradingRequest(customId: string): GradingRequest {
     variableParts: [
       { kind: "image", mediaType: "image/png", base64Data: "QU5TV0VS" },
     ],
+    cacheFixedParts: true,
     outputSchema: OUTPUT_SCHEMA,
     outputSchemaName: "stage1_grading",
   }
@@ -388,6 +389,16 @@ describe("anthropicProvider", () => {
           cache_control: { type: "ephemeral" },
         },
       ])
+    })
+
+    it("固定部をキャッシュさせない依頼には区切りを置かない", async () => {
+      const { client, createMessageCall } = createFakeClient({})
+      await createAnthropicProvider(client).grade(
+        { ...createGradingRequest("attempt-1"), cacheFixedParts: false },
+        new AbortController().signal
+      )
+      const [params] = createMessageCall.mock.calls[0]
+      expect(JSON.stringify(params)).not.toContain("cache_control")
     })
   })
 
