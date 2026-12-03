@@ -27,6 +27,7 @@ import {
   isSameDecision,
   optionOfDecision,
   type QuestioningDecision,
+  type QuestioningOption,
   type QuestioningScore,
   type QuestioningStepState,
 } from "./questioningSteps"
@@ -78,6 +79,39 @@ function adjustedScoreOf(
     : null
 }
 
+/** 採点方式の問いの答え（下書きか、いま焦点のある選択肢）で変わる、点を加減する案の計算に使う採点方式 */
+export function effectiveScoringMethodOf(
+  states: readonly QuestioningStepState[],
+  preview: DraftScoresInput["preview"],
+  scoringMethod: ScoringMethod
+): ScoringMethod {
+  const methodDecision =
+    preview?.stepId === SCORING_METHOD_STEP_ID
+      ? preview.decision
+      : states.find((state) => state.step.id === SCORING_METHOD_STEP_ID)
+          ?.decision
+  return methodDecision?.kind === "option" &&
+    isQuestioningScoringMethod(methodDecision.optionKey)
+    ? methodDecision.optionKey
+    : scoringMethod
+}
+
+/**
+ * 選択肢で答案に付く点（判定を決める選択肢はその点、点を加減する選択肢はその項目1つだけが当たったとして
+ * 計算した点）。点を付けない選択肢（このままにする）・計算できない選択肢は null
+ */
+export function optionScoreOf(
+  option: QuestioningOption,
+  pointDelta: number | null,
+  scoringMethod: ScoringMethod,
+  points: number | null
+): QuestioningScore | null {
+  if (option.score) return option.score
+  return pointDelta === null
+    ? null
+    : adjustedScoreOf(pointDelta, scoringMethod, points)
+}
+
 /** 受験者 → 確定すると付く予定の点 */
 export function draftScoresOf({
   states,
@@ -89,16 +123,11 @@ export function draftScoresOf({
   points,
 }: DraftScoresInput): ReadonlyMap<string, QuestioningScore> {
   // 採点方式の問いの答え（下書きか、いま焦点のある選択肢）が、点を加減する案の計算に効く
-  const methodDecision =
-    preview?.stepId === SCORING_METHOD_STEP_ID
-      ? preview.decision
-      : states.find((state) => state.step.id === SCORING_METHOD_STEP_ID)
-          ?.decision
-  const effectiveMethod: ScoringMethod =
-    methodDecision?.kind === "option" &&
-    isQuestioningScoringMethod(methodDecision.optionKey)
-      ? methodDecision.optionKey
-      : scoringMethod
+  const effectiveMethod = effectiveScoringMethodOf(
+    states,
+    preview,
+    scoringMethod
+  )
 
   const scores = new Map<string, QuestioningScore>()
   states.forEach((state) => {
@@ -115,11 +144,12 @@ export function draftScoresOf({
       if (decision.kind !== "option") return null
       const option = optionOfDecision(state.step, decision)
       if (!option) return null
-      if (option.score) return option.score
-      const pointDelta = pointDeltaOf(option.key)
-      return pointDelta === null
-        ? null
-        : adjustedScoreOf(pointDelta, effectiveMethod, points)
+      return optionScoreOf(
+        option,
+        pointDeltaOf(option.key),
+        effectiveMethod,
+        points
+      )
     }
     scoredIds.forEach((examStudentId) => {
       const score = scoreOf(examStudentId)

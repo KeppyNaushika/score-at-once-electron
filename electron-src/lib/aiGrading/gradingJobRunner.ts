@@ -295,6 +295,7 @@ export function createGradingJobRunner(
         systemText,
         fixedParts,
         variableParts: buildGradingVariableParts(toPngPromptImage(crop.png)),
+        cacheFixedParts: true,
         outputSchema,
         outputSchemaName: STAGE1_OUTPUT_SCHEMA_NAME,
       }
@@ -384,11 +385,19 @@ export function createGradingJobRunner(
   }
 
   /**
-   * 1段目の実行から2段目（項目の案）を作り直す（自動で続けた2段目が失敗したとき）。
+   * 1段目の実行から2段目（項目の案）を作り直す（自動で続けた2段目が失敗したとき・採点方式の問いで
+   * 「正誤方式のまま」を選んだとき）。`withoutAdjust` なら点を加減する選択肢を作らせない。
    * 終わるまで待って、2段目の run を返す（送れる判定が無ければ null）
    */
-  async function startGroupingRun(gradeRunId: string, actorUserId: string) {
-    return groupingRunner.runGrouping(gradeRunId, actorUserId)
+  async function startGroupingRun(
+    input: { gradeRunId: string; withoutAdjust: boolean },
+    actorUserId: string
+  ) {
+    return groupingRunner.runGrouping(
+      input.gradeRunId,
+      actorUserId,
+      input.withoutAdjust
+    )
   }
 
   return { startGradingRun, cancelRun, startGroupingRun }

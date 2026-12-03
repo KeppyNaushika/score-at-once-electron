@@ -8,6 +8,7 @@
  *   claude-haiku-4-5 はどちらも受け付けない（送ると 400）
  * - `output_config.format`（構造化出力）はどのモデルにも送る
  * - 固定部の最後の1片に `cache_control` を置き、答案の画像はその後ろに置く
+ *   （`cacheFixedParts` が false なら置かない）
  * - バッチは `messages.batches.*`。結果は届いた順に読み、custom_id で依頼へ戻す
  *
  * TODO: リアルタイムの採点にだけ、サーバ側の `fallbacks`（beta）を検討する。バッチには使わない
@@ -129,7 +130,8 @@ function toContentBlock(part: PromptPart): TextBlockParam | ImageBlockParam {
  *
  * キャッシュの区切りは固定部の最後の1片に置く（固定部が空なら system に置く）。
  * 描画順は system → messages なので、区切りより前の system も一緒にキャッシュされる。
- * 答案の画像（可変部）は区切りの後ろに置き、キャッシュに入れない
+ * 答案の画像（可変部）は区切りの後ろに置き、キャッシュに入れない。
+ * `cacheFixedParts` が false なら区切りを置かない
  */
 function buildAnthropicMessageParams(
   request: GradingRequest,
@@ -140,12 +142,12 @@ function buildAnthropicMessageParams(
     cacheTtl === "1h" ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" }
   const lastFixedIndex = request.fixedParts.length - 1
   const fixedBlocks = request.fixedParts.map((part, index) =>
-    index === lastFixedIndex
+    request.cacheFixedParts && index === lastFixedIndex
       ? { ...toContentBlock(part), cache_control: cacheControl }
       : toContentBlock(part)
   )
   const systemBlock: TextBlockParam =
-    lastFixedIndex < 0
+    request.cacheFixedParts && lastFixedIndex < 0
       ? { type: "text", text: request.systemText, cache_control: cacheControl }
       : { type: "text", text: request.systemText }
   return {

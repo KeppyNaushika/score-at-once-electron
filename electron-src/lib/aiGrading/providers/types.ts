@@ -51,6 +51,8 @@ export type PromptPart =
  * `fixedParts` はキャッシュさせる前置き（問題文・模範解答・採点基準・配点など）で、
  * 同じ入力からバイト単位で同じ内容になるように組む（時刻・id・氏名を入れない）。
  * `variableParts` は答案の画像で、必ず `fixedParts` の後ろに置かれる。
+ * `cacheFixedParts` が false なら固定部をキャッシュさせない（同じ前置きで二度と送らない依頼。
+ * キャッシュへの書き込みは通常の入力より高い）。
  */
 export interface GradingRequest {
   /**
@@ -64,6 +66,8 @@ export interface GradingRequest {
   systemText: string
   fixedParts: PromptPart[]
   variableParts: PromptPart[]
+  /** 固定部をキャッシュさせるか（1段目は答案ごとに同じ前置きで送るので true、2段目は1件きりなので false） */
+  cacheFixedParts: boolean
   /** 出力の JSON スキーマ（全事業者が受け付ける共通の書き方だけを使う。設計 §7-2） */
   outputSchema: JsonObject
   /** 出力の形の名前（英数字と `_`。OpenAI の json_schema の name に使う。段ごとに違う） */

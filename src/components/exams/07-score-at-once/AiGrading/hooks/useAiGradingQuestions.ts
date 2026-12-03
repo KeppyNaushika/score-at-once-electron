@@ -1,6 +1,8 @@
 /**
  * AI採点の問いかけ（docs/vlm-grading-design.md §3-5）の問いと答えを、届いた行から導き、
  * 決めたことを下書きとして AI の層へ書く。助言の欄・「その他」の欄の文は1打鍵ごとに、案ごとの行へ書く。
+ * 採点方式の問いで「正誤方式のまま」を選んだときだけは下書きにせず、点を加減する選択肢を作らせずに
+ * 案を作り直す（作り直した案が届けば問いが入れ替わる）。
  */
 
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -15,21 +17,26 @@ import {
   setAiQuestioningScoringMethodMutation,
   setAiRubricProposalAdviceDraftMutation,
   setAiRubricProposalInstructionDraftMutation,
+  startAiGroupingRunMutation,
 } from "@/queries/aiGrading"
 import type { QuestionAnswerRegionRow } from "@/queries/cropRegion"
 import { toScoringMethod } from "@/types/rubric.types"
 
 import type { AiGradingRunRow } from "../types"
 import { attemptResponsesForDecision } from "../utils/attemptResponseDecision"
-import { buildGradingQuestioning } from "../utils/gradingQuestions"
+import {
+  buildGradingQuestioning,
+  KEEP_POINTS_OPTION_KEY,
+} from "../utils/gradingQuestions"
 import {
   resolveQuestioningStatus,
   sourceGradeRunOf,
 } from "../utils/questioningFlow"
-import type {
-  QuestioningDecision,
-  QuestioningScaleLevel,
-  QuestioningStep,
+import {
+  handScoresOf,
+  type QuestioningDecision,
+  type QuestioningScaleLevel,
+  type QuestioningStep,
 } from "../utils/questioningSteps"
 import { latestEndedProposalRun } from "../utils/rubricProposals"
 
@@ -57,18 +64,19 @@ export function useAiGradingQuestions({
   const status = resolveQuestioningStatus(runs, proposalRuns)
   const proposalRun = latestEndedProposalRun(proposalRuns)
   const scoringMethod = toScoringMethod(cropRegion.scoringMethod)
+  const sourceGradeRun = proposalRun
+    ? sourceGradeRunOf(proposalRun, runs)
+    : null
   const states = useMemo(
     () =>
       buildGradingQuestioning({
         proposalRun,
-        sourceGradeRun: proposalRun
-          ? sourceGradeRunOf(proposalRun, runs)
-          : null,
+        sourceGradeRun,
         scoringMethod,
         points: cropRegion.points,
         scaleLevels,
       }),
-    [proposalRun, runs, scoringMethod, cropRegion.points, scaleLevels]
+    [proposalRun, sourceGradeRun, scoringMethod, cropRegion.points, scaleLevels]
   )
 
   const { mutateAsync: recordProposalDraft } = useMutation(
@@ -80,13 +88,24 @@ export function useAiGradingQuestions({
   const { mutateAsync: setScoringMethodDraft } = useMutation(
     setAiQuestioningScoringMethodMutation(examId, cropRegion.id)
   )
+  const { mutateAsync: startGrouping } = useMutation(
+    startAiGroupingRunMutation(examId, cropRegion.id)
+  )
 
   const proposalRunId = proposalRun?.id ?? null
+  const sourceGradeRunId = sourceGradeRun?.id ?? null
   const persistDecision = useCallback(
     async (step: QuestioningStep, decision: QuestioningDecision) => {
       switch (step.kind) {
         case "scoringMethod":
           if (proposalRunId === null || decision.kind !== "option") return
+          if (decision.optionKey === KEEP_POINTS_OPTION_KEY) {
+            if (sourceGradeRunId === null) return
+            return startGrouping({
+              gradeRunId: sourceGradeRunId,
+              withoutAdjust: true,
+            })
+          }
           return setScoringMethodDraft({
             runId: proposalRunId,
             scoringMethod: decision.optionKey,
@@ -102,13 +121,13 @@ export function useAiGradingQuestions({
             proposalId: step.id,
             optionId: decision.kind === "option" ? decision.optionKey : null,
             freeText: decision.kind === "instruction" ? decision.text : "",
-            manualScores:
-              decision.kind === "manual"
-                ? [...decision.scores].flatMap(([examStudentId, score]) => {
-                    const attemptId = attemptIdOf.get(examStudentId)
-                    return attemptId ? [{ attemptId, ...score }] : []
-                  })
-                : [],
+            // 自分で採点の点
+            manualScores: [...handScoresOf(decision)].flatMap(
+              ([examStudentId, score]) => {
+                const attemptId = attemptIdOf.get(examStudentId)
+                return attemptId ? [{ attemptId, ...score }] : []
+              }
+            ),
           })
         }
         default:
@@ -119,7 +138,9 @@ export function useAiGradingQuestions({
     },
     [
       proposalRunId,
+      sourceGradeRunId,
       setScoringMethodDraft,
+      startGrouping,
       recordProposalDraft,
       recordAttemptResponses,
     ]

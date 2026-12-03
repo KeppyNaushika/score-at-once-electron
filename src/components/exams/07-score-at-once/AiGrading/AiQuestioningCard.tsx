@@ -93,7 +93,7 @@ export function AiQuestioningCard({
           onClick={flow.goToNext}
           disabled={flow.nextBlockedReason !== null}
         >
-          {flow.startsManualOnNext ? "自分で採点を始める" : "次へ"}
+          次へ
           <Kbd variant="tiny" className="bg-white/20">
             {keyOf("choice.nextQuestion")}
           </Kbd>

@@ -81,6 +81,34 @@ export function AiQuestioningPanel({
           <p className="text-muted-foreground">
             上の記録を押すと選び直せます。
           </p>
+          {questioning.committedStepsWithUnscored.length > 0 && (
+            <div
+              role="note"
+              aria-label="未採点の答案が残っている問い"
+              className="space-y-1 rounded bg-orange-50 px-2 py-1.5 text-orange-900"
+            >
+              <p>
+                次の問いには未採点の答案が残っています。開いて選び直すと採点できます。
+              </p>
+              <ul className="space-y-0.5">
+                {questioning.committedStepsWithUnscored.map((step) => (
+                  <li key={step.stepId}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-auto w-full justify-between gap-2 py-1 text-left text-xs whitespace-normal"
+                      onClick={() => flow.openStep(step.stepId)}
+                    >
+                      <span className="min-w-0">{step.title}</span>
+                      <span className="shrink-0 tabular-nums">
+                        未採点 {step.unscoredCount}件
+                      </span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {onRegrade && instructionMembers.length > 0 && (
             <Button
               variant="outline"

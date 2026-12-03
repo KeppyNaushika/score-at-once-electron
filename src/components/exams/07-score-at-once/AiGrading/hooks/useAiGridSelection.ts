@@ -24,6 +24,15 @@ interface UseAiGridSelectionOptions {
    * 見せるとき）。絞り込みと並べ方より優先する。絞らないなら null
    */
   pinnedExamStudentIds?: readonly string[] | null
+  /**
+   * 一覧の選択の代わりに使うもの（問いかけの自分で採点で選んでいる答案）。あれば一覧の移動と全選択は
+   * これを動かす。無ければ null
+   */
+  selectionOverride?: {
+    selectedIds: Set<string>
+    select: (examStudentId: string, isSelected: boolean) => void
+    replace: (examStudentIds: Iterable<string>) => void
+  } | null
 }
 
 /**
@@ -41,6 +50,7 @@ export function useAiGridSelection({
   itemsPerLine,
   viewSettings: { filterSettings, setFilterSettings },
   pinnedExamStudentIds = null,
+  selectionOverride = null,
 }: UseAiGridSelectionOptions) {
   const gridItems = useMemo(
     () =>
@@ -90,8 +100,11 @@ export function useAiGridSelection({
     answerSheetsLength: visibleItems.length,
     currentCropRegionId: cropRegion.id,
     setCurrentCropRegionId: () => undefined,
-    selectedStudentAnswerImageIds: selectedIds,
-    setSelectedPageImageIds: setSelection,
+    selectedStudentAnswerImageIds:
+      selectionOverride?.selectedIds ?? selectedIds,
+    setSelectedPageImageIds: selectionOverride
+      ? selectionOverride.replace
+      : setSelection,
     layoutDirection,
     getGridAnswerData,
     effectiveColumns: itemsPerLine[0],
@@ -99,7 +112,9 @@ export function useAiGridSelection({
 
   useAiGridShortcuts({
     onGridNavigation: handleGridNavigation,
-    onSelectAll: handleSelectAll,
+    onSelectAll: selectionOverride
+      ? () => selectionOverride.replace(visibleIds)
+      : handleSelectAll,
     onToggleFilter: toggleFilter,
   })
 

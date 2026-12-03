@@ -19,7 +19,11 @@ import { toScoringMethod } from "@/types/rubric.types"
 import type { ScaleQuestionState } from "../../ScaleLevel/hooks/useScaleScoringGate"
 import type { AdviceTextPreviewRequest } from "../utils/adviceTextPreview"
 import { SCORING_METHOD_STEP_ID } from "../utils/gradingQuestions"
-import { draftScoresOf } from "../utils/questioningDraftScores"
+import {
+  draftScoresOf,
+  effectiveScoringMethodOf,
+  optionScoreOf,
+} from "../utils/questioningDraftScores"
 import {
   type QuestioningMode,
   summarizeQuestioningReview,
@@ -32,10 +36,11 @@ import type {
 } from "../utils/questioningSteps"
 import type { AiRubricProposalRow } from "../utils/rubricProposals"
 import { useQuestioningCommit } from "./useQuestioningCommit"
-import { type QuestioningEntry, useQuestioningFlow } from "./useQuestioningFlow"
+import { decisionOfEntry, useQuestioningFlow } from "./useQuestioningFlow"
 import { useQuestioningManualKeys } from "./useQuestioningManualKeys"
 
 const NO_STATES: QuestioningStepState[] = []
+const NO_IDS: ReadonlySet<string> = new Set()
 
 interface UseAiQuestioningOptions {
   /** 開いている問いかけのタブ。問いかけのタブでなければ null */
@@ -67,25 +72,6 @@ interface UseAiQuestioningOptions {
   /** 設問が類型方式か・その類型（自分で採点の数字キーと採点ボタン、決めたことの札に使う） */
   scaleQuestion: ScaleQuestionState
   onAnnotationsChanged?: () => void
-}
-
-/** 焦点のある選択肢で決めたとしたときの答え（「その他」は点を付けないので null） */
-function previewDecisionOf(
-  step: QuestioningStep,
-  entry: QuestioningEntry | null,
-  manualScores: ReadonlyMap<string, QuestioningScore> | null
-): QuestioningDecision | null {
-  if (!entry) return null
-  switch (entry.kind) {
-    case "option": {
-      const option = step.options[entry.optionIndex]
-      return option ? { kind: "option", optionKey: option.key } : null
-    }
-    case "manual":
-      return { kind: "manual", scores: manualScores ?? new Map() }
-    case "other":
-      return null
-  }
 }
 
 export function useAiQuestioning({
@@ -122,12 +108,45 @@ export function useAiQuestioning({
     },
     [persistDecision]
   )
+  const pointDeltaByOptionId = useMemo(
+    () =>
+      new Map(
+        proposals.flatMap((proposal) =>
+          proposal.options.flatMap((option) =>
+            option.effectKind === "adjust" && option.pointDelta !== null
+              ? [[option.id, option.pointDelta] as const]
+              : []
+          )
+        )
+      ),
+    [proposals]
+  )
+  const scoringMethod = toScoringMethod(cropRegion.scoringMethod)
+  /** その選択肢で付く提案の点（問いの答案すべてに同じ点。点を付けない選択肢なら空） */
+  const proposalScoresOf = (
+    step: QuestioningStep,
+    optionKey: string
+  ): ReadonlyMap<string, QuestioningScore> => {
+    const option = step.options.find((candidate) => candidate.key === optionKey)
+    const score = option
+      ? optionScoreOf(
+          option,
+          pointDeltaByOptionId.get(option.key) ?? null,
+          effectiveScoringMethodOf(states, null, scoringMethod),
+          cropRegion.points
+        )
+      : null
+    return score
+      ? new Map(step.members.map((member) => [member.examStudentId, score]))
+      : new Map()
+  }
   const flow = useQuestioningFlow({
     states,
     persistDecision: persistAndReopen,
     persistAdviceText,
     persistInstructionText,
     discardInstructionTexts,
+    proposalScoresOf,
     isEnabled,
     scopeKey,
   })
@@ -143,29 +162,25 @@ export function useAiQuestioning({
   })
 
   const { currentState, manualDraft } = flow
-  const isManualActive = isEnabled && flow.isManualActive
-  const cursorMember =
-    isManualActive && currentState && manualDraft
-      ? (currentState.step.members[manualDraft.cursor] ?? null)
-      : null
+  const isManualActive = isEnabled && flow.canScoreManually
+  const manualSelectedIds =
+    isManualActive && manualDraft ? manualDraft.selectedIds : NO_IDS
   const { partialScore, scoreCursor, scoreCursorWithScaleLevel } =
     useQuestioningManualKeys({
       isActive: isManualActive,
       cropRegion,
       scaleQuestion,
-      cursorExamStudentId: cursorMember?.examStudentId ?? null,
-      cursorScore: cursorMember
-        ? (manualDraft?.scores.get(cursorMember.examStudentId) ?? null)
-        : null,
+      selectedExamStudentIds: manualSelectedIds,
+      scoreOf: (examStudentId) =>
+        manualDraft?.scores.get(examStudentId) ?? null,
       onMove: flow.moveManualCursor,
-      onScore: flow.scoreManualCursor,
+      onScore: flow.scoreManualSelection,
     })
 
   // ── 中央の一覧とのつなぎ ─────────────────────────────
-  const cursorExamStudentId = cursorMember?.examStudentId ?? null
-  const cursorSelectedIds = useMemo(
-    () => new Set(cursorExamStudentId === null ? [] : [cursorExamStudentId]),
-    [cursorExamStudentId]
+  const gridSelectedIds = useMemo(
+    () => new Set(manualSelectedIds),
+    [manualSelectedIds]
   )
   const [isGridNarrowed, setIsGridNarrowed] = useState(true)
   const currentMembers = currentState?.step.members ?? null
@@ -202,19 +217,6 @@ export function useAiQuestioning({
     }
   }, [currentStepId, currentAdviceText, currentRubricItemId, currentMembers])
 
-  const pointDeltaByOptionId = useMemo(
-    () =>
-      new Map(
-        proposals.flatMap((proposal) =>
-          proposal.options.flatMap((option) =>
-            option.effectKind === "adjust" && option.pointDelta !== null
-              ? [[option.id, option.pointDelta] as const]
-              : []
-          )
-        )
-      ),
-    [proposals]
-  )
   const focusedEntry = flow.entries[flow.focusedIndex] ?? null
   const draftScores = draftScoresOf({
     states,
@@ -223,15 +225,18 @@ export function useAiQuestioning({
     preview: currentState
       ? {
           stepId: currentState.step.id,
-          decision: previewDecisionOf(
-            currentState.step,
-            focusedEntry,
-            manualDraft?.scores ?? null
-          ),
+          decision: focusedEntry
+            ? decisionOfEntry(
+                currentState.step,
+                focusedEntry,
+                manualDraft?.scores ?? new Map(),
+                proposalScoresOf
+              )
+            : null,
         }
       : null,
     pointDeltaOf: (optionKey) => pointDeltaByOptionId.get(optionKey) ?? null,
-    scoringMethod: toScoringMethod(cropRegion.scoringMethod),
+    scoringMethod,
     points: cropRegion.points,
   })
 
@@ -244,6 +249,16 @@ export function useAiQuestioning({
     (state) =>
       state.step.id === SCORING_METHOD_STEP_ID && state.decision === null
   )
+  /** 確定済みの問いのうち、未採点のまま残っている答案がある問い（選び直すと採点できる） */
+  const committedStepsWithUnscored = states.flatMap((state) => {
+    if (!state.isCommitted || state.step.kind === "scoringMethod") return []
+    const unscoredCount = state.step.members.filter(
+      (member) => ownScoreOf(member.examStudentId) === null
+    ).length
+    return unscoredCount > 0
+      ? [{ stepId: state.step.id, title: state.step.title, unscoredCount }]
+      : []
+  })
   const committedInstructionMembers = [
     ...new Set(
       states.flatMap((state) =>
@@ -263,15 +278,16 @@ export function useAiQuestioning({
     recalculation,
     hasJustCommitted,
     partialScore,
-    /** 自分で採点している最中か（採点ボタンを押せるか） */
-    isManualActive: cursorMember !== null,
+    /** 自分で採点できるか（選んでいる答案があり、採点ボタンを押せるか） */
+    isManualActive: manualSelectedIds.size > 0,
     scoreCursor,
-    /** 焦点のある答案に類型を付ける（類型方式の設問の類型のボタン・数字キー。下書き） */
+    /** 選んでいる答案に類型を付ける（類型方式の設問の類型のボタン・数字キー。下書き） */
     scoreCursorWithScaleLevel,
     scaleQuestion,
     summary,
     isMethodUnanswered,
     committedInstructionMembers,
+    committedStepsWithUnscored,
     isGridNarrowed,
     setIsGridNarrowed,
     pinnedExamStudentIds,
@@ -280,15 +296,18 @@ export function useAiQuestioning({
     /** 受験者 → 確定すると付く予定の点（一覧のマスに斜線で重ね、類型なら記号の札を添える） */
     draftScoreByExamStudentId: draftScores,
     /**
-     * 自分で採点しているあいだ、一覧の選択の代わりに使うもの: 焦点の答案を選んでいる
-     * ものとして出し、マスを選ぶと焦点をその答案へ移す（問いの外の答案へは移らない）。それ以外は null
+     * 自分で採点できる問いを開いているあいだ、一覧の選択の代わりに使うもの: 自分で採点で選んでいる答案を
+     * 一覧の選択として出し、クリック（⌘/Ctrl・Shift も）・ドラッグ・全選択・一覧の移動で選び直す
+     * （問いの外の答案は選ばない）。それ以外は null
      */
-    gridSelectionOverride: cursorMember
-      ? {
-          selectedIds: cursorSelectedIds,
-          select: flow.placeManualCursor,
-        }
-      : null,
+    gridSelectionOverride:
+      manualSelectedIds.size > 0
+        ? {
+            selectedIds: gridSelectedIds,
+            select: flow.selectManualAnswer,
+            replace: flow.replaceManualSelection,
+          }
+        : null,
     ownScoreOf,
   }
 }

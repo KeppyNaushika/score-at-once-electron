@@ -27,7 +27,12 @@ import { STAGE1_SCALE_TEMPLATE_VERSION } from "@/lib/shared/aiGrading/stage1Grad
 import {
   STAGE2_SCALE_TEMPLATE_VERSION,
   STAGE2_TEMPLATE_VERSION,
+  STAGE2_WITHOUT_ADJUST_TEMPLATE_VERSION,
 } from "@/lib/shared/aiGrading/stage2Grouping"
+import {
+  STAGE2_SYSTEM_TEXT,
+  STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT,
+} from "@/lib/shared/aiGrading/stage2SystemText"
 
 import {
   cleanupTestDatabase,
@@ -139,6 +144,7 @@ describe("1段目のあとに続く2段目", () => {
     expect(fake.groupingRequests).toHaveLength(1)
     const [groupingRequest] = fake.groupingRequests
     expect(groupingRequest.variableParts).toEqual([])
+    expect(groupingRequest.cacheFixedParts).toBe(false)
     expect(
       groupingRequest.fixedParts.every((part) => part.kind === "text")
     ).toBe(true)
@@ -222,6 +228,28 @@ describe("1段目のあとに続く2段目", () => {
     expect(await testPrisma.aiRubricProposal.count()).toBe(0)
   })
 
+  it("「正誤方式のまま」の作り直しは、点を加減する選択肢を作らせない指示で送り、版で見分ける。adjust が返れば失敗にする", async () => {
+    const fake = createFakeProvider({
+      respond: async () => completedResponse(PARTIAL_JUDGEMENT),
+      respondGrouping: async () => completedResponse(GROUPING_RESPONSE),
+    })
+    const { runner, gradeRun } = await gradeAndGroup(fake)
+    expect(fake.groupingRequests[0].systemText).toBe(STAGE2_SYSTEM_TEXT)
+
+    const rerun = await runner.startGroupingRun(
+      { gradeRunId: gradeRun.id, withoutAdjust: true },
+      fixture.exam.user.id
+    )
+    expect(fake.groupingRequests).toHaveLength(2)
+    expect(fake.groupingRequests[1].systemText).toBe(
+      STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT
+    )
+    expect(rerun).toMatchObject({
+      status: "failed",
+      templateVersion: STAGE2_WITHOUT_ADJUST_TEMPLATE_VERSION,
+    })
+  })
+
   it("判定が1件も出なければ2段目を送らない。送り直しは実行した教員だけができる", async () => {
     const fake = createFakeProvider({
       respond: async () => completedResponse({ status: "maru" }),
@@ -233,10 +261,16 @@ describe("1段目のあとに続く2段目", () => {
     ).toBe(0)
 
     await expect(
-      runner.startGroupingRun(gradeRun.id, fixture.otherUser.id)
+      runner.startGroupingRun(
+        { gradeRunId: gradeRun.id, withoutAdjust: false },
+        fixture.otherUser.id
+      )
     ).rejects.toThrow("実行した教員だけ")
     expect(
-      await runner.startGroupingRun(gradeRun.id, fixture.exam.user.id)
+      await runner.startGroupingRun(
+        { gradeRunId: gradeRun.id, withoutAdjust: false },
+        fixture.exam.user.id
+      )
     ).toBeNull()
   })
 })

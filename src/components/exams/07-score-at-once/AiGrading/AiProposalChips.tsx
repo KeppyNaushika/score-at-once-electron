@@ -31,8 +31,8 @@ interface AiProposalChipsProps {
   /** 設問の類型表の類型（並び順のまま。類型方式でなければ空） */
   scaleLevels: readonly ScaleLevelChoice[]
   /**
-   * 問いかけで確定すると付く予定の点（このマスの下書き）。類型なら記号の札を添える
-   * （斜線は採点の状態の色なので、どの類型かは札で示す）。無ければ null
+   * 問いかけで確定すると付く予定の点（このマスの下書き）。類型なら記号の札、部分点・保留なら点の札を添える
+   * （斜線は採点の状態の色なので、どの類型か・何点かは札で示す）。無ければ null
    */
   draftScore: QuestioningScore | null
 }
@@ -114,6 +114,17 @@ export function AiProposalChips({
   const draftScaleColors = draftScaleLevel
     ? scaleLevelColorsAt(draftScaleLevel.order)
     : null
+  /** 下書きの部分点・保留の点（点の無い下書きは null） */
+  const draftPoints =
+    draftScore &&
+    (draftScore.status === "partial" || draftScore.status === "pending") &&
+    draftScore.partialScore !== null
+      ? {
+          status: draftScore.status,
+          partialScore: draftScore.partialScore,
+          config: statusConfig[draftScore.status],
+        }
+      : null
   const config = judgement ? statusConfig[judgement.status] : null
   const Icon = config?.icon
   const score = judgement ? scoreOfJudgement(judgement, points) : null
@@ -203,6 +214,19 @@ export function AiProposalChips({
           }}
         >
           → {draftScaleLevel.scaleLevel.label}
+        </span>
+      )}
+      {draftPoints && (
+        <span
+          data-testid="ai-draft-points"
+          title={`反映すると${SCORING_STATUS_LABELS[draftPoints.status]} ${draftPoints.partialScore}点`}
+          className="rounded-sm border px-1 font-bold"
+          style={{
+            ...draftPoints.config.textStyle,
+            borderColor: draftPoints.config.iconStyle.color,
+          }}
+        >
+          → {draftPoints.partialScore}点
         </span>
       )}
       {noteLines.length > 0 && (

@@ -5,6 +5,7 @@
  * （走っている・失敗した・まだ案が無い・問いかけられる）を求める。問いの移り方は `questioningReview.ts`。
  */
 
+import { isWithoutAdjustStage2Run } from "@/lib/shared/aiGrading/stage2Grouping"
 import type { AiRubricProposalRunRow } from "@/queries/aiGrading"
 import type { ScoringMethod } from "@/types/rubric.types"
 
@@ -25,7 +26,8 @@ const timeOf = (dateTime: Date | string) => new Date(dateTime).getTime()
  *
  * - grading: 1段目（答案ごとの判定）が走っている。終われば2段目が自動で続く
  * - grouping: 2段目（項目の案）が走っている
- * - failed: 最後の2段目が失敗した（中止・期限切れも）。1段目から送り直せる
+ * - failed: 最後の2段目が失敗した（中止・期限切れも）。1段目から送り直せる。点を加減する選択肢を
+ *   作らせずに作り直していた（`withoutAdjust`）なら、送り直しも同じ指示にする
  * - notGrouped: 最後の1段目のあとに2段目が無い（自動で始まらなかった）。1段目から作れる
  * - idle: 2段目が無く、作れる1段目も無い
  * - ready: 問いかけに使う2段目がある（最後の2段目が終わっている）
@@ -33,7 +35,7 @@ const timeOf = (dateTime: Date | string) => new Date(dateTime).getTime()
 export type QuestioningStatus =
   | { kind: "grading" }
   | { kind: "grouping" }
-  | { kind: "failed"; gradeRunId: string }
+  | { kind: "failed"; gradeRunId: string; withoutAdjust: boolean }
   | { kind: "notGrouped"; gradeRunId: string }
   | { kind: "idle" }
   | { kind: "ready" }
@@ -43,7 +45,10 @@ export function resolveQuestioningStatus(
     AiGradingRunRow,
     "id" | "purpose" | "status" | "createdAt" | "attempts"
   >[],
-  proposalRuns: readonly Pick<AiRubricProposalRunRow, "status" | "createdAt">[]
+  proposalRuns: readonly Pick<
+    AiRubricProposalRunRow,
+    "status" | "createdAt" | "templateVersion"
+  >[]
 ): QuestioningStatus {
   const gradeRuns = runs.filter((run) => run.purpose === "grade")
   const latestGradeRun = gradeRuns.at(-1)
@@ -67,7 +72,11 @@ export function resolveQuestioningStatus(
       return { kind: "notGrouped", gradeRunId: groupableGradeRun.id }
     }
     if (latestGroupRun.status !== "ended") {
-      return { kind: "failed", gradeRunId: groupableGradeRun.id }
+      return {
+        kind: "failed",
+        gradeRunId: groupableGradeRun.id,
+        withoutAdjust: isWithoutAdjustStage2Run(latestGroupRun),
+      }
     }
   }
   return proposalRuns.some((run) => run.status === "ended")

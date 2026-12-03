@@ -12,7 +12,10 @@ import {
   type Stage2AnswerInput,
 } from "@/lib/shared/aiGrading/stage2Grouping"
 import { validateStage2Response } from "@/lib/shared/aiGrading/stage2ResponseValidator"
-import { STAGE2_SYSTEM_TEXT } from "@/lib/shared/aiGrading/stage2SystemText"
+import {
+  STAGE2_SYSTEM_TEXT,
+  STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT,
+} from "@/lib/shared/aiGrading/stage2SystemText"
 
 const RUBRIC_ITEM_ID = "5c2d7e10-3b4a-4f6e-9d8c-7b6a5f4e3d21"
 
@@ -96,6 +99,33 @@ describe("2段目の文面", () => {
   })
 })
 
+describe("点を加減する選択肢を作らせない2段目（正誤方式のまま作り直す）", () => {
+  const parts = buildStage2RequestParts({
+    prompt: PROMPT,
+    points: 4,
+    rubricItems: [],
+    withoutAdjust: true,
+    answers: ANSWERS,
+  })
+
+  it("指示から点を加減する選択肢の作り方を外し、部分点は判定を決める選択肢で示させる", () => {
+    expect(parts.systemText).toBe(STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT)
+    expect(STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT).not.toContain(
+      "点を加減する選択肢は effectKind=adjust とし"
+    )
+    expect(STAGE2_WITHOUT_ADJUST_SYSTEM_TEXT).toContain("setStatus=partial")
+  })
+
+  it("出力の形は効き方を set だけに縛る", () => {
+    const effectKindOf = (withoutAdjust: boolean) =>
+      buildStage2OutputSchema(parts.answerKeys, false, withoutAdjust).properties
+        ?.proposals.items?.properties?.options.items?.properties?.effectKind
+        .enum
+    expect(effectKindOf(true)).toEqual(["set"])
+    expect(effectKindOf(false)).toEqual(["adjust", "set"])
+  })
+})
+
 const option = (override: Record<string, unknown>) => ({
   effectKind: "adjust",
   pointDelta: -1,
@@ -139,6 +169,35 @@ const CONTEXT = {
 }
 
 describe("2段目の応答の検証", () => {
+  it("点を加減する選択肢を作らせなかったときは、adjust の選択肢を外す", () => {
+    const withoutAdjustContext = { ...CONTEXT, withoutAdjust: true }
+    const rejected = validateStage2Response(
+      VALID_RESPONSE,
+      withoutAdjustContext
+    )
+    expect(rejected.ok).toBe(false)
+    expect(!rejected.ok && rejected.reasons.join(" / ")).toContain(
+      "点を加減する選択肢（adjust）は作れません"
+    )
+    const setOnly = {
+      ...VALID_RESPONSE,
+      proposals: [
+        proposal({
+          options: [
+            option({
+              effectKind: "set",
+              pointDelta: null,
+              setStatus: "partial",
+              setScore: 3,
+            }),
+          ],
+        }),
+        VALID_RESPONSE.proposals[1],
+      ],
+    }
+    expect(validateStage2Response(setOnly, withoutAdjustContext).ok).toBe(true)
+  })
+
   it("正しい応答を通し、correct・既存の項目に当たる答案は取りこぼしに数えない", () => {
     const result = validateStage2Response(VALID_RESPONSE, CONTEXT)
     expect(result.ok).toBe(true)

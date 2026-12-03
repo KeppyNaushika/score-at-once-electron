@@ -129,11 +129,15 @@ export const aiGradingHandlers = {
 
   /**
    * 1段目の実行から2段目（項目の案）を作り直す（外部へ送る）。1段目のあとは自動で続くので、
-   * これは自動の2段目が失敗したときの送り直し。終わるまで待って2段目の run を返す
+   * これは自動の2段目が失敗したときの送り直しと、採点方式の問いで「正誤方式のまま」を選んだときの
+   * 作り直し（`withoutAdjust`）。終わるまで待って2段目の run を返す
    */
-  "aiGrading:startGroupingRun": async (gradeRunId: string) =>
+  "aiGrading:startGroupingRun": async (input: {
+    gradeRunId: string
+    withoutAdjust: boolean
+  }) =>
     getAiGradingServices().jobRunner.startGroupingRun(
-      gradeRunId,
+      input,
       requireActorUserId()
     ),
 

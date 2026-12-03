@@ -3,7 +3,8 @@
  *
  * - Responses API。構造化出力は `text.format` の json_schema（strict）、推論の手間は `reasoning.effort`
  * - キャッシュは事業者が自動で効かせる。固定部から求めた `prompt_cache_key` を付け、
- *   同じ固定部の依頼が同じ所へ振り分けられるようにする
+ *   同じ固定部の依頼が同じ所へ振り分けられるようにする（`cacheFixedParts` が false なら付けない。
+ *   キャッシュそのものは止められない）
  * - `store: false` を付け、応答を事業者側に保存させない
  * - バッチは JSONL を files へ上げ、`/v1/responses` のバッチを作る
  */
@@ -171,7 +172,9 @@ function buildOpenAiResponseParams(
         strict: true,
       },
     },
-    prompt_cache_key: getPromptCacheKey(request),
+    ...(request.cacheFixedParts
+      ? { prompt_cache_key: getPromptCacheKey(request) }
+      : {}),
     store: false,
   }
 }

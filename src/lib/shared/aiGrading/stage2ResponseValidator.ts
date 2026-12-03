@@ -53,6 +53,8 @@ interface Stage2ValidationContext {
   readonly rubricItemIds: readonly string[]
   /** 送った類型の id（類型方式の設問だけ。ほかの設問は空）。空でなければ選択肢を類型方式として検証する */
   readonly scaleLevelIds: readonly string[]
+  /** 点を加減する選択肢を作らせなかったか（省けば作らせた）。true なら adjust を受け取らない */
+  readonly withoutAdjust?: boolean
   /** 送った答案（この並びが仮の番号 A1, A2, … になる） */
   readonly answers: readonly Stage2AnswerInput[]
 }
@@ -158,6 +160,7 @@ function validateProposal(
     path,
     maxPoints: context.maxPoints,
     scaleLevelIds: context.scaleLevelIds,
+    withoutAdjust: context.withoutAdjust ?? false,
     reasons,
     adjustments,
   })

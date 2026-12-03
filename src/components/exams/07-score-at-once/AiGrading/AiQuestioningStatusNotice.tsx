@@ -56,7 +56,12 @@ export function AiQuestioningStatusNotice({
             size="sm"
             className="h-7 w-full text-xs"
             disabled={grouping.isPending}
-            onClick={() => grouping.mutate(status.gradeRunId)}
+            onClick={() =>
+              grouping.mutate({
+                gradeRunId: status.gradeRunId,
+                withoutAdjust: status.kind === "failed" && status.withoutAdjust,
+              })
+            }
           >
             {grouping.isPending ? (
               <LoaderCircle className="h-3 w-3 animate-spin" />

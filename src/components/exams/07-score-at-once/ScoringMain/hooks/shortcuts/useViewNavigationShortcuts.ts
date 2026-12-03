@@ -88,6 +88,23 @@ export function useViewNavigationShortcuts({
     },
   })
 
+  // 選択の場面（ルーブリックの項目の当て外し・AI採点の問いかけ）に入っていても設問を移れる
+  useSceneCommand("navigation.nextQuestion", handleNextQuestion, {
+    scene: "choice",
+    metadata: {
+      title: "次の問題へ（Shift+D・選択の場面）",
+      category: "ナビゲーション",
+    },
+  })
+
+  useSceneCommand("navigation.prevQuestion", handlePrevQuestion, {
+    scene: "choice",
+    metadata: {
+      title: "前の問題へ（Shift+A・選択の場面）",
+      category: "ナビゲーション",
+    },
+  })
+
   useSceneCommand("navigation.moveUp", () => handleGridNavigation("w"), {
     condition: `gradingMode == 'grid' && ${KEYBOARD_ONLY_CONDITION}`,
     metadata: {

@@ -17,6 +17,7 @@ interface UseAiGridShortcutsOptions {
 /**
  * AI採点モードの一覧の操作。**一覧表示と同じキー**で同じことが起きる
  * （WASD で移動、全選択、絞り込みの切り替え）。
+ * 一覧の移動と全選択は問いかけのタブを開いている間（選択の場面）も効かせる（問いかけの答案を選ぶ）。
  * 設問の移動（← → と Shift+A/D）と表示件数（= - 0）は採点画面のものがそのまま効く
  */
 export function useAiGridShortcuts({
@@ -49,6 +50,30 @@ export function useAiGridShortcuts({
     () => onGridNavigation("d"),
     options("右の答案へ")
   )
+  const choiceOptions = (title: string) => ({
+    scene: "choice" as const,
+    ...options(`${title}（問いかけ）`),
+  })
+  useSceneCommand(
+    "navigation.moveUp",
+    () => onGridNavigation("w"),
+    choiceOptions("上の答案へ")
+  )
+  useSceneCommand(
+    "navigation.moveDown",
+    () => onGridNavigation("s"),
+    choiceOptions("下の答案へ")
+  )
+  useSceneCommand(
+    "navigation.moveLeft",
+    () => onGridNavigation("a"),
+    choiceOptions("左の答案へ")
+  )
+  useSceneCommand(
+    "navigation.moveRight",
+    () => onGridNavigation("d"),
+    choiceOptions("右の答案へ")
+  )
   useSceneCommand(
     "navigation.prevStudentArrow",
     () => onGridNavigation("w"),
@@ -60,6 +85,7 @@ export function useAiGridShortcuts({
     options("次の答案（↓）")
   )
   useSceneCommand("selection.selectAll", onSelectAll, options("全選択"))
+  useSceneCommand("selection.selectAll", onSelectAll, choiceOptions("全選択"))
 
   useSceneCommand(
     "filter.toggleUnscored",

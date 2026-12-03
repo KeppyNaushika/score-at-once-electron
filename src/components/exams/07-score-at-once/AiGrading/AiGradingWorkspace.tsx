@@ -243,8 +243,9 @@ export function AiGradingWorkspace({
     viewSettings,
     // 問いかけている問いの答案を、選ぶ前に目で確かめられるよう一覧に出す
     pinnedExamStudentIds: questioning.pinnedExamStudentIds,
+    selectionOverride: questioning.gridSelectionOverride,
   })
-  // 自分で採点している間は、一覧の選択の代わりに焦点の答案を出す
+  // 自分で採点できる問いを開いている間は、一覧の選択の代わりに焦点の答案を出す
   const selectionOverride = questioning.gridSelectionOverride
   if (!provider) return null
 
@@ -370,14 +371,10 @@ export function AiGradingWorkspace({
             visibleItems={grid.visibleItems}
             visibleIds={grid.visibleIds}
             selectedIds={selectionOverride?.selectedIds ?? grid.selectedIds}
-            onSelect={
-              selectionOverride
-                ? (id) => selectionOverride.select(id)
-                : grid.handleSelectAnswer
-            }
+            onSelect={selectionOverride?.select ?? grid.handleSelectAnswer}
             onReplaceSelection={(ids) =>
               selectionOverride
-                ? ids.forEach(selectionOverride.select)
+                ? selectionOverride.replace(ids)
                 : grid.setSelection(new Set(ids))
             }
             totalCount={reviewedAnswers.length}

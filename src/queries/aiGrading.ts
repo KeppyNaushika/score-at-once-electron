@@ -195,15 +195,17 @@ export const startAiGradingRunMutation = (
 
 /**
  * 1段目の実行から2段目（項目の案）を作り直す（外部へ送る）。自動で続いた2段目が失敗した
- * ときの送り直し。終わるまで待つ
+ * ときの送り直しと、採点方式の問いで「正誤方式のまま」を選んだときの作り直し（`withoutAdjust`）。
+ * 終わるまで待つ
  */
 export const startAiGroupingRunMutation = (
   examId: string,
   cropRegionId: string
 ) =>
   defineMutation({
-    mutationFn: (gradeRunId: string) =>
-      window.electronAPI.aiGrading.startGroupingRun(gradeRunId),
+    mutationFn: (
+      input: Parameters<typeof window.electronAPI.aiGrading.startGroupingRun>[0]
+    ) => window.electronAPI.aiGrading.startGroupingRun(input),
     meta: {
       invalidates: [
         aiGradingRunsScope(examId, cropRegionId),

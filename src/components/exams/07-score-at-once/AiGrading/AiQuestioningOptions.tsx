@@ -2,7 +2,9 @@
 
 import { ChevronRight } from "lucide-react"
 
+import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
 import { Textarea } from "@/components/ui/textarea"
+import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
 
 import { useOtherInstructionKeys } from "./hooks/useOtherInstructionKeys"
 import type { QuestioningFlow } from "./hooks/useQuestioningFlow"
@@ -34,6 +36,18 @@ export function AiQuestioningOptions({
     onLeaveUpward: flow.leaveOtherTextUpward,
   })
   const pick = (entryIndex: number) => flow.setFocusedIndex(entryIndex)
+  const { keyBindings } = useKeyBindings()
+  /** 答案を移るキー（利用者の割り当てのまま出す） */
+  const answerMoveKeys = [
+    "choice.prevAnswer",
+    "choice.nextAnswer",
+    "navigation.moveUp",
+    "navigation.moveLeft",
+    "navigation.moveDown",
+    "navigation.moveRight",
+  ]
+    .map((commandId) => formatKeyForDisplay(keyBindings[commandId]))
+    .join(" ")
 
   return (
     <ul role="listbox" aria-label="選択肢" className="space-y-1">
@@ -105,9 +119,10 @@ export function AiQuestioningOptions({
               {cursor}
               <span>自分で採点する</span>
               <span />
-              {flow.isManualActive && (
+              {flow.canScoreManually && (
                 <span className="col-start-2 col-end-4 text-[10px] text-amber-700">
-                  ←→ で答案を移り、採点キーかボタンで採点
+                  1件でも点を付けると自分で採点になり、付けていない答案は提案の点で反映。
+                  {answerMoveKeys} で答案を移り、採点キーかボタンで採点
                 </span>
               )}
             </li>
