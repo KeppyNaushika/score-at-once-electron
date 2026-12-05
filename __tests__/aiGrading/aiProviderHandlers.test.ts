@@ -32,6 +32,11 @@ const mocks = vi.hoisted(() => ({
   createGradingProvider: vi.fn(),
 }))
 
+// このPCの ant CLI のサインインに結果が左右されないよう、サインインは無いことにする
+vi.mock("../../electron-src/lib/aiGrading/anthropicSignIn", () => ({
+  hasAnthropicSignIn: async () => false,
+}))
+
 vi.mock("electron", () => ({
   app: { getPath: () => mocks.userDataDirectory.current },
   // 平文が残らない、元に戻せる偽の暗号化
@@ -313,7 +318,10 @@ describe("aiProviderHandlers", () => {
       await aiProviderHandlers["aiProvider:testConnection"]("anthropic")
     expect(okResult).toEqual({ outcome: "ok", message: "" })
     expect(mocks.createGradingProvider).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: "anthropic", apiKey: TEST_API_KEY })
+      expect.objectContaining({
+        provider: "anthropic",
+        auth: { kind: "apiKey", apiKey: TEST_API_KEY },
+      })
     )
 
     const cases = [
@@ -402,7 +410,10 @@ describe("aiProviderHandlers", () => {
       "claude-opus-5-5",
     ])
     expect(mocks.createGradingProvider).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: "anthropic", apiKey: TEST_API_KEY })
+      expect.objectContaining({
+        provider: "anthropic",
+        auth: { kind: "apiKey", apiKey: TEST_API_KEY },
+      })
     )
     const catalogs = await aiProviderHandlers["aiProvider:getModelCatalogs"]()
     expect(catalogs.anthropic).toEqual(result.catalog)

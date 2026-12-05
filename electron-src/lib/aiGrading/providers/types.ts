@@ -107,6 +107,10 @@ export type ProviderErrorKind =
   | "invalid_output"
   | "unknown"
 
+/** 届いている途中の返事 */
+export type ProviderStreamSnapshot =
+  { phase: "thinking" } | { phase: "writing"; textSnapshot: string }
+
 /** 事業者の応答を揃えた形 */
 export interface ProviderGradingResponse {
   /** 出力を JSON として読めたときの値。読めなければ null（検証は呼び出し側で行う） */
@@ -182,7 +186,12 @@ export interface GradingProvider {
    */
   grade(
     request: GradingRequest,
-    signal: AbortSignal
+    signal: AbortSignal,
+    /**
+     * 返事が届いている途中の様子（ストリーミングで受ける事業者だけが呼ぶ）。
+     * `textSnapshot` はそこまでに届いた出力の文（JSON の書きかけ）
+     */
+    onStream?: (stream: ProviderStreamSnapshot) => void
   ): Promise<ProviderGradingResponse>
   submitBatch(requests: GradingRequest[]): Promise<{ externalBatchId: string }>
   getBatchStatus(externalBatchId: string): Promise<ProviderBatchStatus>

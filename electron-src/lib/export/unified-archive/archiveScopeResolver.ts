@@ -285,9 +285,8 @@ const exclusionSeeds = (
       ...othersRows("UserExam", "userId"),
       ...othersRows("CropRegionAssignment", "userId"),
       ...othersRows("ExamStudentAssignment", "userId"),
-      // AI採点の実行は実行した教員のもの（判定は実行に従って外れる）。プロンプトは
-      // 協働採点者の間で共有するものなので外さない
-      ...othersRows("AiGradingRun", "userId"),
+      // AI採点の回は始めた教員のもの（設問・判定・確認は回に従って外れる）
+      ...othersRows("AiGradingSession", "userId"),
       ...rowsOf("ScoreDecision").map((row) => ({
         table: "ScoreDecision",
         id: row.id,

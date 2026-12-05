@@ -16,6 +16,7 @@ import {
   AI_GRADING_PROVIDER_TERMS,
   findAiGradingTermsLink,
 } from "../../src/lib/shared/aiGrading/consentText"
+import { hasAnthropicSignIn } from "../lib/aiGrading/anthropicSignIn"
 import { electronFetch } from "../lib/aiGrading/electronFetch"
 import { fetchPricingPage } from "../lib/aiGrading/pricingPageFetch"
 import {
@@ -45,9 +46,19 @@ function assertProviderId(candidate: unknown): GradingProviderId {
 }
 
 export const aiProviderHandlers = {
-  /** 事業者ごとの状態（キーがあるか・暗号化できるか・同意の記録）。キーは含めない */
-  "aiProvider:getStatuses": async () =>
-    getProviderCredentialStore().getProviderStatuses(),
+  /**
+   * 事業者ごとの状態（キーがあるか・ant CLI のサインインがあるか・暗号化できるか・同意の記録）。
+   * キーもトークンも含めない
+   */
+  "aiProvider:getStatuses": async () => {
+    const hasSignIn = await hasAnthropicSignIn()
+    return getProviderCredentialStore()
+      .getProviderStatuses()
+      .map((status) => ({
+        ...status,
+        hasSignIn: status.provider === "anthropic" && hasSignIn,
+      }))
+  },
 
   /**
    * 同意を記録する。同意したのは今ログインしている利用者で、版は今の同意文の版。

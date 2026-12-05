@@ -19,6 +19,7 @@
 import { app, safeStorage } from "electron"
 import * as path from "path"
 
+import type { PartialScoreStep } from "@/lib/shared/aiGrading/questionGrading"
 import type { AiGradingRunMode } from "@/types/aiGrading.types"
 
 import { createJsonFileStore } from "../jsonFileStore"
@@ -74,10 +75,12 @@ export interface AiGradingSettings {
   /** 同じく OpenAI の料金のページ（https だけ） */
   openaiPricingSourceUrl: string
   /**
-   * 新しく作るプロンプトの「朱書きの指示」（`AiPrompt.annotationInstruction`）に最初から入れる文言。
-   * 空なら空欄から始まる。既存のプロンプトには触れない（入れるのは renderer の作成画面）
+   * AI採点が、採点方式の変更（類型方式・加点方式・減点方式へ）を提案してよいか。
+   * AI は必要なときだけ提案する。先生が提案を断るなら false
    */
-  defaultAnnotationInstruction: string
+  allowScoringMethodSuggestions: boolean
+  /** AI が付ける部分点の刻みの既定（点。AI採点を始めるとき、設問ごとに変えられる） */
+  defaultPartialScoreStep: PartialScoreStep
 }
 
 /** 事業者から取得したモデルの一覧 */
@@ -126,6 +129,11 @@ export interface AiPricing {
 export interface ProviderStatus {
   provider: GradingProviderId
   hasApiKey: boolean
+  /**
+   * このPCに ant CLI のサインインがあるか（Anthropic だけ。あればキーの代わりに使う）。
+   * 保存の口は知らないので常に false を返し、IPC の口（`aiProvider:getStatuses`）が埋める
+   */
+  hasSignIn: boolean
   isEncryptionAvailable: boolean
   consent: ProviderConsent | null
 }
@@ -220,6 +228,7 @@ export function createProviderCredentialStore(
     return {
       provider,
       hasApiKey: entry.encryptedApiKey !== null,
+      hasSignIn: false,
       isEncryptionAvailable: encryption.isEncryptionAvailable(),
       consent: entry.consent,
     }
@@ -395,9 +404,11 @@ export function createProviderCredentialStore(
         update.anthropicPricingSourceUrl ?? current.anthropicPricingSourceUrl,
       openaiPricingSourceUrl:
         update.openaiPricingSourceUrl ?? current.openaiPricingSourceUrl,
-      defaultAnnotationInstruction:
-        update.defaultAnnotationInstruction ??
-        current.defaultAnnotationInstruction,
+      allowScoringMethodSuggestions:
+        update.allowScoringMethodSuggestions ??
+        current.allowScoringMethodSuggestions,
+      defaultPartialScoreStep:
+        update.defaultPartialScoreStep ?? current.defaultPartialScoreStep,
     }
     return settings
   }

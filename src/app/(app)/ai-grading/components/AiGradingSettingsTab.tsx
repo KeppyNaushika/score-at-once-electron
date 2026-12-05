@@ -37,7 +37,8 @@ export function AiGradingSettingsTab() {
         <p className="text-sm text-muted-foreground">
           答案の切り出し画像を、ユーザーが選んだ AI
           の事業者へ送り、採点の候補を受け取る研究・実験のための機能です。AI
-          の判定は参考情報であり、教員が問いかけの画面で確認して採点に反映しない限り、採点結果には入りません。
+          の判定は参考情報であり、教員が
+          AI提案を確かめて採点に反映しない限り、採点結果には入りません。
         </p>
         <p className="text-sm text-muted-foreground">
           ご利用には、事業者ごとの同意が必要です。同意は、このPCで、ログイン中のユーザーとして記録されます。

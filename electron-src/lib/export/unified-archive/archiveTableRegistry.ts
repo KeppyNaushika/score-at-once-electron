@@ -550,128 +550,84 @@ export const ARCHIVE_TABLES: Readonly<Record<string, ArchiveTableSpec>> = {
   AppPreference: { role: "optional", option: "appPreference", references: [] },
   // 範囲（scopeId）が書き出した根を指す行だけ。外部キーは無い（多態参照）
   AuditLog: { role: "optional", option: "auditLog", references: [] },
-  // AI採点の記録（docs/vlm-grading-design.md §4-2）。試験の配下だが、関連データではなく
-  // 実験の記録なので選んだときだけ入れる。プロンプトは設問に、実行はプロンプトに、判定は
-  // 実行に従う。判定は受験生を必須で参照するので、採点と答案を外せば判定も外れる。
-  // 本人分だけにしたときは、他の教員の実行（とその判定）を外す（archiveScopeResolver.ts）
-  AiPrompt: {
+  // AI採点の記録（docs/vlm-grading-design.md）。試験の配下だが、関連データではなく実験の記録なので
+  // 選んだときだけ入れる。回は試験に、設問・資料は回に、依頼・判定・確認は設問に従う。判定と確認に
+  // 出した答案は受験生を必須で参照するので、採点と答案を外せばそれも外れる。
+  // 本人分だけにしたときは、他の教員の回（とその中身）を外す（archiveScopeResolver.ts）
+  AiGradingSession: {
     role: "optional",
     option: "aiGradingRecords",
-    owner: ["cropRegionId"],
+    owner: ["examId"],
+    references: [required("examId", "Exam"), required("userId", "User")],
+  },
+  AiGradingMaterial: {
+    role: "optional",
+    option: "aiGradingRecords",
+    owner: ["sessionId"],
+    references: [required("sessionId", "AiGradingSession")],
+  },
+  // 採点の方針は教員ごとの設定（試験に属さない）。利用者の設定と同じく選んだときだけ入れる
+  AiGradingPolicy: userSetting,
+  AiGradingQuestion: {
+    role: "optional",
+    option: "aiGradingRecords",
+    owner: ["sessionId"],
     references: [
+      required("sessionId", "AiGradingSession"),
       required("cropRegionId", "CropRegion"),
-      nullable("parentPromptId", "AiPrompt"),
-      nullable("createdByUserId", "User"),
     ],
   },
-  AiPromptQuestionImage: {
+  AiGradingRequest: {
     role: "optional",
     option: "aiGradingRecords",
-    owner: ["promptId"],
-    references: [required("promptId", "AiPrompt")],
+    owner: ["questionId"],
+    references: [required("questionId", "AiGradingQuestion")],
   },
-  AiGradingRun: {
+  AiGradingRequestAnswer: {
     role: "optional",
     option: "aiGradingRecords",
-    owner: ["promptId"],
-    references: [required("userId", "User"), required("promptId", "AiPrompt")],
-  },
-  AiGradingAttempt: {
-    role: "optional",
-    option: "aiGradingRecords",
-    owner: ["runId"],
+    owner: ["requestId"],
     references: [
-      required("runId", "AiGradingRun"),
+      required("requestId", "AiGradingRequest"),
+      required("examStudentId", "ExamStudent"),
+    ],
+  },
+  AiGradingJudgment: {
+    role: "optional",
+    option: "aiGradingRecords",
+    owner: ["questionId"],
+    references: [
+      required("questionId", "AiGradingQuestion"),
+      required("requestId", "AiGradingRequest"),
       required("examStudentId", "ExamStudent"),
       nullable("scaleLevelId", "ScoreScaleLevel"),
     ],
   },
-  // 1段目の当てはまりと2段目の項目の案（§5-3）。試行・実行・案に従う。項目（教員の層）は
-  // 試験の設問の配下なので入っている。選択肢・答案（試行）が外れれば、それを指す行も外れる
-  AiAttemptRubricMatch: {
+  AiGradingConfirmation: {
     role: "optional",
     option: "aiGradingRecords",
-    owner: ["attemptId"],
+    owner: ["questionId"],
     references: [
-      required("attemptId", "AiGradingAttempt"),
-      required("rubricItemId", "RubricItem"),
+      required("questionId", "AiGradingQuestion"),
+      required("requestId", "AiGradingRequest"),
     ],
   },
-  AiRubricProposal: {
+  AiGradingConfirmationOption: {
     role: "optional",
     option: "aiGradingRecords",
-    owner: ["runId"],
+    owner: ["confirmationId"],
     references: [
-      required("runId", "AiGradingRun"),
-      nullable("matchedRubricItemId", "RubricItem"),
-    ],
-  },
-  AiRubricProposalOption: {
-    role: "optional",
-    option: "aiGradingRecords",
-    owner: ["proposalId"],
-    references: [
-      required("proposalId", "AiRubricProposal"),
+      required("confirmationId", "AiGradingConfirmation"),
       nullable("setScaleLevelId", "ScoreScaleLevel"),
     ],
   },
-  AiRubricProposalMember: {
+  AiGradingConfirmationMember: {
     role: "optional",
     option: "aiGradingRecords",
-    owner: ["proposalId"],
+    owner: ["confirmationId"],
     references: [
-      required("proposalId", "AiRubricProposal"),
-      required("attemptId", "AiGradingAttempt"),
-    ],
-  },
-  AiRubricProposalResponse: {
-    role: "optional",
-    option: "aiGradingRecords",
-    owner: ["proposalId"],
-    references: [
-      required("proposalId", "AiRubricProposal"),
-      nullable("optionId", "AiRubricProposalOption"),
-      nullable("resultRubricItemId", "RubricItem"),
-    ],
-  },
-  // 問いかけで直している助言の文（§3-5）。案に従う
-  AiRubricProposalAdviceDraft: {
-    role: "optional",
-    option: "aiGradingRecords",
-    owner: ["proposalId"],
-    references: [
-      required("proposalId", "AiRubricProposal"),
-      required("userId", "User"),
-    ],
-  },
-  // 問いかけの「その他」の欄に書いている文（§3-5）。案に従う
-  AiRubricProposalInstructionDraft: {
-    role: "optional",
-    option: "aiGradingRecords",
-    owner: ["proposalId"],
-    references: [
-      required("proposalId", "AiRubricProposal"),
-      required("userId", "User"),
-    ],
-  },
-  // 問いかけの答えの下書きと確定（§3-5）。答え・試行に従う
-  AiRubricProposalResponseScore: {
-    role: "optional",
-    option: "aiGradingRecords",
-    owner: ["responseId"],
-    references: [
-      required("responseId", "AiRubricProposalResponse"),
-      required("attemptId", "AiGradingAttempt"),
-      nullable("scaleLevelId", "ScoreScaleLevel"),
-    ],
-  },
-  AiAttemptResponse: {
-    role: "optional",
-    option: "aiGradingRecords",
-    owner: ["attemptId"],
-    references: [
-      required("attemptId", "AiGradingAttempt"),
-      nullable("scaleLevelId", "ScoreScaleLevel"),
+      required("confirmationId", "AiGradingConfirmation"),
+      required("examStudentId", "ExamStudent"),
     ],
   },
   // 監査ログの対象。ログに従う（対象側の targetId は外部キーではない多態参照）

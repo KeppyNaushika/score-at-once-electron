@@ -75,12 +75,14 @@ describe("providerCredentialStore", () => {
       {
         provider: "anthropic",
         hasApiKey: false,
+        hasSignIn: false,
         isEncryptionAvailable: true,
         consent: null,
       },
       {
         provider: "openai",
         hasApiKey: false,
+        hasSignIn: false,
         isEncryptionAvailable: true,
         consent: null,
       },
@@ -121,6 +123,7 @@ describe("providerCredentialStore", () => {
     ).toBe("encryption_unavailable")
     expect(store.getProviderStatus("anthropic")).toMatchObject({
       hasApiKey: false,
+      hasSignIn: false,
       isEncryptionAvailable: false,
     })
     expect(readConfigFileText()).not.toContain(TEST_API_KEY)
@@ -164,6 +167,7 @@ describe("providerCredentialStore", () => {
 
     expect(store.getProviderStatus("anthropic")).toMatchObject({
       hasApiKey: false,
+      hasSignIn: false,
       consent: null,
     })
     expect(store.readApiKeyForMainProcessOnly("anthropic")).toBeNull()
@@ -187,6 +191,7 @@ describe("providerCredentialStore", () => {
     await store.clearApiKey("anthropic")
     expect(store.getProviderStatus("anthropic")).toMatchObject({
       hasApiKey: false,
+      hasSignIn: false,
       consent: { userId: "user-1" },
     })
   })
@@ -226,7 +231,8 @@ describe("providerCredentialStore", () => {
           "https://platform.claude.com/docs/ja/about-claude/pricing",
         openaiPricingSourceUrl:
           "https://developers.openai.com/api/docs/pricing",
-        defaultAnnotationInstruction: "",
+        allowScoringMethodSuggestions: true,
+        defaultPartialScoreStep: 1,
       },
       modelCatalogs: { anthropic: null, openai: null },
       pricing: {
@@ -271,6 +277,7 @@ describe("providerCredentialStore", () => {
     const store = await createStore()
     expect(store.getProviderStatus("anthropic")).toMatchObject({
       hasApiKey: false,
+      hasSignIn: false,
       consent: null,
     })
     expect(store.getSettings()).toMatchObject({
@@ -511,7 +518,7 @@ describe("providerCredentialStore", () => {
     })
   })
 
-  describe("設定の値（料金のページ・助言の文案の指示）", () => {
+  describe("設定の値（料金のページ・採点方式の変更の提案）", () => {
     it("料金のページの読み込み元は https だけ", async () => {
       const store = await createStore()
       expect(
@@ -543,48 +550,37 @@ describe("providerCredentialStore", () => {
       })
     })
 
-    it("助言の文案の指示の既定の文言は、未設定なら空で、入れた文言（複数行も）をそのまま残す", async () => {
+    it("採点方式の変更の提案は、既定で許し、外した値を残す", async () => {
       const store = await createStore()
-      // アプリは文言を決め打ちしない
-      expect(store.getSettings().defaultAnnotationInstruction).toBe("")
-
-      const instruction = "部分点の答案にだけ書く。\n「です・ます」で、20字以内"
-      await store.updateSettings({ defaultAnnotationInstruction: instruction })
-      expect(
-        (await createStore()).getSettings().defaultAnnotationInstruction
-      ).toBe(instruction)
+      expect(store.getSettings().allowScoringMethodSuggestions).toBe(true)
+      await store.updateSettings({ allowScoringMethodSuggestions: false })
       // 他の項目を変えても消えない
       await store.updateSettings({ concurrency: 2 })
       expect(
-        (await createStore()).getSettings().defaultAnnotationInstruction
-      ).toBe(instruction)
-      // 空に戻せる
-      await store.updateSettings({ defaultAnnotationInstruction: "" })
-      expect(
-        (await createStore()).getSettings().defaultAnnotationInstruction
-      ).toBe("")
+        (await createStore()).getSettings().allowScoringMethodSuggestions
+      ).toBe(false)
     })
 
-    it("助言の文案の指示の既定の文言が文字列でなければ、変更を拒否し、読むときは空として扱う", async () => {
+    it("採点方式の変更の提案が真偽値でなければ、変更を拒否し、読むときは既定（許す）として扱う", async () => {
       const store = await createStore()
       expect(
         await getErrorCode(() =>
           store.updateSettings({
             // IPC を渡ってくる値は型どおりとは限らない
             // @ts-expect-error 型の外の値を渡す
-            defaultAnnotationInstruction: 42,
+            allowScoringMethodSuggestions: "no",
           })
         )
       ).toBe("invalid_settings")
 
       fs.writeFileSync(
         configFilePath,
-        JSON.stringify({ settings: { defaultAnnotationInstruction: ["x"] } }),
+        JSON.stringify({ settings: { allowScoringMethodSuggestions: "no" } }),
         "utf-8"
       )
       expect(
-        (await createStore()).getSettings().defaultAnnotationInstruction
-      ).toBe("")
+        (await createStore()).getSettings().allowScoringMethodSuggestions
+      ).toBe(true)
     })
   })
 })

@@ -277,6 +277,38 @@ describe("anthropicProvider", () => {
       expect(requestOptions?.signal).toBeInstanceOf(AbortSignal)
     })
 
+    it("届いている途中の返事を、考えている・書いている（書きかけの文）として渡す", async () => {
+      const { client } = createFakeClient({})
+      const listeners = new Map<
+        string,
+        (delta: string, snapshot: string) => void
+      >()
+      const stream = client.messages.stream
+      client.messages.stream = (params, requestOptions) => {
+        const real = stream(params, requestOptions)
+        return {
+          on: (event, listener) => {
+            listeners.set(event, listener)
+          },
+          finalMessage: async () => {
+            listeners.get("thinking")?.("考", "考")
+            listeners.get("text")?.('{"a', '{"a')
+            return real.finalMessage()
+          },
+        }
+      }
+      const onStream = vi.fn()
+      await createAnthropicProvider(client).grade(
+        createGradingRequest("attempt-1"),
+        new AbortController().signal,
+        onStream
+      )
+      expect(onStream.mock.calls).toEqual([
+        [{ phase: "thinking" }],
+        [{ phase: "writing", textSnapshot: '{"a' }],
+      ])
+    })
+
     it("思考は adaptive、output_config に effort と json_schema の format を入れる", async () => {
       const { client, createMessageCall } = createFakeClient({})
       await createAnthropicProvider(client).grade(

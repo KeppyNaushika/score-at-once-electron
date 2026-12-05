@@ -2,7 +2,6 @@ import { useMemo, useState } from "react"
 
 import { useScaleQuestion } from "@/components/exams/07-score-at-once/ScaleLevel/hooks/useScaleQuestion"
 import { effectiveMouseBrushOf } from "@/components/exams/07-score-at-once/ScaleLevel/utils/scaleMouseBrush"
-import { useDecisionEntry } from "@/components/exams/07-score-at-once/ScoringMain/hooks/useDecisionEntry"
 import { useGuardedScoring } from "@/components/exams/07-score-at-once/ScoringMain/hooks/useGuardedScoring"
 import { useMasterAnswerPages } from "@/components/exams/07-score-at-once/ScoringMain/hooks/useMasterAnswerPages"
 import { useMasterAnswerVisibility } from "@/components/exams/07-score-at-once/ScoringMain/hooks/useMasterAnswerVisibility"
@@ -140,14 +139,6 @@ export function useScoringScreen({
     setSelectedPageImageIds,
   })
 
-  /** 採点確定の段への導線と、裁定待ちの件数（裁定そのものは「8. 採点確定」の段） */
-  const decisionEntry = useDecisionEntry(
-    examId,
-    currentUser.id,
-    memberCount,
-    canDecideScores
-  )
-
   /** 一覧に出す答案（白さの先読み・採点状態での絞り込みと並び・選択） */
   const { setRecentlyScoredAnswers, getGridAnswerData, ...answerList } =
     useScoringAnswerList({
@@ -254,9 +245,8 @@ export function useScoringScreen({
   /** キー操作の文脈・ショートカット・担当外の設問からの退避 */
   useScoringScreenKeyboard({
     gradingMode,
-    // AI採点モードでは一覧の選択は見えていない。見えない選択に採点キーを効かせない
-    hasSelectedAnswers:
-      gradingMode !== "ai" && selectedStudentAnswerImageIds.size > 0,
+    // AI採点モードの AI提案の一覧も、同じ選択を使う（採点キーも同じように効く）
+    hasSelectedAnswers: selectedStudentAnswerImageIds.size > 0,
     partialScoreModalOpen: guardedScoring.showPartialScoreModal,
     scoringOperationMode: effectiveMode,
     currentCropRegionId,
@@ -315,7 +305,6 @@ export function useScoringScreen({
     ...scoringPreferences,
     ...panelState,
     ...studentSwitching,
-    ...decisionEntry,
     ...answerList,
     ...questionNavigation,
     ...guardedScoring,

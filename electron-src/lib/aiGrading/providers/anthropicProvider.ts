@@ -79,7 +79,14 @@ export interface AnthropicGradingClient {
     stream(
       params: MessageStreamParams,
       options?: { signal?: AbortSignal }
-    ): { finalMessage(): Promise<Message> }
+    ): {
+      /** 途中の出力（thinking と text）を受ける。偽のクライアントは持たなくてよい */
+      on?(
+        event: "thinking" | "text",
+        listener: (delta: string, snapshot: string) => void
+      ): unknown
+      finalMessage(): Promise<Message>
+    }
     batches: {
       create(params: BatchCreateParams): PromiseLike<MessageBatch>
       retrieve(messageBatchId: string): PromiseLike<MessageBatch>
@@ -360,12 +367,19 @@ export function createAnthropicProvider(
       structuredOutput: "json_schema",
     },
 
-    async grade(request, signal) {
-      const message = await callAnthropic(() =>
-        client.messages
-          .stream(buildParams(request, "5m"), { signal })
-          .finalMessage()
-      )
+    async grade(request, signal, onStream) {
+      const message = await callAnthropic(() => {
+        const stream = client.messages.stream(buildParams(request, "5m"), {
+          signal,
+        })
+        if (onStream && stream.on) {
+          stream.on("thinking", () => onStream({ phase: "thinking" }))
+          stream.on("text", (_delta, snapshot) =>
+            onStream({ phase: "writing", textSnapshot: snapshot })
+          )
+        }
+        return stream.finalMessage()
+      })
       return toAnthropicGradingResponse(message)
     },
 

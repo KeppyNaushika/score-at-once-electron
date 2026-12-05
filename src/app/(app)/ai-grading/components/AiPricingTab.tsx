@@ -3,10 +3,11 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { Spinner } from "@/components/ui/spinner"
-import { myAiGradingRunsQuery } from "@/queries/aiGrading"
+import { myAiGradingUsageQuery } from "@/queries/aiGrading"
 import { aiPricingQuery } from "@/queries/aiProvider"
 
 import { useAiGradingSettings } from "../hooks/useAiGradingSettings"
+import { toAiUsageRow } from "../types"
 import { AiProviderPricingSection } from "./AiProviderPricingSection"
 
 /**
@@ -19,7 +20,10 @@ import { AiProviderPricingSection } from "./AiProviderPricingSection"
 export function AiPricingTab() {
   const { providerStates, settings } = useAiGradingSettings()
   const { data: pricing } = useQuery(aiPricingQuery())
-  const { data: runs } = useQuery(myAiGradingRunsQuery())
+  const { data: runs } = useQuery({
+    ...myAiGradingUsageQuery(),
+    select: (requests) => requests.map(toAiUsageRow),
+  })
 
   if (!pricing || !settings || !runs) {
     return (

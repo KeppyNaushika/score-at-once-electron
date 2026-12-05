@@ -9,7 +9,7 @@ import {
   AI_QUESTION_IMAGE_ACCEPTED_TYPES,
   AI_QUESTION_IMAGE_MAX_SOURCE_BYTES,
 } from "@/lib/shared/aiGrading/questionImageLimits"
-import { importAiQuestionImageMutation } from "@/queries/aiGrading"
+import { importAiMaterialImageMutation } from "@/queries/aiGrading"
 
 /**
  * 切り出しを待つ画像1枚。`originalBytes` は元のファイルのバイト列（全体を使うときは
@@ -60,20 +60,20 @@ const releaseSource = (source: QuestionImageSource) => {
 }
 
 /**
- * 問題の画像の取り込みの流れ（ファイル・貼り付け → PDF ならページを選ぶ → 切り出す → 保存）。
+ * 資料の画像の取り込みの流れ（ファイル・貼り付け → PDF ならページを選ぶ → 切り出す → 保存）。
  * 保存できた画像のパスを `onImported` に渡す（置き換えなら位置付きで）
  */
 export function useQuestionImageIntake(input: {
-  cropRegionId: string
+  examId: string
   onImported: (imagePath: string, replaceIndex: number | null) => void
 }) {
-  const { cropRegionId, onImported } = input
+  const { examId, onImported } = input
   const [cropQueue, setCropQueue] = useState<QuestionImageSource[]>([])
   const [pdfPageChoice, setPdfPageChoice] = useState<PdfPageChoice | null>(null)
   const [isConverting, setIsConverting] = useState(false)
   const pdfConversion = usePdfPasswordConversion()
   const { convertPdfWithRetry } = pdfConversion
-  const importImage = useMutation(importAiQuestionImageMutation())
+  const importImage = useMutation(importAiMaterialImageMutation())
 
   /** ファイル（選んだもの・貼り付けたもの）を、切り出しの待ちに並べる */
   const addFiles = useCallback(
@@ -178,7 +178,7 @@ export function useQuestionImageIntake(input: {
     (imageBytes: Uint8Array) => {
       if (!currentSource) return
       importImage.mutate(
-        { cropRegionId, imageBytes },
+        { examId, imageBytes },
         {
           onSuccess: ({ imagePath }) => {
             onImported(imagePath, currentSource.replaceIndex)
@@ -187,7 +187,7 @@ export function useQuestionImageIntake(input: {
         }
       )
     },
-    [cropRegionId, currentSource, dequeue, importImage, onImported]
+    [examId, currentSource, dequeue, importImage, onImported]
   )
 
   return {

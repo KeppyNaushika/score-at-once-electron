@@ -9,7 +9,7 @@
  * - 保存したキーは画面のどこにも出ない（「設定済み」と「削除」だけ）
  * - 同意文の版が変わった同意は、今の同意として扱わない
  * - 「無効にする」の確認で、キーを消すこと・同意からやり直すこと・送信済みのデータは取り消せないこと（8項目目）を示す
- * - 既定値（送信先・モデル・Effort・処理・助言の文案の指示の文言）は「既定値」タブ、同時実行数と警告額は「設定」タブ
+ * - 既定値（送信先・モデル・Effort・処理・採点方式の変更の提案）は「既定値」タブ、同時実行数と警告額は「設定」タブ
  *
  * window.electronAPI は偽物で、ネットワークにも実際のキーにも触れない。
  */
@@ -62,7 +62,8 @@ const DEFAULT_SETTINGS: AiGradingSettings = {
   openaiCompatibleBaseUrl: null,
   anthropicPricingSourceUrl: "https://example.test/pricing",
   openaiPricingSourceUrl: "https://example.test/openai-pricing",
-  defaultAnnotationInstruction: "",
+  allowScoringMethodSuggestions: true,
+  defaultPartialScoreStep: 1,
 }
 
 /** main の代わりに状態を持つ偽の口。キーは保存したことだけを覚え、返さない */
@@ -80,12 +81,14 @@ function installFakeAiProviderApi(
     anthropic: {
       provider: "anthropic",
       hasApiKey: providersWithApiKey.includes("anthropic"),
+      hasSignIn: false,
       isEncryptionAvailable: true,
       consent: initialConsents.anthropic ?? null,
     },
     openai: {
       provider: "openai",
       hasApiKey: providersWithApiKey.includes("openai"),
+      hasSignIn: false,
       isEncryptionAvailable: true,
       consent: initialConsents.openai ?? null,
     },
@@ -110,6 +113,7 @@ function installFakeAiProviderApi(
         ...statuses[provider],
         consent: null,
         hasApiKey: false,
+        hasSignIn: false,
       }
     }),
     setApiKey: vi.fn(async (provider: GradingProviderId) => {
@@ -186,7 +190,7 @@ function installFakeAiProviderApi(
     })),
   }
   // 使用トークンの集計と、単価の行に並べる「使ったモデル」の元（実行は無い）
-  const aiGrading = { listMyRuns: vi.fn(async () => []) }
+  const aiGrading = { listMyUsage: vi.fn(async () => []) }
   Object.defineProperty(window, "electronAPI", {
     value: { aiProvider, aiGrading },
     writable: true,
@@ -311,7 +315,7 @@ describe("AiGradingSettingsTab", () => {
     ).toBeTruthy()
     expect(screen.queryByRole("region", { name: "AI採点の既定値" })).toBeNull()
     expect(
-      screen.queryByRole("region", { name: "助言の文案の指示の既定の文言" })
+      screen.queryByLabelText("AI による採点方式の変更提案を許可する")
     ).toBeNull()
   })
 
@@ -521,39 +525,19 @@ describe("AiGradingDefaultsTab（既定値）", () => {
     ).toBeTruthy()
   })
 
-  it("助言の文案の指示の既定の文言: 未設定なら空欄で、入力欄から離れると保存する（変えていなければ保存しない）", async () => {
+  it("採点方式の変更の提案: 既定は許し、外すと保存する", async () => {
     const user = userEvent.setup()
     const aiProvider = installFakeAiProviderApi({ anthropic: CURRENT_CONSENT })
     renderDefaultsTab()
 
-    const instructionSection = await screen.findByRole("region", {
-      name: "助言の文案の指示の既定の文言",
-    })
-    const instructionInput =
-      within(instructionSection).getByLabelText("助言の文案の指示の既定の文言")
-    // アプリは文言を決め打ちしない
-    expect(instructionInput).toHaveValue("")
-
-    // 触っただけでは保存しない
-    await user.click(instructionInput)
-    await user.tab()
-    expect(aiProvider.updateSettings).not.toHaveBeenCalled()
-
-    // 複数行のまま保存する（Enter は改行）
-    await user.click(instructionInput)
-    await user.type(instructionInput, "部分点の答案にだけ書く{Enter}20字以内で")
-    expect(aiProvider.updateSettings).not.toHaveBeenCalled()
-    await user.tab()
-    expect(aiProvider.updateSettings).toHaveBeenCalledWith({
-      defaultAnnotationInstruction: "部分点の答案にだけ書く\n20字以内で",
-    })
-    await waitFor(() =>
-      expect(
-        within(instructionSection).getByLabelText(
-          "助言の文案の指示の既定の文言"
-        )
-      ).toHaveValue("部分点の答案にだけ書く\n20字以内で")
+    const allowCheckbox = await screen.findByLabelText(
+      "AI による採点方式の変更提案を許可する"
     )
+    expect(allowCheckbox).toBeChecked()
+    await user.click(allowCheckbox)
+    expect(aiProvider.updateSettings).toHaveBeenCalledWith({
+      allowScoringMethodSuggestions: false,
+    })
   })
 
   it("毎回そのまま効く設定（同時実行数・警告額）は置かない", async () => {
@@ -574,7 +558,7 @@ describe("AiGradingTabs（AI採点の画面）", () => {
     Element.prototype.scrollIntoView = () => {}
   })
 
-  it("タブは 設定 → 既定値 → 料金 → 使用トークン の順に並ぶ", async () => {
+  it("タブは 設定 → 既定値 → 採点の方針 → 料金 → 使用トークン の順に並ぶ", async () => {
     installFakeAiProviderApi({ anthropic: CURRENT_CONSENT })
     render(<AiGradingTabs initialTab="defaults" />, {
       wrapper: createQueryWrapper(),
@@ -583,14 +567,13 @@ describe("AiGradingTabs（AI採点の画面）", () => {
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       "設定",
       "既定値",
+      "採点の方針",
       "料金",
       "使用トークン",
     ])
     // クエリで「既定値」を頼まれれば、既定値のタブを開く
     expect(
-      await screen.findByRole("region", {
-        name: "助言の文案の指示の既定の文言",
-      })
+      await screen.findByRole("region", { name: "AI採点の既定値" })
     ).toBeTruthy()
   })
 

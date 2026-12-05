@@ -23,8 +23,8 @@ import { AiQuestionPdfPageDialog } from "./AiQuestionPdfPageDialog"
 import { useQuestionImageIntake } from "./hooks/useQuestionImageIntake"
 
 interface AiQuestionImagesFieldProps {
-  cropRegionId: string
-  /** 問題の画像（data ディレクトリからの相対パス）を送る順に */
+  examId: string
+  /** 資料の画像（data ディレクトリからの相対パス）を送る順に */
   imagePaths: readonly string[]
   onImagePathsChange: (imagePaths: string[]) => void
   /** 画像を1枚取り込んだ（ファイルはもうできている。保存しなければ呼び出し側が消す） */
@@ -36,11 +36,11 @@ const imageFilesOf = (files: readonly File[]) =>
   files.filter((file) => file.type.startsWith("image/"))
 
 /**
- * 採点指示の問題の画像（何枚でも。docs/vlm-grading-design.md §3-1）。1段目で、この並び順に
+ * AI採点の回に添付する資料の画像（何枚でも。docs/vlm-grading-design.md）。この並び順に
  * 全部送る。ファイル（画像・PDF）を選ぶか、画像を貼り付け（Ctrl/⌘+V）て、範囲を切り出して取り込む
  */
 export function AiQuestionImagesField({
-  cropRegionId,
+  examId,
   imagePaths,
   onImagePathsChange,
   onImageImported,
@@ -70,7 +70,7 @@ export function AiQuestionImagesField({
     [imagePaths, onImagePathsChange, onImageImported]
   )
   const intake = useQuestionImageIntake({
-    cropRegionId,
+    examId,
     onImported: handleImported,
   })
   const { addFiles, pdfConversion } = intake
@@ -155,7 +155,7 @@ export function AiQuestionImagesField({
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label>問題の画像</Label>
+        <Label>資料の画像</Label>
         <div className="flex gap-1">
           <Button
             type="button"
@@ -200,7 +200,7 @@ export function AiQuestionImagesField({
           を選ぶか、Ctrl/⌘+V で貼り付けてください。
         </p>
       ) : (
-        <ol className="flex flex-wrap gap-2" aria-label="問題の画像（送る順）">
+        <ol className="flex flex-wrap gap-2" aria-label="資料の画像（送る順）">
           {imagePaths.map((imagePath, index) => (
             <AiQuestionImageThumbnail
               key={imagePath}

@@ -26,12 +26,18 @@ export function isAiProviderConsentCurrent(
   )
 }
 
-/** その事業者で AI採点を使えるか（今の同意があり、API キーが保存されている） */
+/**
+ * その事業者で AI採点を使えるか（今の同意があり、API キーが保存されているか、Anthropic なら
+ * このPCに ant CLI のサインインがある）
+ */
 export function isAiProviderUnlocked(
   status: ProviderStatus,
   currentUserId: string
 ): boolean {
-  return status.hasApiKey && isAiProviderConsentCurrent(status, currentUserId)
+  return (
+    (status.hasApiKey || status.hasSignIn) &&
+    isAiProviderConsentCurrent(status, currentUserId)
+  )
 }
 
 /**

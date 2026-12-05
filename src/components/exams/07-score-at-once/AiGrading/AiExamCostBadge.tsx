@@ -7,33 +7,44 @@ import { useMemo } from "react"
 import { WithTooltip } from "@/components/common/WithTooltip"
 import { useAiGradingAvailability } from "@/hooks/useAiGradingAvailability"
 import { formatUsd, summarizeRunCosts } from "@/lib/aiUsageCost"
-import { aiGradingRunsOfExamQuery } from "@/queries/aiGrading"
+import { aiGradingSessionsQuery } from "@/queries/aiGrading"
 import { aiPricingQuery } from "@/queries/aiProvider"
+
+import { costedRequestsOf } from "./utils/aiProgress"
 
 interface AiExamCostBadgeProps {
   examId: string
 }
 
 /**
- * 採点モードの行の左端に出す、この試験の AI の費用の概算。
+ * 採点画面のヘッダーの左端に出す、この試験で自分が AI に送った分の費用の概算。
  * AI採点を使える事業者が無いとき・この試験でまだ AI に送っていないときは出さない
  */
 export function AiExamCostBadge({ examId }: AiExamCostBadgeProps) {
   const { unlockedProviders } = useAiGradingAvailability()
   const isAvailable = unlockedProviders.length > 0
-  const { data: runs } = useQuery({
-    ...aiGradingRunsOfExamQuery(examId),
+  const { data: sessions } = useQuery({
+    ...aiGradingSessionsQuery(examId),
     enabled: isAvailable,
   })
   const { data: pricing } = useQuery({
     ...aiPricingQuery(),
     enabled: isAvailable,
   })
-  const summary = useMemo(
-    () => (runs && pricing ? summarizeRunCosts(runs, pricing) : null),
-    [runs, pricing]
+  const requests = useMemo(
+    () =>
+      (sessions ?? []).flatMap((session) =>
+        session.questions.flatMap((question) =>
+          costedRequestsOf(question, session)
+        )
+      ),
+    [sessions]
   )
-  if (!isAvailable || !runs || runs.length === 0 || !summary) return null
+  const summary = useMemo(
+    () => (pricing ? summarizeRunCosts(requests, pricing) : null),
+    [requests, pricing]
+  )
+  if (!isAvailable || requests.length === 0 || !summary) return null
 
   const unpricedNote =
     summary.unpriced.length > 0 ? "単価の無いモデルの分は含みません。" : ""

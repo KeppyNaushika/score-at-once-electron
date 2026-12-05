@@ -23,36 +23,34 @@ datasource db {
 /// 取り込み側も「同名＝同一」とは決めていない（サフィックスを付けて別物として作る）。
 /// 索引も置かない: 等値検索はシード（起動時に1回）だけで、行数も教員の人数どまり。
 model User {
-  id                          String                             @id @default(uuid())
-  username                    String
-  passcode                    String?
-  name                        String
-  role                        String                             @default("teacher")
-  createdAt                   DateTime                           @default(now())
-  updatedAt                   DateTime                           @updatedAt
-  passcodeType                String?                            @default("none")
-  questionScores              QuestionScore[]
-  userExams                   UserExam[]
-  invitedUserExams            UserExam[]                         @relation("InvitedByUser")
-  keyboardShortcuts           UserKeyboardShortcut[]
-  preferences                 UserPreference[]
-  answerSheetDefinitions      AsbDefinition[]
-  compoundAnswerScores        CompoundAnswerScore[]
-  scoreDecisions              ScoreDecision[]
-  gradeFrozenScores           GradeFrozenScore[]
-  cropRegionAssignments       CropRegionAssignment[]
-  assignedCropRegions         CropRegionAssignment[]             @relation("AssignedByUser")
-  examStudentAssignments      ExamStudentAssignment[]
-  assignedExamStudents        ExamStudentAssignment[]            @relation("StudentAssignedByUser")
-  scoringStatusColors         UserScoringStatusColor[]
-  clickScoringActions         UserClickScoringAction[]
-  sidePanelSections           UserSidePanelSection[]
-  returnSnapshots             ReturnSnapshot[]
-  aiPrompts                   AiPrompt[]
-  aiGradingRuns               AiGradingRun[]
-  rubricItems                 RubricItem[]
-  aiProposalAdviceDrafts      AiRubricProposalAdviceDraft[]
-  aiProposalInstructionDrafts AiRubricProposalInstructionDraft[]
+  id                     String                   @id @default(uuid())
+  username               String
+  passcode               String?
+  name                   String
+  role                   String                   @default("teacher")
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+  passcodeType           String?                  @default("none")
+  questionScores         QuestionScore[]
+  userExams              UserExam[]
+  invitedUserExams       UserExam[]               @relation("InvitedByUser")
+  keyboardShortcuts      UserKeyboardShortcut[]
+  preferences            UserPreference[]
+  answerSheetDefinitions AsbDefinition[]
+  compoundAnswerScores   CompoundAnswerScore[]
+  scoreDecisions         ScoreDecision[]
+  gradeFrozenScores      GradeFrozenScore[]
+  cropRegionAssignments  CropRegionAssignment[]
+  assignedCropRegions    CropRegionAssignment[]   @relation("AssignedByUser")
+  examStudentAssignments ExamStudentAssignment[]
+  assignedExamStudents   ExamStudentAssignment[]  @relation("StudentAssignedByUser")
+  scoringStatusColors    UserScoringStatusColor[]
+  clickScoringActions    UserClickScoringAction[]
+  sidePanelSections      UserSidePanelSection[]
+  returnSnapshots        ReturnSnapshot[]
+  rubricItems            RubricItem[]
+  aiGradingSessions      AiGradingSession[]
+  aiGradingPolicies      AiGradingPolicy[]
 }
 
 /// `name` に `@unique` は置かない（2026-08-22 に外した。理由は User.username と同じ）。
@@ -153,28 +151,31 @@ model Exam {
   gradeDataSources                      GradeDataSource[]
   examTags                              ExamTag[]
   scoreScales                           ScoreScale[]
+  aiGradingSessions                     AiGradingSession[]
 }
 
 /// 試験の受験対象者。答案・採点・確定・返却スナップショットはすべてこの行を親とする
 /// （Student 直結にすると、試験から外した生徒の採点データが孤児として残り、
 /// 試験側には現れないのに成績算出でだけ算入されてしまうため）。
 model ExamStudent {
-  id                   String                  @id @default(uuid())
-  examId               String
-  studentId            String
-  status               String
-  customOrder          Int?
-  createdAt            DateTime                @default(now())
-  updatedAt            DateTime                @updatedAt
-  exam                 Exam                    @relation(fields: [examId], references: [id], onDelete: Cascade)
-  student              Student                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  studentAnswerImages  StudentAnswerImage[]
-  questionScores       QuestionScore[]
-  scoreDecisions       ScoreDecision[]
-  compoundAnswerScores CompoundAnswerScore[]
-  returnSnapshots      ReturnSnapshot[]
-  aiGradingAttempts    AiGradingAttempt[]
-  assignments          ExamStudentAssignment[]
+  id                    String                        @id @default(uuid())
+  examId                String
+  studentId             String
+  status                String
+  customOrder           Int?
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+  exam                  Exam                          @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student               Student                       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentAnswerImages   StudentAnswerImage[]
+  questionScores        QuestionScore[]
+  scoreDecisions        ScoreDecision[]
+  compoundAnswerScores  CompoundAnswerScore[]
+  returnSnapshots       ReturnSnapshot[]
+  aiGradingJudgments    AiGradingJudgment[]
+  aiConfirmationMembers AiGradingConfirmationMember[]
+  aiRequestAnswers      AiGradingRequestAnswer[]
+  assignments           ExamStudentAssignment[]
 
   @@unique([examId, studentId])
   @@index([examId])
@@ -258,9 +259,9 @@ model CropRegion {
   compoundMembership       CompoundAnswerMember?
   scoreDecisions           ScoreDecision[]
   assignments              CropRegionAssignment[]
-  aiPrompts                AiPrompt[]
   rubricItems              RubricItem[]
   rubricAdviceCombinations RubricAdviceCombination[]
+  aiGradingQuestions       AiGradingQuestion[]
 
   @@index([scoreScaleId])
 }
@@ -286,26 +287,23 @@ model ScoreScale {
 /// 類型評価の類型（A/B/C など）。その類型を付けた答案の点は `score`（配点を超えてよい。
 /// 外部資料の文字評価と同じ）。`score` は Decimal なので、IPC へ返す経路は必ず serializePrisma を通す
 model ScoreScaleLevel {
-  id                       String                          @id @default(uuid())
-  scaleId                  String
+  id                    String                        @id @default(uuid())
+  scaleId               String
   /// 記号（例「A」）
-  label                    String                          @default("")
+  label                 String                        @default("")
   /// 説明（例「根拠を2つ以上挙げて説明している」）
-  description              String                          @default("")
+  description           String                        @default("")
   /// その類型を付けた答案の点（0 以上）
-  score                    Decimal                         @default(0)
-  sortOrder                Int                             @default(0)
-  createdAt                DateTime                        @default(now())
-  updatedAt                DateTime                        @default(now()) @updatedAt
-  scale                    ScoreScale                      @relation(fields: [scaleId], references: [id], onDelete: Cascade)
-  questionScores           QuestionScore[]
-  scoreDecisions           ScoreDecision[]
-  settingRubricItems       RubricItem[]
-  /// AI の層（docs/vlm-grading-design.md §4-8-6）。類型が消えたら、どれも null になる
-  aiAttempts               AiGradingAttempt[]
-  aiProposalOptions        AiRubricProposalOption[]
-  aiProposalResponseScores AiRubricProposalResponseScore[]
-  aiAttemptResponses       AiAttemptResponse[]
+  score                 Decimal                       @default(0)
+  sortOrder             Int                           @default(0)
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @default(now()) @updatedAt
+  scale                 ScoreScale                    @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+  questionScores        QuestionScore[]
+  scoreDecisions        ScoreDecision[]
+  settingRubricItems    RubricItem[]
+  aiGradingJudgments    AiGradingJudgment[]
+  aiConfirmationOptions AiGradingConfirmationOption[]
 
   @@index([scaleId])
 }
@@ -615,9 +613,6 @@ model RubricItem {
   applications           RubricApplication[]
   primaryInCombinations  RubricAdviceCombination[]     @relation("RubricAdviceCombinationPrimary")
   adviceCombinationItems RubricAdviceCombinationItem[]
-  aiAttemptMatches       AiAttemptRubricMatch[]
-  aiMatchedProposals     AiRubricProposal[]
-  aiProposalResponses    AiRubricProposalResponse[]
   adviceAnnotations      DrawingAnnotation[]
 
   @@index([cropRegionId])
@@ -698,392 +693,232 @@ model ReturnSnapshot {
   capturedBy       User?       @relation(fields: [capturedByUserId], references: [id], onDelete: SetNull, onUpdate: NoAction)
 }
 
-/// AI 採点のプロンプト（設問ごと）。VLM に送る文面のうち、教員が書く部分（または VLM に
-/// 改訂させた部分）を持つ。アプリ共通の指示（templateVersion で特定）と配点は送るときに
-/// アプリが組み立てて足すので、ここには持たない（docs/vlm-grading-design.md §3-1・§4-2）。
-///
-/// **書き換えない・消さない。** 直すたびに `parentPromptId` を元の行に向けた新しい行を作る。
-/// 過去のプロンプトがそのまま履歴になり、どの文面で付けた判定かを試行から辿れる。
-/// 更新・削除の API は作らない（消えるのは設問 = CropRegion ごと消したときだけ）。
-///
-/// 設問ごとに、その試験の協働採点者の間で共有する。作成者は記録するが持ち主ではない
-/// （他の教員のプロンプトもそのまま選んで使える）。「今の基準」という1つの状態は持たず、
-/// 実行のたびにどれを使うかを選ぶ。
-model AiPrompt {
-  id                    String                  @id @default(uuid())
-  cropRegionId          String
-  /// 直す元になったプロンプト。最初の1行は null。行の文面は自己完結しているので、
-  /// 元が消えても SetNull で残す
-  parentPromptId        String?
-  /// 作った教員。利用者を消してもプロンプトは他の教員が使うので残し、ここだけ null にする
-  createdByUserId       String?
-  /// 問題文（テキスト）。省略できるので、空文字を「書いていない」とする（QuestionScore.comment と同じ形）
-  questionText          String                  @default("")
-  modelAnswerText       String                  @default("")
-  /// 模範解答画像（模範解答のページから設問枠を切り出したもの）も送るか
-  sendModelAnswerImage  Boolean                 @default(false)
-  /// 採点基準（文章）
-  rubricText            String                  @default("")
-  /// 項目の助言の文案の指示（2段目に渡す。docs/vlm-grading-design.md §3-1・§14）。
-  /// R3 までは答案ごとの朱書きの指示だった。空ならアプリ共通の決まりだけ
-  annotationInstruction String                  @default("")
-  /// 送った時点のルーブリック項目の一覧をアプリが文にしたもの（項目が無ければ ""）。
-  /// 項目は生きた状態で書き換わるので、送った文面を再現できるようここに写す。
-  /// 今の項目と違っていれば、送るときに新しい行を作る（§3-1）
-  renderedRubricItems   String                  @default("")
-  /// 送った時点の類型表の類型の一覧をアプリが文にしたもの（類型方式の設問でなければ ""）。
-  /// 類型の記号・説明も生きた状態で書き換わるので、項目の一覧と同じくここに写す
-  /// （docs/vlm-grading-design.md §4-8-6）。今の類型と違っていれば、送るときに新しい行を作る
-  renderedScaleLevels   String                  @default("")
-  createdAt             DateTime                @default(now())
-  updatedAt             DateTime                @default(now()) @updatedAt
-  cropRegion            CropRegion              @relation(fields: [cropRegionId], references: [id], onDelete: Cascade)
-  parentPrompt          AiPrompt?               @relation("AiPromptRevision", fields: [parentPromptId], references: [id], onDelete: SetNull)
-  childPrompts          AiPrompt[]              @relation("AiPromptRevision")
-  createdBy             User?                   @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
-  gradingRuns           AiGradingRun[]          @relation("AiGradingRunPrompt")
-  questionImages        AiPromptQuestionImage[]
+/// AI採点の1回（docs/vlm-grading-design.md）。先生がモーダルで設問を選んで始めた1回で、試験×教員のもの。
+/// 「AI採点」のタブは試験で1つ・先生ごとで、その先生の回の設問（AiGradingQuestion）を並べる。
+/// 事業者・モデル・送り方は回ごとに決める。送った「気をつけてほしいこと」と採点の方針は、
+/// 始めたときの文をそのまま写して持つ（あとで方針を直しても、どの文で判断させたかが残る）。
+model AiGradingSession {
+  id                    String              @id @default(uuid())
+  examId                String
+  userId                String
+  provider              String
+  model                 String
+  effort                String
+  /// 送り方（realtime / batch）
+  mode                  String
+  /// 先生が書いた「採点で気をつけてほしいこと」
+  notes                 String              @default("")
+  /// 送った採点の方針（始めたときに選んだ方針の文を写したもの。1行に1つ）
+  policyText            String              @default("")
+  /// 採点方式の変更を AI が提案してよいか（始めたときの設定の写し）
+  allowMethodSuggestion Boolean             @default(true)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @default(now()) @updatedAt
+  exam                  Exam                @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  materials             AiGradingMaterial[]
+  questions             AiGradingQuestion[]
 
+  @@index([examId])
+  @@index([userId])
+}
+
+/// AI採点の回に添付した資料（模範解答以外の採点基準・問題用紙・問題など）の画像。
+/// 画像は試験のフォルダに取り込み、データディレクトリからの相対パスを持つ
+model AiGradingMaterial {
+  id        String           @id @default(uuid())
+  sessionId String
+  imagePath String
+  sortOrder Int
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @default(now()) @updatedAt
+  session   AiGradingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+/// 採点の方針（教員ごと）。先生が決めた採点の決まり（「何か書き込みがあれば誤答」など）を1つずつ持ち、
+/// AI採点を始めるときに使うものを選ぶ。先生が一覧で見て直せる。AI が勝手に足すことはない
+model AiGradingPolicy {
+  id        String   @id @default(uuid())
+  userId    String
+  text      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// AI採点の回で選んだ設問1つ（タブの1行）。設問1問分の答案を一度に送って判断させる。
+/// 状態は AI とのやり取りの進み具合だけを持つ: queued → judging → judged。確認の「その他」で
+/// AI に判断し直させている間は rejudging、失敗は failed。確認待ちか・AI提案ができたかは、
+/// 確認に答えたかどうかから画面が読む
+model AiGradingQuestion {
+  id                     String                  @id @default(uuid())
+  sessionId              String
+  cropRegionId           String
+  status                 String                  @default("queued")
+  /// 送った時点の配点（類型方式なら null）
+  points                 Decimal?
+  /// 送った時点の採点方式
+  scoringMethod          String                  @default("")
+  sortOrder              Int                     @default(0)
+  errorMessage           String                  @default("")
+  /// AI提案を自分の採点に反映した日時
+  adoptedAt              DateTime?
+  /// AI が提案した採点方式（points / deduction / addition / scale。提案が無ければ ""）
+  suggestedScoringMethod String                  @default("")
+  /// 採点方式の提案の理由
+  suggestionReason       String                  @default("")
+  /// 先生が採点方式の提案を閉じた日時
+  suggestionDismissedAt  DateTime?
+  /// 先生が確認を終えて AI提案を完了した日時（「AI提案を画面で見る」）。確認の答えを変えると空に戻る。
+  /// 確認のある設問は、これが入るまで AI提案を反映できない
+  proposalCompletedAt    DateTime?
+  /// AI が付ける部分点の刻み（点。1・0.5・0.1・0.01 から先生が選ぶ）
+  partialScoreStep       Decimal                 @default(1)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @default(now()) @updatedAt
+  session                AiGradingSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  cropRegion             CropRegion              @relation(fields: [cropRegionId], references: [id], onDelete: Cascade)
+  requests               AiGradingRequest[]
+  judgments              AiGradingJudgment[]
+  confirmations          AiGradingConfirmation[]
+
+  @@index([sessionId])
   @@index([cropRegionId])
 }
 
-/// AI 採点のプロンプトに付ける問題の画像（問題用紙の一部・図など。何枚でも）。
-/// 1段目で、並び順（sortOrder）に固定部へ入れて送る（docs/vlm-grading-design.md §3-1）。
-///
-/// **プロンプトの行と同じく書き換えない。** プロンプトを直すと新しいプロンプトの行ができ、
-/// 画像の行もそのとき一緒に作る（ファイルは同じものを指してよい）。消えるのはプロンプトごと。
-model AiPromptQuestionImage {
-  id        String   @id @default(uuid())
-  promptId  String
-  /// 画像（data ディレクトリからの相対パス。試験フォルダの ai-question-images の下）
-  imagePath String
-  /// 送る順（0 から）
-  sortOrder Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
-  prompt    AiPrompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+/// AI への1回の依頼。設問1問分の答案を一度に送る判断（judge）と、確認の「その他」で
+/// 一部の答案を判断し直させる依頼（rejudge）がある。トークン数は依頼ごとに記録する
+model AiGradingRequest {
+  id                String                   @id @default(uuid())
+  questionId        String
+  kind              String
+  status            String                   @default("queued")
+  externalBatchId   String?
+  submittedClientId String
+  inputTokens       Int                      @default(0)
+  outputTokens      Int                      @default(0)
+  cacheReadTokens   Int                      @default(0)
+  cacheWriteTokens  Int                      @default(0)
+  errorMessage      String                   @default("")
+  endedAt           DateTime?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @default(now()) @updatedAt
+  question          AiGradingQuestion        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers           AiGradingRequestAnswer[]
+  judgments         AiGradingJudgment[]
+  confirmations     AiGradingConfirmation[]
 
-  @@index([promptId])
+  @@index([questionId])
 }
 
-/// AI 採点の1回の実行（採点 grade、またはプロンプトの改訂 revise）。
-///
-/// **実行した教員のもの。** AI を独立した採点者（User）にはしない。判定を採用する先も実行した
-/// 教員自身の QuestionScore なので、利用者を消せば QuestionScore と同じく一緒に消える。
-///
-/// 送った全文は保存しない。プロンプトの行（書き換えない）・アプリ共通の指示の版
-/// （`templateVersion`）・送ったときの配点（`points`）から同じ文面を組み立て直せる。
-/// 答案画像の切り出しも `imageScale` と CropRegion から再現できる。
-///
-/// 文字列の列（purpose / provider / mode / status）の値の集合は
-/// `src/types/aiGrading.types.ts` が唯一の定義源（SQLite に enum が無いため）。
-/// `points` は Decimal なので、IPC へ返す経路は必ず serializePrisma を通す。
-model AiGradingRun {
-  id                       String             @id @default(uuid())
-  /// 実行した教員
-  userId                   String
-  /// 使ったプロンプト（revise では改訂の元）
-  promptId                 String
-  /// "grade"（1段目：答案ごとの判定）| "group"（2段目：項目の案）| "check"（採点チェック：採点済みの答案を
-  /// 1段目だけで判定し、手元で教員の採点と比べる。2段目は続けない）| "revise"（廃止したプロンプトの改訂。過去の行だけ）
-  purpose                  String
-  /// アプリ共通の指示（出力の形・答案内の指示に従わない等）の版
-  templateVersion          String
-  /// "anthropic" | "openai" | "gemini" | "openai_compatible"
-  provider                 String
-  model                    String
-  /// 推論の強さ。事業者が持たないときは ""
-  effort                   String
-  /// "realtime" | "batch"
-  mode                     String
-  /// queued / submitting / in_progress / ended / canceled / failed / expired
-  status                   String             @default("queued")
-  /// 事業者側のバッチ id（batch のときだけ）
-  externalBatchId          String?
-  /// 送信した端末（同期の clientId）。バッチの結果はこの端末だけが回収する
-  /// （同じバッチを複数の端末が取り込んで、試行を二重に書かないため）
-  submittedClientId        String
-  /// 答案の切り出しの拡大率（1 = 原寸）
-  imageScale               Float              @default(1)
-  /// 送ったときの配点（CropRegion.points の写し）。配点を後から直しても、この実行の
-  /// 文面と検証の上限は送ったときの値で再現する
-  points                   Decimal?
-  /// 2段目（group）が返した、教員への気づいた点。それ以外は ""
-  notes                    String             @default("")
-  /// 問いかけ（2段目の案）の前に、直接採点の設問で決めた採点方式の下書き（"deduction" | "addition"）。
-  /// 決めていなければ ""。確定のときに設問の採点方式（CropRegion.scoringMethod）へ写す（group の行だけ）
-  questioningScoringMethod String             @default("")
-  /// 使用量（group・revise 用。grade は試行ごとに持つ）
-  inputTokens              Int                @default(0)
-  outputTokens             Int                @default(0)
-  cacheReadTokens          Int                @default(0)
-  cacheWriteTokens         Int                @default(0)
-  /// 終わった（ended / canceled / failed / expired になった）日時
-  endedAt                  DateTime?
-  createdAt                DateTime           @default(now())
-  updatedAt                DateTime           @default(now()) @updatedAt
-  user                     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  prompt                   AiPrompt           @relation("AiGradingRunPrompt", fields: [promptId], references: [id], onDelete: Cascade)
-  attempts                 AiGradingAttempt[]
-  rubricProposals          AiRubricProposal[]
+/// 依頼で送った答案と、一覧画像の帯に書いた番号。AI は番号でしか答案を指さないので、
+/// 結果（バッチなら時間を置いて届く）を受験者へ戻すのにこの対応を使う
+model AiGradingRequestAnswer {
+  id            String           @id @default(uuid())
+  requestId     String
+  examStudentId String
+  answerNumber  Int
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @default(now()) @updatedAt
+  request       AiGradingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  examStudent   ExamStudent      @relation(fields: [examStudentId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
-  @@index([promptId])
+  @@index([requestId])
+  @@index([examStudentId])
 }
 
-/// 答案1件への、AI の1回の判定（試行）。
-///
-/// QuestionScore とは別の表に置く（docs/vlm-grading-design.md §1-1）。確認前の点が
-/// リゾルバを通って出力・成績算出に流れ込まないように、また教員が直しても AI の元の判定が
-/// 残って一致率を測れるように。教員が「採用」したときだけ、その教員自身の QuestionScore と
-/// DrawingAnnotation へ写し、写した先を `adopted*` に記録する。
-///
-/// **`id` をそのまま事業者への送信の custom_id に使う。** 生徒の情報を含まない uuid で、
-/// Anthropic の custom_id の制約（英数字・`_`・`-` の1〜64字）にも収まる。
-///
-/// 書き換えない（結果を受け取って state を決めるまでと、採用の記録を除く）。やり直しは
-/// 新しい run の新しい行。`state` は送信の成否、`status` は採点の判定で、別のもの。
-/// `partialScore` は Decimal なので、IPC へ返す経路は必ず serializePrisma を通す。
-model AiGradingAttempt {
-  id                     String                          @id @default(uuid())
-  runId                  String
-  examStudentId          String
-  /// pending / succeeded / errored / refused / expired
-  state                  String                          @default("pending")
-  /// AI の判定（ScoringStatus）。succeeded 以外は "unscored" のまま
-  status                 String                          @default("unscored")
-  /// partial / pending のときの点。0〜run の points、0.01 単位（検証を通った値だけを書く）
-  partialScore           Decimal?
-  /// 類型方式の設問で AI が選んだ類型（status が evaluated のときだけ）。類型が消えたら null
-  scaleLevelId           String?
-  /// 答案から読み取った内容
-  transcription          String                          @default("")
-  /// 所見（模範解答・採点基準・項目と比べて、どこが同じでどこが違うか）。2段目は画像を見ないので、ここを読む
-  observation            String                          @default("")
-  /// "high" | "medium" | "low"。succeeded 以外は ""
-  confidence             String                          @default("")
-  /// errored / refused / expired の理由（検証で外れた理由を含む）
-  errorMessage           String                          @default("")
-  inputTokens            Int                             @default(0)
-  outputTokens           Int                             @default(0)
-  cacheReadTokens        Int                             @default(0)
-  cacheWriteTokens       Int                             @default(0)
-  createdAt              DateTime                        @default(now())
-  updatedAt              DateTime                        @default(now()) @updatedAt
-  run                    AiGradingRun                    @relation(fields: [runId], references: [id], onDelete: Cascade)
-  examStudent            ExamStudent                     @relation(fields: [examStudentId], references: [id], onDelete: Cascade)
-  scaleLevel             ScoreScaleLevel?                @relation(fields: [scaleLevelId], references: [id], onDelete: SetNull)
-  rubricMatches          AiAttemptRubricMatch[]
-  proposalMemberships    AiRubricProposalMember[]
-  responses              AiAttemptResponse[]
-  proposalResponseScores AiRubricProposalResponseScore[]
+/// 答案1件への AI の判定。判定・読み取り・配点理由を持つ。同じ設問の同じ答案に判定が
+/// 2つあれば、新しい依頼のものが効く（判断し直しは行を足す）
+model AiGradingJudgment {
+  id            String            @id @default(uuid())
+  questionId    String
+  requestId     String
+  examStudentId String
+  status        String
+  partialScore  Decimal?
+  scaleLevelId  String?
+  /// 答案から読み取ったこと
+  reading       String            @default("")
+  /// 配点理由
+  reason        String            @default("")
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @default(now()) @updatedAt
+  question      AiGradingQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  request       AiGradingRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  examStudent   ExamStudent       @relation(fields: [examStudentId], references: [id], onDelete: Cascade)
+  scaleLevel    ScoreScaleLevel?  @relation(fields: [scaleLevelId], references: [id], onDelete: SetNull)
 
-  @@index([runId])
+  @@index([questionId])
+  @@index([requestId])
   @@index([examStudentId])
   @@index([scaleLevelId])
 }
 
-/// 1段目が「この答案に既存の項目が当てはまる」と返したもの（docs/vlm-grading-design.md §5-3）。
-/// AI の層の記録で、教員の適用（RubricApplication）とは別。試行とともに消え、項目が消えても消える
-model AiAttemptRubricMatch {
-  id           String           @id @default(uuid())
-  attemptId    String
-  rubricItemId String
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @default(now()) @updatedAt
-  attempt      AiGradingAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  rubricItem   RubricItem       @relation(fields: [rubricItemId], references: [id], onDelete: Cascade)
+/// AI が先生に確かめたいこと1件（Claude Code の選択肢の形）。問い・選択肢・確認に出した答案を持ち、
+/// 先生が選んだ選択肢（選択肢の chosen）か「その他」の文を書く。選んだ選択肢の判定が、確認に出した答案の判定になる
+model AiGradingConfirmation {
+  id           String                        @id @default(uuid())
+  questionId   String
+  requestId    String
+  /// 短い見出し（「答えを書き直した答案」など）
+  title        String
+  /// 問いの文
+  questionText String
+  sortOrder    Int                           @default(0)
+  /// 「その他」に先生が書いた文
+  otherText    String                        @default("")
+  /// 先生が答えた日時（未回答は null）
+  answeredAt   DateTime?
+  createdAt    DateTime                      @default(now())
+  updatedAt    DateTime                      @default(now()) @updatedAt
+  question     AiGradingQuestion             @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  request      AiGradingRequest              @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  options      AiGradingConfirmationOption[]
+  members      AiGradingConfirmationMember[]
 
-  @@index([attemptId])
-  @@index([rubricItemId])
+  @@index([questionId])
+  @@index([requestId])
 }
 
-/// 2段目が返した項目の案（§3-4・§5-3）。書き換えない
-model AiRubricProposal {
-  id                  String                             @id @default(uuid())
-  /// 2段目の実行（purpose: group）
-  runId               String
-  /// 教員向けの特徴の名前（判断理由）
-  label               String                             @default("")
-  description         String                             @default("")
-  /// 生徒向けの助言の文案（一文）。要らない案は ""
-  adviceDraft         String                             @default("")
-  /// 既存の項目に当たる特徴のとき、その項目。新しい特徴なら null。項目が消えたら null
-  matchedRubricItemId String?
-  /// 返ってきた順
-  sortOrder           Int                                @default(0)
-  createdAt           DateTime                           @default(now())
-  updatedAt           DateTime                           @default(now()) @updatedAt
-  run                 AiGradingRun                       @relation(fields: [runId], references: [id], onDelete: Cascade)
-  matchedRubricItem   RubricItem?                        @relation(fields: [matchedRubricItemId], references: [id], onDelete: SetNull)
-  options             AiRubricProposalOption[]
-  members             AiRubricProposalMember[]
-  responses           AiRubricProposalResponse[]
-  adviceDrafts        AiRubricProposalAdviceDraft[]
-  instructionDrafts   AiRubricProposalInstructionDraft[]
-
-  @@index([runId])
-  @@index([matchedRubricItemId])
-}
-
-/// 案の選択肢。効き方は RubricItem と同じ形（adjust は pointDelta、set は setStatus・setScore・setScaleLevelId）
-model AiRubricProposalOption {
-  id              String                     @id @default(uuid())
-  proposalId      String
-  /// "adjust" | "set"
-  effectKind      String
-  pointDelta      Decimal?
-  setStatus       String?
+/// 確認の選択肢。選ぶと確認に出した答案がこの判定になる。保留にする選択肢は setStatus が pending。
+/// 先生が選んだものは chosen（1つの確認で多くて1つ。「その他」で答えたらどれも false）
+model AiGradingConfirmationOption {
+  id              String                @id @default(uuid())
+  confirmationId  String
+  label           String
+  description     String                @default("")
+  recommended     Boolean               @default(false)
+  chosen          Boolean               @default(false)
+  setStatus       String
   setScore        Decimal?
-  /// 類型方式の設問で、その類型にする選択肢（setStatus が evaluated のときだけ）。類型が消えたら null
   setScaleLevelId String?
-  /// 教員向けの一言の理由
-  rationale       String                     @default("")
-  /// 推奨の選択肢か（案ごとにちょうど1つ）
-  recommended     Boolean                    @default(false)
-  sortOrder       Int                        @default(0)
-  createdAt       DateTime                   @default(now())
-  updatedAt       DateTime                   @default(now()) @updatedAt
-  proposal        AiRubricProposal           @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  setScaleLevel   ScoreScaleLevel?           @relation(fields: [setScaleLevelId], references: [id], onDelete: SetNull)
-  responses       AiRubricProposalResponse[]
+  sortOrder       Int                   @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @default(now()) @updatedAt
+  confirmation    AiGradingConfirmation @relation(fields: [confirmationId], references: [id], onDelete: Cascade)
+  setScaleLevel   ScoreScaleLevel?      @relation(fields: [setScaleLevelId], references: [id], onDelete: SetNull)
 
-  @@index([proposalId])
+  @@index([confirmationId])
   @@index([setScaleLevelId])
 }
 
-/// 案に入る答案（1段目の試行）。1つの答案が複数の案に入ってよい
-model AiRubricProposalMember {
-  id         String           @id @default(uuid())
-  proposalId String
-  attemptId  String
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @default(now()) @updatedAt
-  proposal   AiRubricProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  attempt    AiGradingAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+/// 確認に出した答案
+model AiGradingConfirmationMember {
+  id             String                @id @default(uuid())
+  confirmationId String
+  examStudentId  String
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @default(now()) @updatedAt
+  confirmation   AiGradingConfirmation @relation(fields: [confirmationId], references: [id], onDelete: Cascade)
+  examStudent    ExamStudent           @relation(fields: [examStudentId], references: [id], onDelete: Cascade)
 
-  @@index([proposalId])
-  @@index([attemptId])
-}
-
-/// 問いかけへの教員の答え。答え直しは新しい行（最新が効く）。答えた教員は run の userId。
-///
-/// **答えは下書きで、確定するまで教員の層へは書かない**（docs/vlm-grading-design.md §3-5）。
-/// 確定したら `committedAt` を入れ、できた・結び付けた項目を `resultRubricItemId` に書く。
-/// 答えの種類は列に持たず導く: 選択肢（`optionId`）／再採点への指示（`freeText`）／
-/// 自分で採点する（どちらも無い。答案ごとの点は `scores`）
-model AiRubricProposalResponse {
-  id                 String                          @id @default(uuid())
-  proposalId         String
-  /// 選んだ選択肢。「その他」・自分で採点なら null。選択肢が消えたら null
-  optionId           String?
-  /// 「その他」に書いた再採点への指示（次の往復の1段目に教員の指示として添える）。それ以外は ""
-  freeText           String                          @default("")
-  /// できた・結び付けた項目（確定したときに書く）。下書き・「その他」・自分で採点なら null。項目が消えたら null
-  resultRubricItemId String?
-  /// 確定した日時。下書き（まだ教員の層へ書いていない答え）は null
-  committedAt        DateTime?
-  createdAt          DateTime                        @default(now())
-  updatedAt          DateTime                        @default(now()) @updatedAt
-  proposal           AiRubricProposal                @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  option             AiRubricProposalOption?         @relation(fields: [optionId], references: [id], onDelete: SetNull)
-  resultRubricItem   RubricItem?                     @relation(fields: [resultRubricItemId], references: [id], onDelete: SetNull)
-  scores             AiRubricProposalResponseScore[]
-
-  @@index([proposalId])
-  @@index([optionId])
-  @@index([resultRubricItemId])
-}
-
-/// 「自分で採点する」と答えたときに、案の答案ごとに付けた点（答えの一部。書き換えない）。
-/// 付けていない答案の行は無い。確定すると、手での上書き（§4-5）として教員の採点に書く。
-/// `partialScore` は Decimal なので、IPC へ返す経路は必ず serializePrisma を通す
-model AiRubricProposalResponseScore {
-  id           String                   @id @default(uuid())
-  responseId   String
-  attemptId    String
-  /// 付けた判定（ScoringStatus）
-  status       String
-  /// partial / pending のときの点
-  partialScore Decimal?
-  /// 類型方式の設問で付けた類型（status が evaluated のときだけ）。類型が消えたら null
-  scaleLevelId String?
-  createdAt    DateTime                 @default(now())
-  updatedAt    DateTime                 @default(now()) @updatedAt
-  response     AiRubricProposalResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
-  attempt      AiGradingAttempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  scaleLevel   ScoreScaleLevel?         @relation(fields: [scaleLevelId], references: [id], onDelete: SetNull)
-
-  @@index([responseId])
-  @@index([attemptId])
-  @@index([scaleLevelId])
-}
-
-/// 問いかけで教員が直している助言の文（案ごと・教員ごと）。答える前から1打鍵ごとに書き、
-/// 同じ行をその場で書き換える（答えの行のような追記ではない）。読み込み直しても直した文が残る。
-/// 一意制約は置かない（sqlite-nas-sync）。同じ案・同じ教員の行が2つあれば、updatedAt の新しい方が効く。
-/// 確定では、新しく作る項目はこの文（無ければ AI の文案）、既存の項目は直したときだけこの文を項目の助言にする。
-/// "" は助言なし（朱書きを作らない）
-model AiRubricProposalAdviceDraft {
-  id         String           @id @default(uuid())
-  proposalId String
-  /// 直している教員（案を出した実行の教員）
-  userId     String
-  adviceText String
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @default(now()) @updatedAt
-  proposal   AiRubricProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([proposalId])
-  @@index([userId])
-}
-
-/// 案の外の問いかけ（採点チェックの問い・どの案にも入らない答案）への教員の答えを、答案（試行）ごとに。
-/// 答え直しは新しい行（答案ごとに最新が効く）。答えた教員は run の userId。
-///
-/// 問いは届いた行から画面が毎回組み立てる（列には持たない）。1つの問いの答えは、その問いの答案
-/// すべてに同じ種類の行を書く。確定するまで教員の層へは書かず、確定したら `committedAt` を入れる。
-/// `partialScore` は Decimal なので、IPC へ返す経路は必ず serializePrisma を通す
-/// 問いかけの「その他：再採点を指示する」の欄に書いている文（docs/vlm-grading-design.md §3-5）。
-/// 1打鍵ごとに、案ごと・教員ごとの同じ行をその場で書き換える（答えの行は追記なので、打鍵ごとに書くと行が増える）。
-/// 同じ案・同じ教員の行が複数あれば updatedAt の新しい方が効く（一意制約は置かない）。
-/// 確定のときに「その他」を選んでいない案の行は消す（選んだ案の文は答えの freeText に入っている）
-model AiRubricProposalInstructionDraft {
-  id              String           @id @default(uuid())
-  proposalId      String
-  /// 書いている教員（案を出した実行の教員）
-  userId          String
-  instructionText String
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @default(now()) @updatedAt
-  proposal        AiRubricProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([proposalId])
-  @@index([userId])
-}
-
-model AiAttemptResponse {
-  id           String           @id @default(uuid())
-  attemptId    String
-  /// "rescore"（この判定に直す）| "keep"（このままにする）| "manual"（自分で採点する）
-  choice       String
-  /// rescore・manual で付ける判定（ScoringStatus）。keep と、manual で付けていない答案は null
-  status       String?
-  /// partial / pending のときの点
-  partialScore Decimal?
-  /// 類型方式の設問で付ける類型（status が evaluated のときだけ）。類型が消えたら null
-  scaleLevelId String?
-  /// 確定した日時。下書きは null
-  committedAt  DateTime?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @default(now()) @updatedAt
-  attempt      AiGradingAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  scaleLevel   ScoreScaleLevel? @relation(fields: [scaleLevelId], references: [id], onDelete: SetNull)
-
-  @@index([attemptId])
-  @@index([scaleLevelId])
+  @@index([confirmationId])
+  @@index([examStudentId])
 }
 
 /// 監査ログ（Discord風の操作履歴）。

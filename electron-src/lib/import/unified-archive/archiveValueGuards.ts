@@ -65,8 +65,8 @@ const ASB_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
   "svg",
 ])
 
-/** AI採点の問題の画像（取り込みで PNG か JPEG に符号化し直して保存する） */
-const AI_QUESTION_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
+/** AI採点の回に添付した資料の画像（取り込みで PNG か JPEG に符号化し直して保存する） */
+const AI_MATERIAL_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
   "png",
   "jpg",
   "jpeg",
@@ -160,8 +160,8 @@ interface ArchiveFilePathRule {
  *   アーカイブ内の answer-sheets/ より下をそのまま写すので、途中のフォルダも許す
  * - AsbImageElement: `answer-sheet-builder/<定義>/images/<名前>`。定義の複製で画像の写しが
  *   無かったときは複製元の定義のパスのまま残るので、持ち主の定義では縛らない
- * - AiPromptQuestionImage: `exams/<設問の試験>/ai-question-images/<名前>`
- *   （`aiPrompt.ts` の AI_QUESTION_IMAGES_DIRECTORY_NAME。ここは prisma に依存させないため
+ * - AiGradingMaterial: `exams/<回の試験>/ai-materials/<名前>`
+ *   （`aiGradingMaterial.ts` の AI_MATERIALS_DIRECTORY_NAME。ここは prisma に依存させないため
  *   文字で持つ）
  */
 export const ARCHIVE_FILE_PATH_RULES: Readonly<
@@ -194,17 +194,15 @@ export const ARCHIVE_FILE_PATH_RULES: Readonly<
     rowsSql: `SELECT "id" AS rowId, "imagePath" AS filePath, NULL AS ownerId FROM "AsbImageElement"`,
     matches: (segments) => isAsbImagePathSegments(segments),
   },
-  AiPromptQuestionImage: {
+  AiGradingMaterial: {
     column: "imagePath",
-    rowsSql: `SELECT questionImage."id" AS rowId, questionImage."imagePath" AS filePath, examPage."examId" AS ownerId
-      FROM "AiPromptQuestionImage" AS questionImage
-      LEFT JOIN "AiPrompt" AS prompt ON prompt."id" = questionImage."promptId"
-      LEFT JOIN "CropRegion" AS cropRegion ON cropRegion."id" = prompt."cropRegionId"
-      LEFT JOIN "ExamPage" AS examPage ON examPage."id" = cropRegion."examPageId"`,
+    rowsSql: `SELECT material."id" AS rowId, material."imagePath" AS filePath, session."examId" AS ownerId
+      FROM "AiGradingMaterial" AS material
+      LEFT JOIN "AiGradingSession" AS session ON session."id" = material."sessionId"`,
     matches: (segments, ownerId) =>
       segments.length === 4 &&
-      isInExamDirectory(segments, ownerId, ["ai-question-images"]) &&
-      isSafeFileName(segments[3], AI_QUESTION_IMAGE_EXTENSIONS),
+      isInExamDirectory(segments, ownerId, ["ai-materials"]) &&
+      isSafeFileName(segments[3], AI_MATERIAL_IMAGE_EXTENSIONS),
   },
 }
 
@@ -245,7 +243,7 @@ export function isAcceptableArchiveFilePathShape(filePath: string): boolean {
   return [
     ARCHIVE_FILE_PATH_RULES.ExamPage,
     ARCHIVE_FILE_PATH_RULES.StudentAnswerImage,
-    ARCHIVE_FILE_PATH_RULES.AiPromptQuestionImage,
+    ARCHIVE_FILE_PATH_RULES.AiGradingMaterial,
   ].some((rule) => rule.matches(segments, examId))
 }
 

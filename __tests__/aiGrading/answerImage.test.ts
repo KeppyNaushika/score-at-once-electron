@@ -3,7 +3,7 @@
  *
  * 合成した答案画像（白い用紙に枠線と黒い記入を描いたもの）だけを使う。
  * - 占有グリッド: 約1mm角のセルで、記入のある位置だけが埋まる（枠線・孤立した黒点は数えない）
- * - 送信用の切り出し: 余白 0.008 を足し、画像の範囲でクランプし、拡大率に従う
+ * - 一覧画像用の切り出し: 軸ごとの余白を足し、画像の範囲でクランプし、幅の上限を超えるときだけ縮める
  */
 
 import * as fs from "fs"
@@ -13,7 +13,7 @@ import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import {
-  cropRegionForSending,
+  cropRegionWithMargin,
   type InkTargetRegion,
   measureAnswerInk,
   type RegionInkMeasurement,
@@ -264,7 +264,7 @@ describe("measureAnswerInk", () => {
   })
 })
 
-describe("cropRegionForSending", () => {
+describe("cropRegionWithMargin", () => {
   let pagePath: string
 
   beforeAll(async () => {
@@ -280,38 +280,37 @@ describe("cropRegionForSending", () => {
     fs.rmSync(workDirectory, { recursive: true, force: true })
   })
 
-  it("各辺に用紙比 0.008 の余白を足して原寸で切り出す", async () => {
-    const crop = await cropRegionForSending(pagePath, ANSWER_REGION)
-
-    // 端ごとに画素へ丸める。幅 (0.092〜0.508) × 1000 = 92〜508、
-    // 高さ (0.092〜0.308) × 1414 = 130.1〜435.5 → 130〜436
-    expect(crop.width).toBe(416)
-    expect(crop.height).toBe(306)
-    const metadata = await sharp(crop.png).metadata()
+  it("軸ごとの余白を足して切り出し、幅の上限を超えるときだけ縦横比を保って縮める", async () => {
+    // 幅 (0.07〜0.53) × 1000 = 70〜530 → 460、高さ (0.09〜0.31) × 1414 = 127.3〜438.3 → 127〜438 → 311
+    const shrunk = await cropRegionWithMargin(pagePath, ANSWER_REGION, {
+      marginX: 0.03,
+      marginY: 0.01,
+      maxWidth: 230,
+    })
+    expect(shrunk.width).toBe(230)
+    expect(shrunk.height).toBe(Math.round((311 * 230) / 460))
+    const metadata = await sharp(shrunk.png).metadata()
     expect(metadata.format).toBe("png")
-    expect(metadata.width).toBe(416)
-    expect(metadata.height).toBe(306)
+
+    // 上限より狭ければ原寸のまま（拡大しない）
+    const native = await cropRegionWithMargin(pagePath, ANSWER_REGION, {
+      marginX: 0.03,
+      marginY: 0.01,
+      maxWidth: 800,
+    })
+    expect(native.width).toBe(460)
+    expect(native.height).toBe(311)
   })
 
   it("余白は画像の範囲でクランプする", async () => {
-    const crop = await cropRegionForSending(pagePath, {
-      x: 0,
-      y: 0,
-      width: 0.2,
-      height: 0.1,
-    })
+    const crop = await cropRegionWithMargin(
+      pagePath,
+      { x: 0, y: 0, width: 0.2, height: 0.1 },
+      { marginX: 0.03, marginY: 0.01, maxWidth: 800 }
+    )
 
-    // 左・上の余白は画像の外なので付かない
-    expect(crop.width).toBe(208)
-    expect(crop.height).toBe(153)
-  })
-
-  it("拡大率を指定するとその倍率で拡大する", async () => {
-    const crop = await cropRegionForSending(pagePath, ANSWER_REGION, {
-      imageScale: 2,
-    })
-
-    expect(crop.width).toBe(832)
-    expect(crop.height).toBe(612)
+    // 左・上の余白は画像の外なので付かない。幅 0〜0.23 → 230、高さ 0〜0.11 × 1414 → 156
+    expect(crop.width).toBe(230)
+    expect(crop.height).toBe(156)
   })
 })

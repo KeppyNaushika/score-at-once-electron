@@ -23,7 +23,7 @@ interface AiQuestionPdfPageDialogProps {
 }
 
 /**
- * PDF から問題の画像にするページを選ぶ（何ページでも）。ページは Tab で移り、Space で選ぶ・外す。
+ * PDF から資料にするページを選ぶ（何ページでも）。ページは Tab で移り、Space で選ぶ・外す。
  * 選んだページは、このあと1枚ずつ切り出す
  */
 export function AiQuestionPdfPageDialog({
@@ -77,7 +77,7 @@ function PageChoiceForm({
       <DialogHeader>
         <DialogTitle>PDF のページを選ぶ（{choice.fileName}）</DialogTitle>
         <DialogDescription>
-          問題の画像にするページを選んでください（何ページでも）。選んだページは、このあと1枚ずつ範囲を切り出します。
+          資料にするページを選んでください（何ページでも）。選んだページは、このあと1枚ずつ範囲を切り出します。
         </DialogDescription>
       </DialogHeader>
       <ul className="grid grid-cols-3 gap-2" aria-label="PDF のページ">

@@ -118,11 +118,11 @@ describe("列ごとの許す形", () => {
     }
   })
 
-  it("AI採点の問題の画像: その行の試験の ai-question-images の下の PNG・JPEG", () => {
+  it("AI採点の回に添付した資料: その回の試験の ai-materials の下の PNG・JPEG", () => {
     expect(
       matchesColumn(
-        "AiPromptQuestionImage",
-        `exams/${EXAM_ID}/ai-question-images/${crypto.randomUUID()}.jpg`
+        "AiGradingMaterial",
+        `exams/${EXAM_ID}/ai-materials/${crypto.randomUUID()}.jpg`
       )
     ).toBe(true)
   })
@@ -188,7 +188,7 @@ describe("列ごとの断る形", () => {
     ).toBe(false)
     expect(
       matchesColumn(
-        "AiPromptQuestionImage",
+        "AiGradingMaterial",
         `exams/${EXAM_ID}/master-answers/a.png`
       )
     ).toBe(false)

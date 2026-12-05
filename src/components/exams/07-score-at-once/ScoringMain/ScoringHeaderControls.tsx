@@ -1,8 +1,7 @@
 "use client"
 
-import { Gavel, PanelRightClose, PanelRightOpen, ScanLine } from "lucide-react"
+import { PanelRightClose, PanelRightOpen, ScanLine } from "lucide-react"
 
-import { GuardedLink } from "@/components/common/GuardedLink"
 import { WithTooltip } from "@/components/common/WithTooltip"
 import GradingModeToggle from "@/components/exams/07-score-at-once/ScoringMain/GradingModeToggle"
 import { KeyboardHelpDialog } from "@/components/exams/07-score-at-once/ScoringMain/KeyboardHelpDialog"
@@ -17,13 +16,6 @@ interface ScoringHeaderControlsProps {
   showSidePanel: boolean
   onShowSidePanelChange: (show: boolean) => void
   onOmrRecognitionClick?: () => void
-  /**
-   * 「8. 採点確定」の段へのリンク先。単独採点（裁定対象なし）では undefined で出さない。
-   * かつてはモーダルを開く `onClick` だったが、確定は段の1つになったので行き先を渡す
-   */
-  scoreDecisionHref?: string
-  /** 裁定が必要なセル数（0なら件数バッジを出さない） */
-  pendingDecisionCount?: number
 }
 
 export function ScoringHeaderControls({
@@ -34,8 +26,6 @@ export function ScoringHeaderControls({
   showSidePanel,
   onShowSidePanelChange,
   onOmrRecognitionClick,
-  scoreDecisionHref,
-  pendingDecisionCount = 0,
 }: ScoringHeaderControlsProps) {
   return (
     <div className="flex items-center space-x-2">
@@ -51,27 +41,6 @@ export function ScoringHeaderControls({
           <Button variant="outline" size="sm" onClick={onOmrRecognitionClick}>
             <ScanLine className="mr-1 h-4 w-4" />
             OMR認識
-          </Button>
-        </WithTooltip>
-      )}
-
-      {/*
-        採点結果の確定へ渡す（協調採点で裁定対象が出たときだけ現れる）。
-        遷移は `GuardedLink` を通す —— 採点画面は書きかけを抱えうるので、
-        離脱の確認を挟む口を段のタブと1つに揃える
-      */}
-      {scoreDecisionHref && (
-        <WithTooltip content="採点結果の確定へ">
-          <Button variant="outline" size="sm" asChild>
-            <GuardedLink href={scoreDecisionHref}>
-              <Gavel className="mr-1 h-4 w-4" />
-              確定
-              {pendingDecisionCount > 0 && (
-                <span className="ml-1 rounded-full bg-purple-600 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                  {pendingDecisionCount}
-                </span>
-              )}
-            </GuardedLink>
           </Button>
         </WithTooltip>
       )}

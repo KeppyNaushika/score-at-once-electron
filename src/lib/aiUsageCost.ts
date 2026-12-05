@@ -5,7 +5,7 @@
  * 単価（`AiPricing`、端末の設定ファイル）だけで計算する。単価の無いモデル・バッチの割合の
  * 無い事業者のバッチは「単価未設定」として、金額の合計に入れない。
  *
- * 07 の送信前の見積もり・試験の費用と、「AI採点」の画面の使用トークンが使う。
+ * 「AI採点」の画面の使用トークンと料金が使う。
  */
 
 import type {
@@ -45,11 +45,6 @@ export type UsageCost =
   | { isPriced: true; costUsd: number }
   | { isPriced: false; missing: MissingPriceReason }
 
-/** 実行の行のうち、使用量の足し算に要るもの */
-interface RunWithAttemptUsage extends RecordedTokenUsage {
-  attempts: readonly RecordedTokenUsage[]
-}
-
 /** 2つの使用量を足す */
 function addTokenUsage(
   usageA: RecordedTokenUsage,
@@ -73,20 +68,14 @@ export function totalTokenCount(usage: RecordedTokenUsage): number {
   )
 }
 
-/**
- * 実行1件の使用量。revise は実行の列に、grade は試行の列にある（grade の実行の列は 0 のまま）
- * ので、両方を足しても二重には数えない。消した試行の使用量は数えられない
- */
-export function sumRunTokenUsage(run: RunWithAttemptUsage): RecordedTokenUsage {
-  return run.attempts.reduce<RecordedTokenUsage>(
-    (acc, attempt) => addTokenUsage(acc, attempt),
-    {
-      inputTokens: run.inputTokens,
-      outputTokens: run.outputTokens,
-      cacheReadTokens: run.cacheReadTokens,
-      cacheWriteTokens: run.cacheWriteTokens,
-    }
-  )
+/** 依頼1件の使用量（行の4つの欄だけを取り出す） */
+function usageOf(run: RecordedTokenUsage): RecordedTokenUsage {
+  return {
+    inputTokens: run.inputTokens,
+    outputTokens: run.outputTokens,
+    cacheReadTokens: run.cacheReadTokens,
+    cacheWriteTokens: run.cacheWriteTokens,
+  }
 }
 
 /** その事業者・モデルに入れた単価。無ければ null */
@@ -156,8 +145,8 @@ export interface RunCostSummary {
   unpriced: UnpricedUsage[]
 }
 
-/** 実行の行のうち、費用をまとめるのに要るもの */
-type CostedRun = UsageCostTarget & RunWithAttemptUsage
+/** 依頼の行のうち、費用をまとめるのに要るもの */
+type CostedRun = UsageCostTarget & RecordedTokenUsage
 
 /** 実行の金額を足す。単価の無い実行は金額に入れず、事業者・モデル・送り方ごとに分けて返す */
 export function summarizeRunCosts(
@@ -168,7 +157,7 @@ export function summarizeRunCosts(
   let pricedUsd = 0
   let totalUsage = ZERO_TOKEN_USAGE
   runs.forEach((run) => {
-    const usage = sumRunTokenUsage(run)
+    const usage = usageOf(run)
     totalUsage = addTokenUsage(totalUsage, usage)
     const cost = computeUsageCost(pricing, run, usage)
     if (cost.isPriced) {

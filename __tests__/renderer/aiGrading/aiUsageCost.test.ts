@@ -10,7 +10,6 @@ import type { AiPricing } from "@/electron-src/lib/aiGrading/providerCredentialS
 import {
   computeUsageCost,
   summarizeRunCosts,
-  sumRunTokenUsage,
   ZERO_TOKEN_USAGE,
 } from "@/lib/aiUsageCost"
 
@@ -41,19 +40,12 @@ function makeCostedRun(overrides: {
   model?: string
   mode?: string
   inputTokens?: number
-  attempts?: {
-    inputTokens: number
-    outputTokens: number
-    cacheReadTokens: number
-    cacheWriteTokens: number
-  }[]
 }) {
   return {
     provider: "anthropic",
     model: "test-model",
     mode: "realtime",
     ...ZERO_TOKEN_USAGE,
-    attempts: [],
     ...overrides,
   }
 }
@@ -112,26 +104,7 @@ describe("使用量の金額", () => {
   })
 })
 
-describe("実行の使用量と費用のまとめ", () => {
-  it("改訂は実行の列、採点は試行の列を足す（二重に数えない）", () => {
-    expect(
-      sumRunTokenUsage(
-        makeCostedRun({
-          inputTokens: 100,
-          attempts: [
-            { ...ZERO_TOKEN_USAGE, outputTokens: 20 },
-            { ...ZERO_TOKEN_USAGE, cacheReadTokens: 5, cacheWriteTokens: 7 },
-          ],
-        })
-      )
-    ).toEqual({
-      inputTokens: 100,
-      outputTokens: 20,
-      cacheReadTokens: 5,
-      cacheWriteTokens: 7,
-    })
-  })
-
+describe("依頼の使用量と費用のまとめ", () => {
   it("単価のある実行だけを金額に足し、無いものはモデル・送り方ごとに分けて挙げる", () => {
     const summary = summarizeRunCosts(
       [

@@ -32,7 +32,6 @@ const WHEN_CONTEXT_KEYS: Record<keyof ScoringContextState, true> = {
   hasSelectedAnswers: true,
   scoringOperationMode: true,
   choiceSceneOpen: true,
-  aiQuestioningManual: true,
 }
 
 function isWhenContextKey(name: string): name is keyof ScoringContextState {

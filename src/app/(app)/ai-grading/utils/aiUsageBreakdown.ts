@@ -1,7 +1,7 @@
 /**
- * 使用トークンのタブの集計（すべての試験の、自分の実行）。
+ * 使用トークンのタブの集計（すべての試験の、自分の AI採点の依頼）。
  *
- * main は実行の行（試行と、どの試験か）をそのまま返し、月・試験・モデルごとの足し算と
+ * main は依頼の行（どの回・試験か）をそのまま返し、月・試験・モデルごとの足し算と
  * 金額はここで求める。金額は利用者が入れた単価で `summarizeRunCosts` が求め、単価の無い
  * 実行は金額に入れない（使用量には入れる）。
  */
@@ -13,10 +13,10 @@ import {
   totalTokenCount,
 } from "@/lib/aiUsageCost"
 
-import type { MyAiGradingRunRow } from "../types"
+import type { AiUsageRow } from "../types"
 
-/** 実行の行が持つ試験 */
-type RunExam = MyAiGradingRunRow["prompt"]["cropRegion"]["examPage"]["exam"]
+/** 依頼の行が持つ試験 */
+type RunExam = AiUsageRow["exam"]
 
 /** 月1つぶん */
 export interface MonthlyUsage extends RunCostSummary {
@@ -51,14 +51,14 @@ function nextMonthKey(monthKey: string): string {
 
 /** 実行をキーで分ける（最初に現れた順） */
 function groupRuns(
-  runs: readonly MyAiGradingRunRow[],
-  keyOf: (run: MyAiGradingRunRow) => string
-): Map<string, MyAiGradingRunRow[]> {
+  runs: readonly AiUsageRow[],
+  keyOf: (run: AiUsageRow) => string
+): Map<string, AiUsageRow[]> {
   return runs.reduce((acc, run) => {
     const key = keyOf(run)
     acc.set(key, [...(acc.get(key) ?? []), run])
     return acc
-  }, new Map<string, MyAiGradingRunRow[]>())
+  }, new Map<string, AiUsageRow[]>())
 }
 
 /**
@@ -66,7 +66,7 @@ function groupRuns(
  * （グラフの横軸を詰めない）
  */
 export function summarizeMonthlyUsage(
-  runs: readonly MyAiGradingRunRow[],
+  runs: readonly AiUsageRow[],
   pricing: AiPricing
 ): MonthlyUsage[] {
   const runsByMonth = groupRuns(runs, (run) => monthKeyOf(run.createdAt))
@@ -89,17 +89,12 @@ export function summarizeMonthlyUsage(
 
 /** 試験ごとの使用量と金額（使用トークンの多い順） */
 export function summarizeUsageByExam(
-  runs: readonly MyAiGradingRunRow[],
+  runs: readonly AiUsageRow[],
   pricing: AiPricing
 ): ExamUsage[] {
-  return [
-    ...groupRuns(
-      runs,
-      (run) => run.prompt.cropRegion.examPage.exam.id
-    ).values(),
-  ]
+  return [...groupRuns(runs, (run) => run.exam.id).values()]
     .map((examRuns) => ({
-      exam: examRuns[0].prompt.cropRegion.examPage.exam,
+      exam: examRuns[0].exam,
       runCount: examRuns.length,
       ...summarizeRunCosts(examRuns, pricing),
     }))
@@ -108,7 +103,7 @@ export function summarizeUsageByExam(
 
 /** 事業者・モデルごとの使用量と金額（使用トークンの多い順） */
 export function summarizeUsageByModel(
-  runs: readonly MyAiGradingRunRow[],
+  runs: readonly AiUsageRow[],
   pricing: AiPricing
 ): ModelUsage[] {
   return [
