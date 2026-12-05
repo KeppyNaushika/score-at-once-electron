@@ -5,7 +5,7 @@ export const GRADE_TEXT_JA: Record<GradeTermId, GlossaryTermText> = {
   grade: {
     label: "成績算出",
     summary:
-      "試験・資料の得点を成績評価項目ごとに集めて、成績境界で成績評価記号を付ける単位。得点は自分では持たず、データソースを通して参照する。新しく作ると「新しい成績算出」という名前になる。",
+      "試験・資料の得点を成績評価項目ごとに集めて、成績境界で成績評価記号を算出する単位。得点は自分では持たず、データソースを通して参照する。新しく作ると「新しい成績算出」という名前になる。",
     variants: ["成績"],
     avoidedAliases: [],
     distinctions: {
@@ -172,7 +172,7 @@ export const GRADE_TEXT_JA: Record<GradeTermId, GlossaryTermText> = {
   gradeLabel: {
     label: "成績評価記号",
     summary:
-      "成績境界で付く記号（A/B/C、5〜1 など）。結果の画面で押すと上書きできる。",
+      "成績境界で算出される記号（A/B/C、5〜1 など）。結果の画面で押すと上書きできる。",
     variants: [],
     avoidedAliases: ["成績ラベル", "ラベル", "評語"],
     distinctions: {

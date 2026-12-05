@@ -100,7 +100,7 @@ export function BoundariesContainer({ gradeId }: BoundariesContainerProps) {
     <div className="p-6">
       <h2 className="mb-4 text-lg font-semibold">成績境界</h2>
       <p className="mb-4 text-sm text-muted-foreground">
-        各パーセンテージ閾値以上でその成績評価記号が付きます。
+        得点率が各パーセンテージ閾値以上になると、その成績評価記号が算出されます。
       </p>
 
       <div className="space-y-4">
@@ -173,7 +173,7 @@ export function BoundariesContainer({ gradeId }: BoundariesContainerProps) {
               </AlertDialogTitle>
             </ConfirmationTitleRow>
             <AlertDialogDescription>
-              この成績評価項目には成績評価記号が付かなくなり、結果画面と出力の成績評価記号の欄が空になります。固定値に記録された成績評価記号はそのまま残ります。制約ルールで選べる成績評価記号からもこの成績評価項目のものが外れるため、それを使っているルールは設定し直してください。
+              この成績評価項目では成績評価記号が算出されなくなり、結果画面と出力の成績評価記号の欄が空になります。固定値に記録された成績評価記号はそのまま残ります。制約ルールで選べる成績評価記号からもこの成績評価項目のものが外れるため、それを使っているルールは設定し直してください。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
