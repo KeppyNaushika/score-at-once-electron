@@ -235,7 +235,9 @@ function BoundaryRow({
         onBlur={() => onBlur(boundary.id, "label")}
         placeholder="例: A"
         title={
-          isLabelMissing ? "成績評価記号が空だと何も付きません" : undefined
+          isLabelMissing
+            ? "成績評価記号が空だと、この行に当てはまる生徒には成績評価記号が算出されません"
+            : undefined
         }
         className={cn(
           "h-8",
