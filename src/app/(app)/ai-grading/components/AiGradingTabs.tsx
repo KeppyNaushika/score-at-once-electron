@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  BookMarked,
   CircleDollarSign,
   Coins,
   Settings,
@@ -14,10 +15,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAiGradingSettings } from "../hooks/useAiGradingSettings"
 import { AiGradingDefaultsTab } from "./AiGradingDefaultsTab"
 import { AiGradingSettingsTab } from "./AiGradingSettingsTab"
+import { AiPolicyMemoryTab } from "./AiPolicyMemoryTab"
 import { AiPricingTab } from "./AiPricingTab"
 import { AiTokenUsageTab } from "./AiTokenUsageTab"
 
-const AI_GRADING_TABS = ["settings", "defaults", "pricing", "usage"] as const
+const AI_GRADING_TABS = [
+  "settings",
+  "defaults",
+  "policies",
+  "pricing",
+  "usage",
+] as const
 type AiGradingTab = (typeof AI_GRADING_TABS)[number]
 
 /** URL のクエリの値をタブにする。知らない値なら「設定」 */
@@ -33,7 +41,7 @@ interface AiGradingTabsProps {
 }
 
 /**
- * 「設定」「既定値」「料金」「使用トークン」のタブ。
+ * 「設定」「既定値」「採点の方針」「料金」「使用トークン」のタブ。
  *
  * 機能は同意するまで存在しないものとして扱う（設計 §10-1）。今の利用者の今の同意が
  * 1つも無いうちは「設定」（同意の入口と説明）だけを使え、他のタブは押せない
@@ -72,6 +80,14 @@ export function AiGradingTabs({ initialTab }: AiGradingTabsProps) {
           既定値
         </TabsTrigger>
         <TabsTrigger
+          value="policies"
+          className="gap-2"
+          disabled={!hasAnyCurrentConsent}
+        >
+          <BookMarked className="h-4 w-4" />
+          採点の方針
+        </TabsTrigger>
+        <TabsTrigger
           value="pricing"
           className="gap-2"
           disabled={!hasAnyCurrentConsent}
@@ -90,7 +106,7 @@ export function AiGradingTabs({ initialTab }: AiGradingTabsProps) {
       </TabsList>
       {!hasAnyCurrentConsent && (
         <p className="text-xs text-muted-foreground">
-          「既定値」「料金」「使用トークン」は、いずれかの事業者を有効にすると使えます。
+          「既定値」「採点の方針」「料金」「使用トークン」は、いずれかの事業者を有効にすると使えます。
         </p>
       )}
 
@@ -101,6 +117,9 @@ export function AiGradingTabs({ initialTab }: AiGradingTabsProps) {
         <>
           <TabsContent value="defaults">
             <AiGradingDefaultsTab />
+          </TabsContent>
+          <TabsContent value="policies">
+            <AiPolicyMemoryTab />
           </TabsContent>
           <TabsContent value="pricing">
             <AiPricingTab />

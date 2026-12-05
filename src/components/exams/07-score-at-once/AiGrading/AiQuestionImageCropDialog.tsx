@@ -50,7 +50,7 @@ const ARROW_DELTAS: Record<string, { dx: number; dy: number }> = {
 }
 
 /**
- * 問題の画像の範囲を切り出す。ドラッグで範囲を選ぶ（はじめは全体）。
+ * 資料の画像の範囲を切り出す。ドラッグで範囲を選ぶ（はじめは全体）。
  * キーでは、矢印で範囲を動かし、Alt＋矢印で右下を広げ・狭める（Shift で大きく）。Enter で取り込む
  */
 export function AiQuestionImageCropDialog(
@@ -148,7 +148,7 @@ function CropForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>問題の画像を切り出す（{source.label}）</DialogTitle>
+        <DialogTitle>資料の画像を切り出す（{source.label}）</DialogTitle>
         <DialogDescription>
           ドラッグで送る範囲を選びます（はじめは全体）。矢印キーで範囲を動かし、
           {getModifierKeyLabels().alt}＋矢印で広げ・狭めます（Shift

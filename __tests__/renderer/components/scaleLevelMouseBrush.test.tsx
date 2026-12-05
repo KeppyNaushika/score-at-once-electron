@@ -45,7 +45,7 @@ import {
   EXAM_PAGE_ID,
   makeQuestionScore,
   makeStudentAnswerImage,
-} from "../aiGrading/helpers/aiGradingRowFixtures"
+} from "../helpers/scoringRowFixtures"
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },

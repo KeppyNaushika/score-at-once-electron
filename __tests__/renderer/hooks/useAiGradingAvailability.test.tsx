@@ -47,6 +47,7 @@ describe("useAiGradingAvailability", () => {
       {
         provider: "anthropic",
         hasApiKey: true,
+        hasSignIn: false,
         isEncryptionAvailable: true,
         consent: CURRENT_CONSENT,
       },
@@ -54,6 +55,7 @@ describe("useAiGradingAvailability", () => {
       {
         provider: "openai",
         hasApiKey: false,
+        hasSignIn: false,
         isEncryptionAvailable: true,
         consent: CURRENT_CONSENT,
       },
@@ -70,17 +72,44 @@ describe("useAiGradingAvailability", () => {
     )
   })
 
+  it("キーが無くても、ant CLI のサインインがあれば解放する（同意は要る）", async () => {
+    installStatuses([
+      {
+        provider: "anthropic",
+        hasApiKey: false,
+        hasSignIn: true,
+        isEncryptionAvailable: true,
+        consent: CURRENT_CONSENT,
+      },
+      {
+        provider: "openai",
+        hasApiKey: false,
+        hasSignIn: false,
+        isEncryptionAvailable: true,
+        consent: CURRENT_CONSENT,
+      },
+    ])
+    const { result } = renderHook(() => useAiGradingAvailability(), {
+      wrapper: createQueryWrapper(),
+    })
+    await waitFor(() =>
+      expect(result.current.unlockedProviders).toEqual(["anthropic"])
+    )
+  })
+
   it("版の古い同意・別の利用者の同意では、キーがあっても解放しない", async () => {
     installStatuses([
       {
         provider: "anthropic",
         hasApiKey: true,
+        hasSignIn: false,
         isEncryptionAvailable: true,
         consent: { ...CURRENT_CONSENT, consentVersion: "2000-01-01-old" },
       },
       {
         provider: "openai",
         hasApiKey: true,
+        hasSignIn: false,
         isEncryptionAvailable: true,
         consent: { ...CURRENT_CONSENT, userId: "someone-else" },
       },

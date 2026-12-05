@@ -57,10 +57,7 @@ describe("既定のキー割り当て", () => {
     expect(canShareKey("choice.prev", "navigation.prevStudentArrow")).toBe(true)
     // Esc は入力欄を閉じる・選択の場面を抜ける
     expect(canShareKey("choice.exit", "modal.cancel")).toBe(true)
-    // 英字の採点キーは AI の問いかけの選択の場面でも効くので、場面のキーとは重ねない
-    expect(canShareKey("choice.select1", "scoring.partial")).toBe(false)
-    expect(canShareKey("choice.nextQuestion", "scoring.correct")).toBe(false)
-    // 数字は、ルーブリックでは項目の番号、AI の問いかけでは部分点（画面が分かれている）
+    // 数字は、採点中は部分点の入力、選択の場面は項目の番号
     expect(canShareKey("choice.other", "scoring.openPartialWith0")).toBe(true)
     // 場面に入るキーは採点中のキーなので、採点中のキーとは重ねない
     expect(canShareKey("choice.open", "scoring.correct")).toBe(false)
@@ -68,46 +65,10 @@ describe("既定のキー割り当て", () => {
     expect(keySceneOf("choice.confirm")).toBe("choice")
   })
 
-  it("問いかけの移りは Ctrl/⌘+Enter（次へ）と Ctrl/⌘+Shift+Enter（前へ）で、素の Enter とは別", () => {
-    expect(DEFAULT_KEYBINDINGS["choice.confirm"]).toBe("Enter")
-    expect(DEFAULT_KEYBINDINGS["choice.nextQuestion"]).toBe("Ctrl+Enter")
-    expect(DEFAULT_KEYBINDINGS["choice.prevQuestion"]).toBe("Ctrl+Shift+Enter")
-    expect(keySceneOf("choice.nextQuestion")).toBe("choice")
-  })
-
-  it("問いかけの移りだけは、問いかけの場面（選択の場面の外・入力欄の中でも。ダイアログを除く）にも登録できる", () => {
-    expect(sceneWhen("choice.nextQuestion", { scene: "questioning" })).toBe(
-      "!modalOpen && !textEditorActive"
-    )
-    expect(sceneWhen("choice.prevQuestion", { scene: "questioning" })).toBe(
-      "!modalOpen && !textEditorActive"
-    )
-    expect(() =>
-      sceneWhen("choice.confirm", { scene: "questioning" })
-    ).toThrow()
-    expect(() =>
-      sceneWhen("scoring.correct", { scene: "questioning" })
-    ).toThrow()
-    // 採点中にも選択の場面にもまたがって効くので、どちらの場面のキーとも重ねない
-    expect(canShareKey("choice.nextQuestion", "navigation.nextQuestion")).toBe(
-      false
-    )
-    expect(canShareKey("choice.prevQuestion", "choice.confirm")).toBe(false)
-    expect(
-      canShareKey("navigation.prevStudentArrow", "choice.nextQuestion")
-    ).toBe(false)
-    // 部分点の入力欄の中だけのキーとは重ねてよい（入力欄を開いている間は効かない）
-    expect(canShareKey("choice.nextQuestion", "modal.input1")).toBe(true)
-  })
-
-  it("設問の移動（Shift+A/D）と一覧の移動（WASD）は選択の場面にも登録でき、選択の場面のキーとは重ならない", () => {
+  it("設問の移動（Shift+A/D）だけは選択の場面にも登録でき、選択の場面のキーとは重ならない", () => {
     for (const commandId of [
       "navigation.nextQuestion",
       "navigation.prevQuestion",
-      "navigation.moveUp",
-      "navigation.moveLeft",
-      "navigation.moveDown",
-      "navigation.moveRight",
     ]) {
       expect(sceneWhen(commandId, { scene: "choice" })).toContain(
         "choiceSceneOpen &&"
@@ -116,21 +77,20 @@ describe("既定のキー割り当て", () => {
     expect(() =>
       sceneWhen("navigation.nextQuestionArrow", { scene: "choice" })
     ).toThrow()
-    expect(findConflictingCommand(DEFAULT_KEYBINDINGS, "navigation.moveUp", "w")).toBeUndefined()
+    expect(() => sceneWhen("navigation.moveUp", { scene: "choice" })).toThrow()
+    expect(() => sceneWhen("scoring.correct", { scene: "choice" })).toThrow()
     expect(
       findConflictingCommand(DEFAULT_KEYBINDINGS, "navigation.nextQuestion", "Shift+d")
     ).toBeUndefined()
   })
 
-  it("選択の場面にも登録できるのは、そう決めた採点キーだけ", () => {
-    expect(sceneWhen("scoring.correct", { scene: "choice" })).toContain(
-      "choiceSceneOpen &&"
-    )
-    expect(
-      sceneWhen("scoring.openPartialWith1", { scene: "choice" })
-    ).toContain("choiceSceneOpen &&")
-    expect(() => sceneWhen("scoring.comment", { scene: "choice" })).toThrow()
-    expect(() => sceneWhen("filter.refresh", { scene: "choice" })).toThrow()
+  it("廃止したコマンドの保存済みの割り当ては読まない", () => {
+    const resolved = resolveKeyBindings({
+      "choice.prevAnswer": "ArrowLeft",
+      "scoring.correct": "x",
+    })
+    expect(resolved["choice.prevAnswer"]).toBeUndefined()
+    expect(resolved["scoring.correct"]).toBe("x")
   })
 
   it("効く場面は既定の置き場所で決まり、名前の付け方からは推し量らない", () => {

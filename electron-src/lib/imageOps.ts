@@ -204,3 +204,38 @@ export async function flattenOnWhiteToJpeg(
     .jpeg({ quality: jpegQuality })
     .toBuffer()
 }
+
+/**
+ * 白い下地に、RGB の画素（3ch）を指定の位置へ重ねて PNG にする。
+ * AI採点の答案の一覧画像（番号の帯と答案を縦に積んだもの）を作るのに使う
+ */
+export async function composeOnWhiteToPng(
+  size: PixelSize,
+  layers: readonly {
+    data: Uint8Array
+    width: number
+    height: number
+    left: number
+    top: number
+  }[]
+): Promise<Buffer> {
+  return sharp({
+    create: {
+      width: size.width,
+      height: size.height,
+      channels: 3,
+      background: WHITE,
+    },
+  })
+    .composite(
+      layers.map((layer) => ({
+        input: Buffer.from(layer.data),
+        raw: { width: layer.width, height: layer.height, channels: 3 as const },
+        left: layer.left,
+        top: layer.top,
+      }))
+    )
+    .removeAlpha()
+    .png()
+    .toBuffer()
+}

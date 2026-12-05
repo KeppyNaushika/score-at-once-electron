@@ -1,7 +1,7 @@
 /**
  * AI採点のための答案画像の処理
  *
- * - 送信用の切り出し: 解答欄に余白を足して切り出し、PNG にする
+ * - 一覧画像用の切り出し: 解答欄に余白を足して切り出し、決めた幅の PNG にする
  * - 注釈用の占有グリッド: 約1mm角のセルごとのインクの有無（renderer が注釈の位置探しに使う）
  *
  * 測定は `regionWhiteness.ts` と同じく、ページ画像1枚につきデコードを1回だけ行い、
@@ -39,9 +39,6 @@ interface InkTargetImage {
   imagePath: string
 }
 
-/** 送信用の切り出しで足す余白（用紙比、各辺）。枠線が1本入り、解答欄の範囲が伝わる */
-const SENDING_PADDING = 0.008
-
 /** インク率を測る内側の寄せ幅（用紙比、各辺）。枠線と枠際のかすれを除く */
 const INNER_INSET = 0.014
 
@@ -71,19 +68,6 @@ interface InkMeasurementOptions {
   paperSize: string
   /** 占有グリッドのセルの一辺（mm）。既定 1mm */
   gridCellSizeMm?: number
-}
-
-interface SendingCropOptions {
-  /** 拡大率。既定 1（原寸のまま。拡大しても情報は増えず、画像トークンが増えるだけ） */
-  imageScale?: number
-}
-
-/** 送信用に切り出した画像 */
-interface SendingCrop {
-  png: Buffer
-  /** 画素数（拡大後） */
-  width: number
-  height: number
 }
 
 /** デコード済みのグレースケール1chのページ画像 */
@@ -154,91 +138,67 @@ async function readImageSize(
   return { imageWidth, imageHeight }
 }
 
-/** 送信用の切り出し範囲（余白 0.008 を足し、画像の範囲でクランプした画素の矩形） */
-function computeSendingCropRect(
+/** 一覧画像に載せる答案の切り出し（余白を足した解答欄の PNG。幅の上限を超えるときだけ縮める） */
+export interface MarginCrop {
+  png: Buffer
+  width: number
+  height: number
+  /** 実際に切り出したページ上の範囲（用紙比。余白を画像の範囲でクランプしたあと） */
+  pageRect: NormalizedRect
+}
+
+/**
+ * 解答欄に軸ごとの余白（用紙比）を足して切り出し、PNG にする（AI採点の一覧画像の1件）。
+ * スキャンのずれに備えて広めに切るので、隣の欄が写ることがある。余白は画像の範囲でクランプする。
+ * 幅が `maxWidth` 画素を超えるときだけ、縦横比を保って縮める（拡大はしない。拡大しても情報は増えず、
+ * 送る画素だけが増える）
+ */
+export async function cropRegionWithMargin(
   imagePath: string,
   region: NormalizedRect,
-  imageWidth: number,
-  imageHeight: number
-): PixelRect {
+  options: { marginX: number; marginY: number; maxWidth: number }
+): Promise<MarginCrop> {
+  const { imageWidth, imageHeight } = await readImageSize(imagePath)
   const cropRect = toPixelRect(
-    insetRect(region, -SENDING_PADDING),
+    {
+      x: region.x - options.marginX,
+      y: region.y - options.marginY,
+      width: region.width + options.marginX * 2,
+      height: region.height + options.marginY * 2,
+    },
     imageWidth,
     imageHeight
   )
   if (pixelArea(cropRect) === 0) {
     throw new Error(`解答欄が画像の外にあります: ${imagePath}`)
   }
-  return cropRect
-}
-
-/** 拡大率を掛けた画素数（最低1） */
-function scaledLength(length: number, imageScale: number): number {
-  return imageScale === 1
-    ? length
-    : Math.max(1, Math.round(length * imageScale))
-}
-
-/**
- * 送信用に切り出したときの大きさ（画素）だけを求める。画像はデコードしない
- * （件数と費用の見積もりに使う。金額の計算は renderer が行う）
- */
-export async function measureSendingCropSize(
-  imagePath: string,
-  region: NormalizedRect,
-  options: SendingCropOptions = {}
-): Promise<{ width: number; height: number }> {
-  const imageScale = options.imageScale ?? 1
-  const { imageWidth, imageHeight } = await readImageSize(imagePath)
-  const cropRect = computeSendingCropRect(
-    imagePath,
-    region,
-    imageWidth,
-    imageHeight
-  )
-  return {
-    width: scaledLength(cropRect.right - cropRect.left, imageScale),
-    height: scaledLength(cropRect.bottom - cropRect.top, imageScale),
-  }
-}
-
-/**
- * 解答欄を、余白 0.008 を足して切り出した PNG にする（AI へ送る画像）。
- *
- * 余白で枠線が1本入るので、どこまでが解答欄かがモデルに伝わる。余白は画像の範囲でクランプする。
- * 返す画像は1枚なので、ここは呼び出しごとにデコードしてよい。
- */
-export async function cropRegionForSending(
-  imagePath: string,
-  region: NormalizedRect,
-  options: SendingCropOptions = {}
-): Promise<SendingCrop> {
-  const imageScale = options.imageScale ?? 1
-  const { imageWidth, imageHeight } = await readImageSize(imagePath)
-  const cropRect = computeSendingCropRect(
-    imagePath,
-    region,
-    imageWidth,
-    imageHeight
-  )
   const cropWidth = cropRect.right - cropRect.left
   const cropHeight = cropRect.bottom - cropRect.top
-
-  return cropToPng(
-    imagePath,
-    {
-      left: cropRect.left,
-      top: cropRect.top,
-      width: cropWidth,
-      height: cropHeight,
-    },
-    imageScale !== 1
-      ? {
-          width: scaledLength(cropWidth, imageScale),
-          height: scaledLength(cropHeight, imageScale),
-        }
-      : undefined
-  )
+  const pixelRegion = {
+    left: cropRect.left,
+    top: cropRect.top,
+    width: cropWidth,
+    height: cropHeight,
+  }
+  const pageRect = {
+    x: cropRect.left / imageWidth,
+    y: cropRect.top / imageHeight,
+    width: cropWidth / imageWidth,
+    height: cropHeight / imageHeight,
+  }
+  if (cropWidth <= options.maxWidth) {
+    return { ...(await cropToPng(imagePath, pixelRegion)), pageRect }
+  }
+  return {
+    ...(await cropToPng(imagePath, pixelRegion, {
+      width: options.maxWidth,
+      height: Math.max(
+        1,
+        Math.round((cropHeight * options.maxWidth) / cropWidth)
+      ),
+    })),
+    pageRect,
+  }
 }
 
 /**

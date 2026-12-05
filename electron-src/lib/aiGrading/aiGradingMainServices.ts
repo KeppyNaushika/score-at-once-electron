@@ -3,58 +3,64 @@
  *
  * - 事業者への通信は Electron の `net.fetch` を通す（学校のプロキシ・OS の設定に従わせる）
  * - API キーは保存の口（`providerCredentialStore.ts`）から main の中でだけ復号する
- * - 進み具合は全ウィンドウへ `aiGrading:run-progress` で押し出す（OMR と同じ形）
+ * - 進み具合は全ウィンドウへ `aiGrading:progress` で押し出す（OMR と同じ形）
  * - バッチを回収する端末の目印は、同期の clientId
  *
- * ジョブ本体（`gradingJobRunner.ts` 等）は Electron に触れないので、テストは偽の事業者を
+ * ジョブ本体（`questionGradingRunner.ts` 等）は Electron に触れないので、テストは偽の事業者を
  * つないで走らせる。
  */
 
 import { BrowserWindow, net } from "electron"
 
-import type { AiGradingRunProgress } from "@/types/aiGrading.types"
+import type { AiGradingProgress } from "@/types/aiGrading.types"
 
 import { getAbsolutePathFromSharedFiles } from "../dataManager"
 import { loadSyncConfig } from "../sync/syncConfig"
-import { createBatchCollector, startBatchPolling } from "./batchPoller"
-import { createGradingJobRunner } from "./gradingJobRunner"
-import { createGroupingRunner } from "./groupingRunner"
+import {
+  createAiGradingBatchCollector,
+  startAiGradingBatchPolling as startPolling,
+} from "./aiGradingBatchCollector"
 import type { AiGradingJobDependencies } from "./jobDependencies"
+import { resolveProviderAuth } from "./providerAuth"
 import { getProviderCredentialStore } from "./providerCredentialStore"
 import { createGradingProvider } from "./providers/createGradingProvider"
 import type { GradingProviderId, ProviderFetch } from "./providers/types"
+import { createQuestionGradingRunner } from "./questionGradingRunner"
 
 /** 進み具合を押し出すチャンネル */
-const AI_GRADING_RUN_PROGRESS_CHANNEL = "aiGrading:run-progress"
+const AI_GRADING_PROGRESS_CHANNEL = "aiGrading:progress"
 
 /** 事業者の SDK へ渡す fetch（`net.fetch` は URL オブジェクトを受けないので文字列にする） */
 const electronNetFetch: ProviderFetch = (input, init) =>
   net.fetch(input instanceof URL ? input.href : input, init)
 
 /**
- * 事業者の実装を作る。同意していない・キーが無いときは投げる。
+ * 事業者の実装を作る。同意していない・キーもサインインも無いときは投げる。
+ * Anthropic は、このPCに ant CLI のサインインがあればそれを使う（`providerAuth.ts`）。
  * **復号したキーはここから外へ出さない**（事業者のクライアントの中にだけ渡る）。
  * 取得しておいたモデルの一覧も渡す（Anthropic が adaptive thinking を送るかの判断に使う）
  */
-function resolveProvider(providerId: GradingProviderId) {
+async function resolveProvider(providerId: GradingProviderId) {
   const store = getProviderCredentialStore()
-  const apiKey = store.readApiKeyForMainProcessOnly(providerId)
-  if (apiKey === null) {
+  const auth = await resolveProviderAuth(providerId, store)
+  if (auth === null) {
     throw new Error(
-      "この事業者には同意していないか、API キーが設定されていません（「AI採点」の画面の「設定」）"
+      providerId === "anthropic"
+        ? "この事業者には同意していないか、API キーも ant CLI のサインインもありません（「AI採点」の画面の「設定」）"
+        : "この事業者には同意していないか、API キーが設定されていません（「AI採点」の画面の「設定」）"
     )
   }
   return createGradingProvider({
     provider: providerId,
-    apiKey,
+    auth,
     fetch: electronNetFetch,
     catalogModels: store.getModelCatalogs()[providerId]?.models ?? [],
   })
 }
 
-function notifyProgress(progress: AiGradingRunProgress): void {
+function notifyProgress(progress: AiGradingProgress): void {
   BrowserWindow.getAllWindows().forEach((window) => {
-    window.webContents.send(AI_GRADING_RUN_PROGRESS_CHANNEL, progress)
+    window.webContents.send(AI_GRADING_PROGRESS_CHANNEL, progress)
   })
 }
 
@@ -82,18 +88,17 @@ const dependencies: AiGradingJobDependencies = {
 }
 
 let services: {
-  jobRunner: ReturnType<typeof createGradingJobRunner>
-  batchCollector: ReturnType<typeof createBatchCollector>
+  runner: ReturnType<typeof createQuestionGradingRunner>
+  batchCollector: ReturnType<typeof createAiGradingBatchCollector>
 } | null = null
 
-/** アプリで1つだけ使うジョブの口（走っている run の中止の口を持つので1つに限る） */
+/** アプリで1つだけ使うジョブの口（走っている回の中止の口を持つので1つに限る） */
 export function getAiGradingServices() {
   if (!services) {
-    // 2段目の口は1つにして、その場の採点とバッチの回収で共有する
-    const groupingRunner = createGroupingRunner(dependencies)
+    const runner = createQuestionGradingRunner(dependencies)
     services = {
-      jobRunner: createGradingJobRunner(dependencies, groupingRunner),
-      batchCollector: createBatchCollector(dependencies, groupingRunner),
+      runner,
+      batchCollector: createAiGradingBatchCollector(dependencies, runner),
     }
   }
   return { ...services, dependencies }
@@ -104,13 +109,16 @@ export function getAiGradingServices() {
  * 同意してキーを設定した事業者が1つも無い端末では何もしない
  */
 export function startAiGradingBatchPolling(): () => void {
-  return startBatchPolling(getAiGradingServices().batchCollector, () => {
+  return startPolling(getAiGradingServices().batchCollector, () => {
     try {
       return getProviderCredentialStore()
         .getProviderStatuses()
         .some(
           (providerStatus) =>
-            providerStatus.hasApiKey && providerStatus.consent !== null
+            providerStatus.consent !== null &&
+            // Anthropic は ant CLI のサインインでも送れる（無ければ回収が失敗して記録されるだけ）
+            (providerStatus.hasApiKey ||
+              providerStatus.provider === "anthropic")
         )
     } catch {
       return false

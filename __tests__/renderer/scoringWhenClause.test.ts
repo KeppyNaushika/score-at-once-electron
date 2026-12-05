@@ -30,10 +30,9 @@ const BOOLEAN_CONTEXT_KEYS = [
   "partialScoreModalOpen",
   "hasSelectedAnswers",
   "choiceSceneOpen",
-  "aiQuestioningManual",
 ] as const satisfies readonly (keyof ScoringContextState)[]
 
-/** 真偽のキー7つ × 採点モード3つ × 操作モード2つ = 768 通り */
+/** 真偽のキー6つ × 採点モード3つ × 操作モード2つ = 384 通り */
 function allContexts(): ScoringContextState[] {
   const booleanCombinations = Array.from(
     { length: 2 ** BOOLEAN_CONTEXT_KEYS.length },
@@ -55,7 +54,6 @@ function allContexts(): ScoringContextState[] {
           partialScoreModalOpen: booleans.partialScoreModalOpen === true,
           hasSelectedAnswers: booleans.hasSelectedAnswers === true,
           choiceSceneOpen: booleans.choiceSceneOpen === true,
-          aiQuestioningManual: booleans.aiQuestioningManual === true,
           gradingMode,
           scoringOperationMode,
         })
@@ -78,7 +76,6 @@ function evaluateAsJavaScript(
     "hasSelectedAnswers",
     "scoringOperationMode",
     "choiceSceneOpen",
-    "aiQuestioningManual",
     `return ${when}`
   )
   return Boolean(
@@ -90,8 +87,7 @@ function evaluateAsJavaScript(
       context.partialScoreModalOpen,
       context.hasSelectedAnswers,
       context.scoringOperationMode,
-      context.choiceSceneOpen,
-      context.aiQuestioningManual
+      context.choiceSceneOpen
     )
   )
 }
@@ -99,8 +95,7 @@ function evaluateAsJavaScript(
 /**
  * 07・08 の登録が `sceneWhen` に渡している条件（`condition`）。
  * 07 の各 hook（`useScoringCommandShortcuts`・`useViewNavigationShortcuts`・
- * `useDrawingToolShortcuts`・`usePartialScoreShortcuts`・`useChoiceScene`・
- * `useQuestioningFlow`・`useQuestioningManualKeys`・`useAiGradingShortcuts`）と
+ * `useDrawingToolShortcuts`・`usePartialScoreShortcuts`・`useChoiceScene`）と
  * 08（`useFinalizeShortcuts`・`SelectedCellDetail`）が書いている形
  */
 const REGISTERED_CONDITIONS: readonly (string | undefined)[] = [
@@ -112,7 +107,6 @@ const REGISTERED_CONDITIONS: readonly (string | undefined)[] = [
   "gradingMode == 'ai'",
   `gradingMode == 'grid' && ${KEYBOARD_ONLY_CONDITION}`,
   `hasSelectedAnswers && ${KEYBOARD_ONLY_CONDITION}`,
-  "gradingMode == 'ai' && aiQuestioningManual",
 ]
 
 const REGISTRATION_SCENES = [
@@ -120,7 +114,6 @@ const REGISTRATION_SCENES = [
   "scoring",
   "partialInput",
   "choice",
-  "questioning",
 ] as const
 
 /** 実際に登録されうる when 句の全部（`useCommand` の既定の "true" を含む） */
@@ -145,17 +138,14 @@ describe("when 句の評価は、以前の JavaScript の式としての評価�
   const whenClauses = registeredWhenClauses()
 
   it("場面の土台をすべて含んでいる（集め方が空回りしていない）", () => {
-    expect(contexts).toHaveLength(768)
+    expect(contexts).toHaveLength(384)
     expect(whenClauses).toEqual(
       expect.arrayContaining([
         "true",
         "!inputFocus && !modalOpen && !textEditorActive && !choiceSceneOpen",
         "partialScoreModalOpen",
         "choiceSceneOpen && !inputFocus && !modalOpen && !textEditorActive",
-        "!modalOpen && !textEditorActive",
         "!inputFocus && !modalOpen && !textEditorActive && !choiceSceneOpen && hasSelectedAnswers && scoringOperationMode == 'keyboard'",
-        "partialScoreModalOpen && gradingMode == 'ai' && aiQuestioningManual",
-        "!modalOpen && !textEditorActive && false",
       ])
     )
   })
@@ -180,7 +170,6 @@ describe("when 句の文法", () => {
     hasSelectedAnswers: true,
     scoringOperationMode: "keyboard",
     choiceSceneOpen: false,
-    aiQuestioningManual: false,
   }
 
   it.each([

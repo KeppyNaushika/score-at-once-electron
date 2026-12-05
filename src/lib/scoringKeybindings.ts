@@ -38,15 +38,7 @@ const PARTIAL_INPUT_KEYBINDINGS: KeyBinding = {
  * 選択の場面（docs/vlm-grading-design.md §11-4）の間だけ効くコマンドの既定。
  *
  * 採点中は英字26字と数字がすべて埋まっているので、Space（`choice.open`）で場面を
- * 切り替えて数字・Enter・↑↓・Esc を使う。ルーブリック採点では項目を当てる・外す、
- * AI の問いかけでは選択肢を選ぶのに使う（どちらも同じ場面）。
- *
- * AI の問いかけでは数字を番号に使わず、↑↓ で選択肢を選ぶ（数字は部分点。
- * `CHOICE_SCENE_SCORING_COMMANDS`）。Enter は焦点のある選択肢で確定する。問いかけの移り（次へ・戻る）は Ctrl/⌘ を
- * 足した Enter にする。「その他」の欄の中では素の Enter を日本語入力の変換の確定に
- * 残すので、欄の中でも外でも同じ Ctrl/⌘+Enter で次へ進めるようにしてある
- * （⌘ は `normalizeKey` が Ctrl と同じ綴りにする）。問いかけの移りは場面の外でも効く
- * （`QUESTIONING_MOVE_COMMANDS`）。
+ * 切り替えて数字・Enter・↑↓・Esc を使う。採点項目の採点で、項目にチェックを入れる・外すのに使う。
  */
 const CHOICE_SCENE_KEYBINDINGS: KeyBinding = {
   "choice.select1": "1",
@@ -62,10 +54,6 @@ const CHOICE_SCENE_KEYBINDINGS: KeyBinding = {
   "choice.confirm": "Enter",
   "choice.prev": "ArrowUp",
   "choice.next": "ArrowDown",
-  "choice.nextQuestion": "Ctrl+Enter",
-  "choice.prevQuestion": "Ctrl+Shift+Enter",
-  "choice.prevAnswer": "ArrowLeft",
-  "choice.nextAnswer": "ArrowRight",
   "choice.exit": "Escape",
 }
 
@@ -79,82 +67,14 @@ const BOTH_SCENE_COMMANDS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * 選択の場面の中でも効かせてよい採点キー（英字の採点状態と、数字で部分点の入力を始めるキー）。
- *
- * AI の問いかけでは、提案に無い扱いの答案を、選択肢を選ばずに採点キーで採点する
- * （docs/vlm-grading-design.md §3-5・§11-4）。選択肢は ↑↓ で選ぶので、数字は部分点に使う。
- * 選択の場面で効かせるかは、登録ごとに `scene: "choice"` で選ぶ
- */
-const CHOICE_SCENE_SCORING_COMMANDS: ReadonlySet<string> = new Set([
-  "scoring.unscored",
-  "scoring.correct",
-  "scoring.partial",
-  "scoring.pending",
-  "scoring.incorrect",
-  "scoring.noAnswer",
-  "scoring.doubleMark",
-  "scoring.openPartialWith0",
-  "scoring.openPartialWith1",
-  "scoring.openPartialWith2",
-  "scoring.openPartialWith3",
-  "scoring.openPartialWith4",
-  "scoring.openPartialWith5",
-  "scoring.openPartialWith6",
-  "scoring.openPartialWith7",
-  "scoring.openPartialWith8",
-  "scoring.openPartialWith9",
-  "scoring.openPartialWithDot",
-])
-
-/**
- * 選択の場面で数字を選択肢の番号に使うコマンド（ルーブリックの項目の当て外し・重なった助言の
- * 問いかけ）と、数字で部分点の入力を始めるコマンド（AI の問いかけ）。
- *
- * どちらも選択の場面で効くが、数字を番号に使う画面（一覧表示・個別表示のルーブリックのパネル）と
- * 部分点に使う画面（AI採点モードの問いかけ）は同時に開かず、AI の問いかけは番号のコマンドを
- * 効かせない（`useChoiceScene` の `usesNumberKeys: false`）ので、同じキーでよい
- */
-const CHOICE_NUMBER_COMMANDS: ReadonlySet<string> = new Set([
-  "choice.select1",
-  "choice.select2",
-  "choice.select3",
-  "choice.select4",
-  "choice.select5",
-  "choice.select6",
-  "choice.select7",
-  "choice.select8",
-  "choice.select9",
-  "choice.other",
-])
-/**
- * 問いかけの「次へ」「戻る」（docs/vlm-grading-design.md §3-5・§11-4）。AI採点の問いかけのタブを
- * 開いている間は、選択の場面に入っていなくても（Esc で抜けていても）、「その他」の欄の中でも、
- * 自分で採点の最中でも効かせる。そのための登録は `scene: "questioning"` で選ぶ
- * （ダイアログ・部分点の入力欄を開いている間は効かない）
- */
-const QUESTIONING_MOVE_COMMANDS: ReadonlySet<string> = new Set([
-  "choice.nextQuestion",
-  "choice.prevQuestion",
-])
-/**
- * 選択の場面の中でも効かせてよい移動・選択のキー（設問の移動、一覧の移動、全選択）。
- *
- * AI の問いかけのタブを開いている間は選択の場面に入っているので、採点中の場面だけに置くと
- * 設問も答案も移れず、まとめて選べなくなる。既定のキー（Shift+A/D・WASD・Ctrl/⌘+A）は
- * 選択の場面のキー（数字・Enter・矢印・Esc）とは重ならない。
- * 選択の場面で効かせるかは、登録ごとに `scene: "choice"` で選ぶ
+ * 選択の場面の中でも効かせてよい設問の移動のキー。採点項目のパネルで選択の場面に入っていても
+ * 設問を移れるようにする。既定のキー（Shift+A/D）は選択の場面のキー（数字・Enter・矢印・Esc）とは
+ * 重ならない。選択の場面で効かせるかは、登録ごとに `scene: "choice"` で選ぶ
  */
 const CHOICE_SCENE_NAVIGATION_COMMANDS: ReadonlySet<string> = new Set([
   "navigation.nextQuestion",
   "navigation.prevQuestion",
-  "navigation.moveUp",
-  "navigation.moveLeft",
-  "navigation.moveDown",
-  "navigation.moveRight",
-  "selection.selectAll",
 ])
-const isPartialStartCommand = (commandId: string) =>
-  commandId.startsWith("scoring.openPartialWith")
 
 export const DEFAULT_KEYBINDINGS: KeyBinding = {
   // ============================================
@@ -274,7 +194,7 @@ export const DEFAULT_KEYBINDINGS: KeyBinding = {
 
   // ============================================
   // 選択の場面 (Choice)
-  // 採点中に Space で入り、数字で選ぶ（ルーブリックの項目・AI の問いかけ）
+  // 採点中に Space で入り、数字で選ぶ（採点項目のチェック）
   // ============================================
   "choice.open": "Space",
   ...CHOICE_SCENE_KEYBINDINGS,
@@ -293,15 +213,11 @@ export const DEFAULT_KEYBINDINGS: KeyBinding = {
  * - `scoring`: 入力欄を開いていない採点中だけ（文字の入力中・書き込み中・選択の場面も除く）
  * - `both`: どちらでも（`BOTH_SCENE_COMMANDS`）
  * - `choice`: 選択の場面の間だけ（`CHOICE_SCENE_KEYBINDINGS`）
- * - `questioning`: 問いかけのタブを開いている間、入力欄の中でも外でも、選択の場面の中でも外でも
- *   （ダイアログ・部分点の入力欄を除く）。問いかけの移りの登録だけが選ぶ（`QUESTIONING_MOVE_COMMANDS`）。
- *   どのコマンドもこれを既定の場面には持たない
  *
  * 採点画面の when 句（`sceneWhen`）と、設定画面の重なりの判定（`canShareKey`）は
  * どちらもここから導く。場面を変えるときは、既定の置き場所を変える。
  */
-export type KeyScene =
-  "partialInput" | "scoring" | "both" | "choice" | "questioning"
+export type KeyScene = "partialInput" | "scoring" | "both" | "choice"
 
 /** 1回の登録が効く場面（`both` のコマンドは、登録ごとにどちらかを選ぶ） */
 type RegistrationScene = Exclude<KeyScene, "both">
@@ -323,7 +239,6 @@ const SCENE_WHEN: Record<RegistrationScene, string> = {
   scoring: "!inputFocus && !modalOpen && !textEditorActive && !choiceSceneOpen",
   partialInput: "partialScoreModalOpen",
   choice: "choiceSceneOpen && !inputFocus && !modalOpen && !textEditorActive",
-  questioning: "!modalOpen && !textEditorActive",
 }
 
 /** 場面が実際に効く範囲（`both` は入力欄の中と外の両方） */
@@ -332,44 +247,24 @@ const SCENE_EXTENT: Record<KeyScene, readonly RegistrationScene[]> = {
   partialInput: ["partialInput"],
   both: ["scoring", "partialInput"],
   choice: ["choice"],
-  questioning: ["questioning"],
 }
 
 /**
  * そのコマンドを登録できる場面。効く場面（`keySceneOf`）に、選択の場面でも効かせてよい
- * 採点キー・移動のキー（`CHOICE_SCENE_SCORING_COMMANDS`・`CHOICE_SCENE_NAVIGATION_COMMANDS`）なら
- * 選択の場面を、問いかけの移り
- * （`QUESTIONING_MOVE_COMMANDS`）なら問いかけの場面を足す
+ * 移動のキー（`CHOICE_SCENE_NAVIGATION_COMMANDS`）なら選択の場面を足す
  */
 function registrableScenesOf(commandId: string): readonly RegistrationScene[] {
   const extent = SCENE_EXTENT[keySceneOf(commandId)]
-  if (
-    CHOICE_SCENE_SCORING_COMMANDS.has(commandId) ||
-    CHOICE_SCENE_NAVIGATION_COMMANDS.has(commandId)
-  ) {
-    return [...extent, "choice"]
-  }
-  if (QUESTIONING_MOVE_COMMANDS.has(commandId)) {
-    return [...extent, "questioning"]
-  }
-  return extent
-}
-
-/**
- * 重なりの判定で見る場面。問いかけの場面は、採点中・選択の場面の両方にまたがって効くので、
- * その2つとも重なるものとして数える
- */
-function overlappingScenesOf(commandId: string): readonly RegistrationScene[] {
-  return registrableScenesOf(commandId).flatMap((scene): RegistrationScene[] =>
-    scene === "questioning" ? ["questioning", "scoring", "choice"] : [scene]
-  )
+  return CHOICE_SCENE_NAVIGATION_COMMANDS.has(commandId)
+    ? [...extent, "choice"]
+    : extent
 }
 
 /**
  * コマンドの when 句。効く場面の土台に、登録ごとの条件を `&&` でつなぐ。
  *
  * `both` のコマンドは同じ id を2回登録するので、登録ごとに `scene` を渡す。
- * 選択の場面でも効かせてよい採点キーは、選択の場面の登録だけ `scene: "choice"` を渡す。
+ * 選択の場面でも効かせてよい移動のキーは、選択の場面の登録だけ `scene: "choice"` を渡す。
  * 場面の違う登録（入力欄の中だけのコマンドを採点中に登録する等）は誤りとして投げる。
  *
  * @param condition 場面に加える条件（例: `hasSelectedAnswers`）
@@ -399,22 +294,13 @@ export function sceneWhen(
  *
  * 効く場面が重ならない組（部分点の入力欄の中だけ／外だけ／選択の場面だけ）なら同じキーでよい
  * （既定でも modal.input1・scoring.openPartialWith1・choice.select1 は同じ 1）。
- * 選択の場面でも効かせてよい採点キーは、選択の場面のキーとも重ねない（ただし数字の番号と
- * 部分点の入力の開始は、使う画面が分かれているので重ねてよい。`CHOICE_NUMBER_COMMANDS`）。
+ * 選択の場面でも効かせてよい移動のキーは、選択の場面のキーとも重ねない。
  * それ以外は、同じ場面で when 句の && の数と登録順で片方だけが勝ち、
  * もう片方が黙って効かなくなるので重ねない。
  */
 export function canShareKey(commandIdA: string, commandIdB: string): boolean {
-  if (
-    (CHOICE_NUMBER_COMMANDS.has(commandIdA) &&
-      isPartialStartCommand(commandIdB)) ||
-    (CHOICE_NUMBER_COMMANDS.has(commandIdB) &&
-      isPartialStartCommand(commandIdA))
-  ) {
-    return true
-  }
-  const extentB = overlappingScenesOf(commandIdB)
-  return overlappingScenesOf(commandIdA).every(
+  const extentB = registrableScenesOf(commandIdB)
+  return registrableScenesOf(commandIdA).every(
     (scene) => !extentB.includes(scene)
   )
 }
@@ -436,12 +322,16 @@ export function findConflictingCommand(
 /**
  * 保存済みの割り当てを既定に重ねる。
  *
- * 行を持つのは利用者が直したコマンドだけで、無いコマンドには既定が効く。
+ * 行を持つのは利用者が直したコマンドだけで、無いコマンドには既定が効く。廃止したコマンドの行は読まない。
  * 採点画面（`ShortcutProvider`）と設定画面（`useKeyboardSettings`）は**必ずこれを通す**。
  * 片方だけ別の重ね方をすると、画面に出るキーと実際に効くキーが食い違う。
  */
 export function resolveKeyBindings(stored: KeyBinding | undefined): KeyBinding {
-  return { ...DEFAULT_KEYBINDINGS, ...stored }
+  // 今は無いコマンドの行（廃止したコマンドを直していた分）は読まない
+  const known = Object.entries(stored ?? {}).filter(
+    ([commandId]) => commandId in DEFAULT_KEYBINDINGS
+  )
+  return { ...DEFAULT_KEYBINDINGS, ...Object.fromEntries(known) }
 }
 
 /**

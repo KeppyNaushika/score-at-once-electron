@@ -26,7 +26,6 @@ import {
 } from "@/components/exams/07-score-at-once/ScoringMain/ScoringStates"
 import { ScoringSidePanel } from "@/components/exams/07-score-at-once/ScoringSidePanel/ScoringSidePanel"
 import { useAiGradingAvailability } from "@/hooks/useAiGradingAvailability"
-import { examWorkflowSteps, workflowStepHref } from "@/lib/shared/workflowSteps"
 import { questionScoresScope } from "@/queries/scoring"
 
 /** 内部コンポーネント（ShortcutProvider内で使用） */
@@ -82,7 +81,6 @@ function ScoringMainViewContent() {
     handleToggleMasterAnswer,
     hiddenUnscoredCount,
     isCurrentQuestionPageMissing,
-    isQuestionSetFiltered,
     isWhitenessPending,
     isWhitenessReady,
     itemsPerLine,
@@ -99,7 +97,6 @@ function ScoringMainViewContent() {
     openPartialScoreModal,
     pageSize,
     partialScoreInput,
-    pendingDecisionCount,
     questionProgress,
     questionScoresByCropRegionId,
     rubricAnswerFlow,
@@ -125,7 +122,6 @@ function ScoringMainViewContent() {
     setScoringOperationMode,
     setShowKeyboardHelp,
     setShowSidePanel,
-    showDecisionEntry,
     showKeyboardHelp,
     showModeSelectionModal,
     showPartialScoreModal,
@@ -225,7 +221,6 @@ function ScoringMainViewContent() {
         `WorkflowTabHeader`）が出すので、ここでは持たない
       */}
       <div className="flex shrink-0 items-center justify-end gap-2 border-b px-3 py-2">
-        {/* この試験の AI の費用の概算は左に寄せる */}
         <div className="mr-auto">
           <AiExamCostBadge examId={examId} />
         </div>
@@ -237,22 +232,12 @@ function ScoringMainViewContent() {
           showSidePanel={showSidePanel}
           onShowSidePanelChange={setShowSidePanel}
           onOmrRecognitionClick={guardScoring(() => setShowOmrModal(true))}
-          scoreDecisionHref={
-            showDecisionEntry
-              ? workflowStepHref(
-                  `/exams/${examId}`,
-                  examWorkflowSteps,
-                  "08-finalize"
-                )
-              : undefined
-          }
-          pendingDecisionCount={pendingDecisionCount}
         />
       </div>
 
-      {/* 採点エリア（AI採点モードは設問・一覧・右パネルの3列を自前で持つ。一覧と表示の設定は一覧表示と同じ） */}
-      {gradingMode === "ai" ? (
-        <div className="relative flex h-full min-h-0 flex-1 overflow-hidden">
+      {/* 採点エリア。右の採点パネルはどのモードでも同じ（AI採点モードは、左の「AI採点」のタブと中央の AI提案） */}
+      <div className="relative flex h-full min-h-0 flex-1 overflow-hidden">
+        {gradingMode === "ai" ? (
           <AiGradingMode
             examId={examId}
             currentUserId={currentUser.id}
@@ -261,181 +246,178 @@ function ScoringMainViewContent() {
             onCropRegionChange={(cropRegion) => {
               setCurrentCropRegionId(cropRegion?.id || null)
             }}
-            onPrevQuestion={handlePrevQuestion}
-            onNextQuestion={handleNextQuestion}
-            questionProgress={questionProgress}
-            isQuestionSetFiltered={isQuestionSetFiltered}
             studentAnswerImages={studentAnswerImages}
             questionScoresByCropRegionId={questionScoresByCropRegionId}
-            pageSize={pageSize}
             unlockedProviders={unlockedProviders}
-            unreflectedAiQuestionIds={unreflectedAiQuestionIds}
-            onAnnotationsChanged={handleAnnotationsChangedElsewhere}
             display={{
               layoutDirection,
-              onLayoutDirectionChange: setLayoutDirection,
               itemsPerLine,
-              onItemsPerLineChange: handleItemsPerLineChange,
               expandMargin,
-              onExpandMarginChange: setExpandMargin,
               autoScroll,
               showStudentNames,
               annotationRefreshKey: annotationVersionForGrid,
+              pageSize,
+              scaleAppearanceOf: scaleQuestion.scaleAppearanceOf,
+            }}
+            selection={{
+              selectedIds: selectedStudentAnswerImageIds,
+              onSelect: (dataId, isSelected) =>
+                handleAnswerSelect(dataId, isSelected, studentAnswerImages),
+              onReplace: handleReplaceSelection,
             }}
           />
-        </div>
-      ) : (
-        <div className="relative flex h-full min-h-0 flex-1 overflow-hidden">
-          {/* 左のルーブリック項目（減点・加点方式の設問だけ。正誤方式の設問では出さない） */}
-          {rubricCropRegion && (
-            <RubricPanel
-              key={rubricCropRegion.id}
-              examId={examId}
-              cropRegion={rubricCropRegion}
-              currentUserId={currentUser.id}
-              questionScores={currentQuestionScores}
-              selectedExamStudentIds={rubricAnswerFlow.selectedExamStudentIds}
-              onAdvance={rubricAnswerFlow.advanceToNextAnswer}
-              onScored={rubricAnswerFlow.markExamStudentsScored}
-              studentAnswerImages={studentAnswerImages}
-              scoringDatas={allScoringData}
-              pageSize={pageSize}
-              onAnnotationsChanged={handleAnnotationsChangedElsewhere}
-              isAnswerPageMissing={isCurrentQuestionPageMissing}
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <ScoringContentArea
-              gradingMode={gradingMode}
-              isWhitenessPending={isWhitenessPending}
-              allScoringData={allScoringData}
-              masterAnswerData={masterAnswerData}
-              filteredScoringDataIds={filteredScoringDataIds}
-              selectedScoringDataIds={selectedScoringDataIds}
-              currentCropRegion={currentCropRegion}
-              cropRegions={cropRegions}
-              questionScoresByCropRegionId={questionScoresByCropRegionId}
-              studentAnswerImages={studentAnswerImages}
-              onScoringDataSelect={(dataId, isSelected) =>
-                handleAnswerSelect(dataId, isSelected, studentAnswerImages)
-              }
-              onScoringDataReplace={handleReplaceSelection}
-              layoutDirection={layoutDirection}
-              itemsPerLine={itemsPerLine}
-              autoScroll={autoScroll}
-              showStudentNames={showStudentNames}
-              currentExamStudentId={currentExamStudentId || undefined}
-              currentUserId={currentUser.id}
-              expandMargin={expandMargin}
-              onAnnotationChanged={handleCanvasAnnotationChanged}
-              annotationRefreshKey={annotationVersionForCanvas}
-              gridAnnotationRefreshKey={annotationVersionForGrid}
-              masterAnswerDisplayMode={masterAnswerDisplayMode}
-              masterAnswerOpacity={masterAnswerOpacity}
-              masterAnswerVisible={masterAnswerVisible}
-              masterPageImages={masterPageImages}
-              onCurrentQuestionPageMissingChange={
-                handleCurrentQuestionPageMissingChange
-              }
-              pageSize={pageSize}
-              onClickScoring={handleClickScoring}
-              clickScoringDebounceMs={clickScoringDebounceMs}
-              scoringOperationMode={effectiveMode}
-              mouseBrush={mouseBrush}
-              onMouseScoring={handleMouseScoring}
-              renderBeforeStatusMark={renderRubricCellMark}
-              scaleAppearanceOf={scaleQuestion.scaleAppearanceOf}
-            />
-          </div>
-
-          {/* 右側サイドパネル（スライドイン/アウト） */}
-          <div
-            className="shrink-0 transition-[width] duration-300 ease-in-out"
-            style={{ width: showSidePanel ? "24rem" : "0" }}
-          >
-            <div className="h-full w-96">
-              <ScoringSidePanel
+        ) : (
+          <>
+            {/* 左のルーブリック項目（減点・加点方式の設問だけ。正誤方式の設問では出さない） */}
+            {rubricCropRegion && (
+              <RubricPanel
+                key={rubricCropRegion.id}
                 examId={examId}
-                cropRegions={selectableCropRegions}
-                currentCropRegion={currentCropRegion}
-                currentQuestionScores={currentQuestionScores}
-                onCropRegionChange={(cropRegion) => {
-                  setCurrentCropRegionId(cropRegion?.id || null)
-                }}
-                onPrevQuestion={handlePrevQuestion}
-                onNextQuestion={handleNextQuestion}
-                questionProgress={questionProgress}
-                unreflectedAiQuestionIds={unreflectedAiQuestionIds}
-                assignmentScope={assignmentScope}
-                selectedStudentAnswerImageIds={selectedStudentAnswerImageIds}
-                selectedAnswersCount={selectedStudentAnswerImageIds.size}
-                filterSettings={filterSettings}
-                onScore={handleBatchScoreWithProgress}
-                onToggleFilter={handleToggleFilter}
-                onRefreshFilter={handleRefreshFilter}
-                onSelectAll={handleSelectAll}
-                onSelectUnscored={handleSelectUnscored}
-                onOpenPartialScoreModal={openPartialScoreModal}
-                partialScoreInput={partialScoreInput}
-                clickScoringConfig={clickScoringConfig}
-                clickScoringDebounceMs={clickScoringDebounceMs}
-                onClickActionChange={(clickCount, action) =>
-                  setClickAction({ clickCount, action })
-                }
-                onClickScoringDebounceMsChange={setClickScoringDebounceMs}
-                layoutDirection={layoutDirection}
-                visibleAnswersCount={visibleAnswers.length}
-                totalAnswersCount={studentAnswerImages.length}
-                onLayoutDirectionChange={setLayoutDirection}
-                onGridNavigation={handleGridNavigation}
-                itemsPerLine={itemsPerLine}
-                onItemsPerLineChange={handleItemsPerLineChange}
-                autoScroll={autoScroll}
-                onAutoScrollChange={handleAutoScrollChange}
-                gradingMode={gradingMode}
-                answerSortOrder={answerSortOrder}
-                onAnswerSortOrderChange={setAnswerSortOrder}
-                isWhitenessReady={isWhitenessReady}
-                expandMargin={expandMargin}
-                onExpandMarginChange={setExpandMargin}
-                examStudents={examStudents}
-                onStudentChange={handleStudentChange}
-                studentAnswerImages={studentAnswerImages}
-                scoringBehavior={scoringBehavior}
-                onScoringBehaviorChange={setScoringBehavior}
+                cropRegion={rubricCropRegion}
                 currentUserId={currentUser.id}
-                selectedScoringDataIds={Array.from(
-                  selectedStudentAnswerImageIds
-                )}
+                questionScores={currentQuestionScores}
+                selectedExamStudentIds={rubricAnswerFlow.selectedExamStudentIds}
+                onAdvance={rubricAnswerFlow.advanceToNextAnswer}
+                onScored={rubricAnswerFlow.markExamStudentsScored}
+                studentAnswerImages={studentAnswerImages}
+                scoringDatas={allScoringData}
+                pageSize={pageSize}
+                onAnnotationsChanged={handleAnnotationsChangedElsewhere}
+                isAnswerPageMissing={isCurrentQuestionPageMissing}
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <ScoringContentArea
+                gradingMode={gradingMode}
+                isWhitenessPending={isWhitenessPending}
                 allScoringData={allScoringData}
-                annotationRefreshKey={annotationVersionForBrowser}
-                onAnnotationAddedFromBrowser={handleBrowserAnnotationAdded}
+                masterAnswerData={masterAnswerData}
+                filteredScoringDataIds={filteredScoringDataIds}
+                selectedScoringDataIds={selectedScoringDataIds}
+                currentCropRegion={currentCropRegion}
+                cropRegions={cropRegions}
+                questionScoresByCropRegionId={questionScoresByCropRegionId}
+                studentAnswerImages={studentAnswerImages}
+                onScoringDataSelect={(dataId, isSelected) =>
+                  handleAnswerSelect(dataId, isSelected, studentAnswerImages)
+                }
+                onScoringDataReplace={handleReplaceSelection}
+                layoutDirection={layoutDirection}
+                itemsPerLine={itemsPerLine}
+                autoScroll={autoScroll}
+                showStudentNames={showStudentNames}
+                currentExamStudentId={currentExamStudentId || undefined}
+                currentUserId={currentUser.id}
+                expandMargin={expandMargin}
+                onAnnotationChanged={handleCanvasAnnotationChanged}
+                annotationRefreshKey={annotationVersionForCanvas}
+                gridAnnotationRefreshKey={annotationVersionForGrid}
                 masterAnswerDisplayMode={masterAnswerDisplayMode}
                 masterAnswerOpacity={masterAnswerOpacity}
-                masterAnswerKeyBehavior={masterAnswerKeyBehavior}
-                onMasterAnswerDisplayModeChange={setMasterAnswerDisplayMode}
-                onMasterAnswerOpacityChange={setMasterAnswerOpacity}
-                onMasterAnswerKeyBehaviorChange={setMasterAnswerKeyBehavior}
                 masterAnswerVisible={masterAnswerVisible}
-                onToggleMasterAnswer={handleToggleMasterAnswer}
-                onMasterAnswerShow={handleMasterAnswerShow}
-                onMasterAnswerHide={handleMasterAnswerHide}
+                masterPageImages={masterPageImages}
+                onCurrentQuestionPageMissingChange={
+                  handleCurrentQuestionPageMissingChange
+                }
+                pageSize={pageSize}
+                onClickScoring={handleClickScoring}
+                clickScoringDebounceMs={clickScoringDebounceMs}
                 scoringOperationMode={effectiveMode}
-                onScoringOperationModeChange={setScoringOperationMode}
                 mouseBrush={mouseBrush}
-                onMouseBrushChange={setMouseBrush}
-                mouseScaleLevelId={mouseScaleLevelId}
-                onMouseScaleLevelSelect={selectMouseScaleLevel}
-                visibleUnscoredCount={visibleUnscoredCount}
-                hiddenUnscoredCount={hiddenUnscoredCount}
-                onBatchScoreVisibleUnscored={handleBatchScoreVisibleUnscored}
-                scaleQuestion={scaleQuestion}
-                onApplyScaleLevel={applyScaleLevel}
+                onMouseScoring={handleMouseScoring}
+                renderBeforeStatusMark={renderRubricCellMark}
+                scaleAppearanceOf={scaleQuestion.scaleAppearanceOf}
               />
             </div>
+          </>
+        )}
+
+        {/* 右側サイドパネル（スライドイン/アウト）。AI採点モードでも同じものを出す */}
+        <div
+          className="shrink-0 transition-[width] duration-300 ease-in-out"
+          style={{ width: showSidePanel ? "24rem" : "0" }}
+        >
+          <div className="h-full w-96">
+            <ScoringSidePanel
+              examId={examId}
+              cropRegions={selectableCropRegions}
+              currentCropRegion={currentCropRegion}
+              currentQuestionScores={currentQuestionScores}
+              onCropRegionChange={(cropRegion) => {
+                setCurrentCropRegionId(cropRegion?.id || null)
+              }}
+              onPrevQuestion={handlePrevQuestion}
+              onNextQuestion={handleNextQuestion}
+              questionProgress={questionProgress}
+              unreflectedAiQuestionIds={unreflectedAiQuestionIds}
+              assignmentScope={assignmentScope}
+              selectedStudentAnswerImageIds={selectedStudentAnswerImageIds}
+              selectedAnswersCount={selectedStudentAnswerImageIds.size}
+              filterSettings={filterSettings}
+              onScore={handleBatchScoreWithProgress}
+              onToggleFilter={handleToggleFilter}
+              onRefreshFilter={handleRefreshFilter}
+              onSelectAll={handleSelectAll}
+              onSelectUnscored={handleSelectUnscored}
+              onOpenPartialScoreModal={openPartialScoreModal}
+              partialScoreInput={partialScoreInput}
+              clickScoringConfig={clickScoringConfig}
+              clickScoringDebounceMs={clickScoringDebounceMs}
+              onClickActionChange={(clickCount, action) =>
+                setClickAction({ clickCount, action })
+              }
+              onClickScoringDebounceMsChange={setClickScoringDebounceMs}
+              layoutDirection={layoutDirection}
+              visibleAnswersCount={visibleAnswers.length}
+              totalAnswersCount={studentAnswerImages.length}
+              onLayoutDirectionChange={setLayoutDirection}
+              onGridNavigation={handleGridNavigation}
+              itemsPerLine={itemsPerLine}
+              onItemsPerLineChange={handleItemsPerLineChange}
+              autoScroll={autoScroll}
+              onAutoScrollChange={handleAutoScrollChange}
+              // AI採点モードの AI提案も一覧表示と同じ部品・設定で並べるので、一覧表示として扱う
+              gradingMode={gradingMode === "ai" ? "grid" : gradingMode}
+              answerSortOrder={answerSortOrder}
+              onAnswerSortOrderChange={setAnswerSortOrder}
+              isWhitenessReady={isWhitenessReady}
+              expandMargin={expandMargin}
+              onExpandMarginChange={setExpandMargin}
+              examStudents={examStudents}
+              onStudentChange={handleStudentChange}
+              studentAnswerImages={studentAnswerImages}
+              scoringBehavior={scoringBehavior}
+              onScoringBehaviorChange={setScoringBehavior}
+              currentUserId={currentUser.id}
+              selectedScoringDataIds={Array.from(selectedStudentAnswerImageIds)}
+              allScoringData={allScoringData}
+              annotationRefreshKey={annotationVersionForBrowser}
+              onAnnotationAddedFromBrowser={handleBrowserAnnotationAdded}
+              masterAnswerDisplayMode={masterAnswerDisplayMode}
+              masterAnswerOpacity={masterAnswerOpacity}
+              masterAnswerKeyBehavior={masterAnswerKeyBehavior}
+              onMasterAnswerDisplayModeChange={setMasterAnswerDisplayMode}
+              onMasterAnswerOpacityChange={setMasterAnswerOpacity}
+              onMasterAnswerKeyBehaviorChange={setMasterAnswerKeyBehavior}
+              masterAnswerVisible={masterAnswerVisible}
+              onToggleMasterAnswer={handleToggleMasterAnswer}
+              onMasterAnswerShow={handleMasterAnswerShow}
+              onMasterAnswerHide={handleMasterAnswerHide}
+              scoringOperationMode={effectiveMode}
+              onScoringOperationModeChange={setScoringOperationMode}
+              mouseBrush={mouseBrush}
+              onMouseBrushChange={setMouseBrush}
+              mouseScaleLevelId={mouseScaleLevelId}
+              onMouseScaleLevelSelect={selectMouseScaleLevel}
+              visibleUnscoredCount={visibleUnscoredCount}
+              hiddenUnscoredCount={hiddenUnscoredCount}
+              onBatchScoreVisibleUnscored={handleBatchScoreVisibleUnscored}
+              scaleQuestion={scaleQuestion}
+              onApplyScaleLevel={applyScaleLevel}
+            />
           </div>
         </div>
-      )}
+      </div>
 
       {/* OMR自動採点モーダル */}
       <OMRAutoScoringModal

@@ -6,6 +6,7 @@
  * 正しくない項目を名指しで返し、拒否するかどうかは保存の口が決める。
  */
 
+import { isPartialScoreStep } from "@/lib/shared/aiGrading/questionGrading"
 import { isAiGradingRunMode } from "@/types/aiGrading.types"
 
 import type {
@@ -54,8 +55,8 @@ const DEFAULT_SETTINGS: AiGradingSettings = {
   anthropicPricingSourceUrl:
     "https://platform.claude.com/docs/ja/about-claude/pricing",
   openaiPricingSourceUrl: "https://developers.openai.com/api/docs/pricing",
-  // アプリは文言を決め打ちしない。入れていなければ空欄（設計 §3-1）
-  defaultAnnotationInstruction: "",
+  allowScoringMethodSuggestions: true,
+  defaultPartialScoreStep: 1,
 }
 
 export function createEmptyEntry(): StoredProviderEntry {
@@ -334,10 +335,15 @@ function toSettings(candidate: unknown): AiGradingSettings {
     openaiPricingSourceUrl: isValidHttpsUrl(candidate.openaiPricingSourceUrl)
       ? candidate.openaiPricingSourceUrl
       : settings.openaiPricingSourceUrl,
-    defaultAnnotationInstruction:
-      typeof candidate.defaultAnnotationInstruction === "string"
-        ? candidate.defaultAnnotationInstruction
-        : settings.defaultAnnotationInstruction,
+    allowScoringMethodSuggestions:
+      typeof candidate.allowScoringMethodSuggestions === "boolean"
+        ? candidate.allowScoringMethodSuggestions
+        : settings.allowScoringMethodSuggestions,
+    defaultPartialScoreStep: isPartialScoreStep(
+      candidate.defaultPartialScoreStep
+    )
+      ? candidate.defaultPartialScoreStep
+      : settings.defaultPartialScoreStep,
   }
 }
 
@@ -396,9 +402,13 @@ export function listInvalidSettingsFields(
     !isValidHttpsUrl(update.openaiPricingSourceUrl)
       ? "openaiPricingSourceUrl"
       : null,
-    update.defaultAnnotationInstruction !== undefined &&
-    typeof update.defaultAnnotationInstruction !== "string"
-      ? "defaultAnnotationInstruction"
+    update.allowScoringMethodSuggestions !== undefined &&
+    typeof update.allowScoringMethodSuggestions !== "boolean"
+      ? "allowScoringMethodSuggestions"
+      : null,
+    update.defaultPartialScoreStep !== undefined &&
+    !isPartialScoreStep(update.defaultPartialScoreStep)
+      ? "defaultPartialScoreStep"
       : null,
   ].filter((problem) => problem !== null)
 }

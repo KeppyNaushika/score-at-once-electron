@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 
 import type { useAiGradingSettings } from "@/app/(app)/ai-grading/hooks/useAiGradingSettings"
 import { AiRunOptionToggles } from "@/components/common/AiRunOptionToggles"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -19,6 +20,7 @@ import {
   acceptsEffort,
   PROVIDER_SUPPORTS_BATCH,
 } from "@/lib/shared/aiGrading/modelFeatures"
+import { PARTIAL_SCORE_STEPS } from "@/lib/shared/aiGrading/questionGrading"
 import { updateAiGradingSettingsMutation } from "@/queries/aiProvider"
 
 import { AiProviderModelDefaults } from "./AiProviderModelDefaults"
@@ -110,7 +112,9 @@ export function AiGradingDefaultsSection({
         <AiProviderModelDefaults
           key={providerState.status.provider}
           provider={providerState.status.provider}
-          hasApiKey={providerState.status.hasApiKey}
+          hasApiKey={
+            providerState.status.hasApiKey || providerState.status.hasSignIn
+          }
           modelCatalog={providerState.modelCatalog}
           defaultModel={settings.defaultModels[providerState.status.provider]}
           onDefaultModelChange={(model) =>
@@ -150,6 +154,61 @@ export function AiGradingDefaultsSection({
         Effort と処理は、既定の送信先の既定のモデルで選べるものを示しています。
         バッチは費用が下がることがありますが（割合は「料金」タブで入れます）、結果まで最大1日かかります。拡大率は原寸を推奨します（拡大しても情報は増えず、費用が増えるだけです）。
       </p>
+
+      <div className="space-y-2 border-t pt-4">
+        <Label htmlFor="ai-default-partial-score-step">部分点の刻み</Label>
+        <Select
+          value={String(settings.defaultPartialScoreStep)}
+          onValueChange={(value) => {
+            const step = PARTIAL_SCORE_STEPS.find(
+              (candidate) => String(candidate) === value
+            )
+            if (
+              step !== undefined &&
+              step !== settings.defaultPartialScoreStep
+            ) {
+              updateSettings.mutate({ defaultPartialScoreStep: step })
+            }
+          }}
+        >
+          <SelectTrigger id="ai-default-partial-score-step" className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PARTIAL_SCORE_STEPS.map((step) => (
+              <SelectItem key={step} value={String(step)}>
+                {step} 点
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          AI
+          が部分点を付けるときの刻みです。AI採点を始めるときに、設問ごとに変えられます。
+        </p>
+      </div>
+
+      <div className="flex items-start gap-2 border-t pt-4">
+        <Checkbox
+          id="ai-allow-scoring-method-suggestions"
+          checked={settings.allowScoringMethodSuggestions}
+          onCheckedChange={(checked) =>
+            updateSettings.mutate({
+              allowScoringMethodSuggestions: checked === true,
+            })
+          }
+        />
+        <div className="space-y-0.5">
+          <Label htmlFor="ai-allow-scoring-method-suggestions">
+            AI による採点方式の変更提案を許可する
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            答案の内容から、類型方式・加点方式・減点方式のほうが採点しやすいと
+            AI
+            が判断した場合に限り、設問の採点方式の変更を提案します。チェックを外すと提案しません。
+          </p>
+        </div>
+      </div>
     </section>
   )
 }

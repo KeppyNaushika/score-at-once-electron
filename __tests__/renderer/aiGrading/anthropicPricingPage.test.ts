@@ -50,6 +50,21 @@ Some text before the table.
 `
 
 describe("料金のページの読み解き", () => {
+  it("同じモデルが表に2度出たら、先の行だけを読む（案にモデルが2行並ばない）", () => {
+    const result = parseAnthropicPricingPage(`
+| Model | Base input tokens | 5m cache writes | 1h cache writes | Cache hits and refreshes | Output tokens |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| Claude Alpha 9.5 | $1 / MTok | $1.25 / MTok | $2 / MTok | $0.1 / MTok | $5 / MTok |
+| Claude Alpha 9.5<sup>1</sup> | $2 / MTok | $2.5 / MTok | $4 / MTok | $0.2 / MTok | $10 / MTok |
+`)
+    expect(result.isParsed && result.prices).toEqual([
+      expect.objectContaining({
+        model: "claude-alpha-9-5",
+        inputPerMillionUsd: 1,
+      }),
+    ])
+  })
+
   it("値・名前の部品", () => {
     expect(parseMtokPrice("$1.25 / MTok<sup>3</sup>")).toBe(1.25)
     expect(parseMtokPrice("contact us")).toBeNull()

@@ -77,10 +77,17 @@ export function AiProviderSection({
 
       {isConsentCurrent ? (
         <>
+          {status.hasSignIn && (
+            <p className="flex items-start gap-2 rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-800">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+              このPCは ant CLI でサインインしています。API
+              キーの代わりにサインインで送ります（キーは要りません）。
+            </p>
+          )}
           <AiProviderApiKeyForm status={status} />
           <AiProviderConnectionTest
             provider={status.provider}
-            hasApiKey={status.hasApiKey}
+            hasApiKey={status.hasApiKey || status.hasSignIn}
           />
           <div className="flex justify-end border-t pt-4">
             <Button

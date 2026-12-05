@@ -10,7 +10,7 @@
  */
 
 import type { ScoringMethod } from "../../src/types/rubric.types"
-import { measureCropRegionInk } from "../lib/aiGrading/sendingImageInspection"
+import { measureCropRegionInk } from "../lib/aiGrading/answerInkInspection"
 import { getAbsolutePathFromSharedFiles } from "../lib/dataManager"
 import { getCurrentActorUserId } from "../lib/prisma/auditActor"
 import {

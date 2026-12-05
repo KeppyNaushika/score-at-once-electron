@@ -5,13 +5,10 @@ const AI_TYPES = "src/types/aiGrading.types.ts"
 
 export const AI_GRADING_TERM_IDS = [
   "aiGrading",
-  "aiPrompt",
-  "aiGradingRun",
-  "aiGradingAttempt",
-  "aiConfidence",
-  "aiRubricProposal",
-  "aiQuestioning",
-  "aiCheck",
+  "aiGradingSession",
+  "aiGradingPolicy",
+  "aiGradingJudgment",
+  "aiGradingConfirmation",
 ] as const
 export type AiGradingTermId = (typeof AI_GRADING_TERM_IDS)[number]
 
@@ -19,35 +16,25 @@ export const AI_GRADING_CATEGORY: GlossaryCategory<AiGradingTermId> = {
   id: "aiGrading",
   termIds: AI_GRADING_TERM_IDS,
   codeRefs: {
-    aiGrading: [table("AiGradingRun"), table("AiGradingAttempt")],
-    aiPrompt: [
-      table("AiPrompt"),
-      column("AiPrompt", "rubricText"),
-      table("AiPromptQuestionImage"),
+    aiGrading: [table("AiGradingSession"), table("AiGradingJudgment")],
+    aiGradingSession: [
+      table("AiGradingSession"),
+      column("AiGradingSession", "mode"),
+      table("AiGradingQuestion"),
+      value("AiGradingQuestion", "status", "rejudging", AI_TYPES),
     ],
-    aiGradingRun: [
-      table("AiGradingRun"),
-      column("AiGradingRun", "purpose"),
-      column("AiGradingRun", "mode"),
+    aiGradingPolicy: [
+      table("AiGradingPolicy"),
+      column("AiGradingSession", "policyText"),
     ],
-    aiGradingAttempt: [
-      table("AiGradingAttempt"),
-      column("AiGradingAttempt", "state"),
-      column("AiGradingAttempt", "status"),
+    aiGradingJudgment: [
+      table("AiGradingJudgment"),
+      column("AiGradingJudgment", "reason"),
     ],
-    aiConfidence: [column("AiGradingAttempt", "confidence")],
-    aiRubricProposal: [
-      table("AiRubricProposal"),
-      table("AiRubricProposalOption"),
-      table("AiRubricProposalResponse"),
-    ],
-    aiQuestioning: [
-      table("AiRubricProposalResponse"),
-      table("AiAttemptResponse"),
-    ],
-    aiCheck: [
-      value("AiGradingRun", "purpose", "check", AI_TYPES),
-      table("AiAttemptResponse"),
+    aiGradingConfirmation: [
+      table("AiGradingConfirmation"),
+      table("AiGradingConfirmationOption"),
+      column("AiGradingConfirmation", "otherText"),
     ],
   },
 }

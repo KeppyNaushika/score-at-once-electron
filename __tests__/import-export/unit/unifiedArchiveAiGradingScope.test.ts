@@ -1,12 +1,10 @@
 /**
  * 統合アーカイブ（.sao）での AI採点の記録（選べる項目 `aiGradingRecords`）の範囲と振り直し
  *
- * - 選ばなければ入らない（関連データではなく実験の記録。docs/vlm-grading-design.md §4-2）
- * - 選べば、書き出す試験の設問の採点指示・実行・判定が入る
- * - 採点と答案を外せば判定が外れる（判定は受験生を必須で参照する）
- * - 本人分だけにすれば、他の教員の実行とその判定が外れる（採点指示は共有なので残る）
- * - 採点指示の問題の画像は、採点指示に従う
- * - 1段目の当てはまりと2段目の項目の案（選択肢・答案・答え）は、試行・実行に従う
+ * - 選ばなければ入らない（関連データではなく実験の記録。docs/vlm-grading-design.md）
+ * - 選べば、書き出す試験の AI採点の回と、その中身（設問・資料・依頼・判定・確認）が全員分入る
+ * - 採点と答案を外せば、受験生を指す判定と確認に出した答案が外れる
+ * - 本人分だけにすれば、他の教員の回とその中身が外れる
  * - 「別で追加」で試験を振り直せば、AI採点の記録も振り直る
  *
  * DB を使わず、範囲の判定に要る列だけを持った合成の行で確かめる。
@@ -31,57 +29,47 @@ const SYNTHETIC_ROWS: Readonly<
   ExamPage: { page: { examId: "exam" } },
   CropRegion: { region: { examPageId: "page" } },
   ExamStudent: { examStudent: { examId: "exam", studentId: "student" } },
-  QuestionScore: {
-    score: {
+  AiGradingSession: {
+    teacherSession: { examId: "exam", userId: "teacher" },
+    colleagueSession: { examId: "exam", userId: "colleague" },
+  },
+  AiGradingMaterial: { teacherMaterial: { sessionId: "teacherSession" } },
+  AiGradingQuestion: {
+    teacherQuestion: { sessionId: "teacherSession", cropRegionId: "region" },
+    colleagueQuestion: {
+      sessionId: "colleagueSession",
+      cropRegionId: "region",
+    },
+  },
+  AiGradingRequest: {
+    teacherRequest: { questionId: "teacherQuestion" },
+    colleagueRequest: { questionId: "colleagueQuestion" },
+  },
+  AiGradingJudgment: {
+    teacherJudgment: {
+      questionId: "teacherQuestion",
+      requestId: "teacherRequest",
       examStudentId: "examStudent",
-      cropRegionId: "region",
-      userId: "teacher",
+    },
+    colleagueJudgment: {
+      questionId: "colleagueQuestion",
+      requestId: "colleagueRequest",
+      examStudentId: "examStudent",
     },
   },
-  // 同僚が最初に書き、教員が直した採点指示
-  AiPrompt: {
-    firstPrompt: { cropRegionId: "region", createdByUserId: "colleague" },
-    revisedPrompt: {
-      cropRegionId: "region",
-      parentPromptId: "firstPrompt",
-      createdByUserId: "teacher",
+  AiGradingConfirmation: {
+    teacherConfirmation: {
+      questionId: "teacherQuestion",
+      requestId: "teacherRequest",
     },
   },
-  // 問題の画像（直した版は元の版の画像を引き継いで、別の行を持つ）
-  AiPromptQuestionImage: {
-    firstImage: { promptId: "firstPrompt" },
-    revisedImage: { promptId: "revisedPrompt" },
+  AiGradingConfirmationOption: {
+    teacherOption: { confirmationId: "teacherConfirmation" },
   },
-  AiGradingRun: {
-    teacherRun: { userId: "teacher", promptId: "revisedPrompt" },
-    colleagueRun: { userId: "colleague", promptId: "firstPrompt" },
-  },
-  AiGradingAttempt: {
-    teacherAttempt: { runId: "teacherRun", examStudentId: "examStudent" },
-    colleagueAttempt: { runId: "colleagueRun", examStudentId: "examStudent" },
-  },
-  // 教員の層の項目（設問に従うので、試験を選べば入る）
-  RubricItem: { item: { cropRegionId: "region" } },
-  AiAttemptRubricMatch: {
-    teacherMatch: { attemptId: "teacherAttempt", rubricItemId: "item" },
-    colleagueMatch: { attemptId: "colleagueAttempt", rubricItemId: "item" },
-  },
-  AiRubricProposal: {
-    teacherProposal: { runId: "teacherRun", matchedRubricItemId: "item" },
-    colleagueProposal: { runId: "colleagueRun" },
-  },
-  AiRubricProposalOption: { teacherOption: { proposalId: "teacherProposal" } },
-  AiRubricProposalMember: {
+  AiGradingConfirmationMember: {
     teacherMember: {
-      proposalId: "teacherProposal",
-      attemptId: "teacherAttempt",
-    },
-  },
-  AiRubricProposalResponse: {
-    teacherResponse: {
-      proposalId: "teacherProposal",
-      optionId: "teacherOption",
-      resultRubricItemId: "item",
+      confirmationId: "teacherConfirmation",
+      examStudentId: "examStudent",
     },
   },
 }
@@ -109,13 +97,15 @@ const tableRows = new Map(
   })
 )
 
-const AI_TABLES = ["AiPrompt", "AiGradingRun", "AiGradingAttempt"]
-const PROPOSAL_TABLES = [
-  "AiAttemptRubricMatch",
-  "AiRubricProposal",
-  "AiRubricProposalOption",
-  "AiRubricProposalMember",
-  "AiRubricProposalResponse",
+const AI_TABLES = [
+  "AiGradingSession",
+  "AiGradingMaterial",
+  "AiGradingQuestion",
+  "AiGradingRequest",
+  "AiGradingJudgment",
+  "AiGradingConfirmation",
+  "AiGradingConfirmationOption",
+  "AiGradingConfirmationMember",
 ]
 
 const includedIds = (selection: ArchiveSelection) => {
@@ -127,144 +117,66 @@ const includedIds = (selection: ArchiveSelection) => {
 
 describe("AI採点の記録の範囲", () => {
   it("選ばなければ入らない", () => {
-    expect(includedIds({ roots: { Exam: ["exam"] } })).toEqual({
-      AiPrompt: [],
-      AiGradingRun: [],
-      AiGradingAttempt: [],
-    })
-  })
-
-  it("選べば、試験の設問の採点指示・実行・判定が全員分入る", () => {
     expect(
-      includedIds({
-        roots: { Exam: ["exam"] },
-        optionalItems: ["aiGradingRecords"],
-      })
-    ).toEqual({
-      AiPrompt: ["firstPrompt", "revisedPrompt"],
-      AiGradingRun: ["colleagueRun", "teacherRun"],
-      AiGradingAttempt: ["colleagueAttempt", "teacherAttempt"],
-    })
-  })
-
-  it("採点と答案を外すと、判定だけが外れる", () => {
-    expect(
-      includedIds({
-        roots: { Exam: ["exam"] },
-        includeAnswers: false,
-        optionalItems: ["aiGradingRecords"],
-      })
-    ).toEqual({
-      AiPrompt: ["firstPrompt", "revisedPrompt"],
-      AiGradingRun: ["colleagueRun", "teacherRun"],
-      AiGradingAttempt: [],
-    })
-  })
-
-  it("本人分だけにすると、他の教員の実行と判定が外れ、採点指示は残る", () => {
-    expect(
-      includedIds({
-        roots: { Exam: ["exam"] },
-        scoring: { kind: "self", userId: "teacher" },
-        optionalItems: ["aiGradingRecords"],
-      })
-    ).toEqual({
-      AiPrompt: ["firstPrompt", "revisedPrompt"],
-      AiGradingRun: ["teacherRun"],
-      AiGradingAttempt: ["teacherAttempt"],
-    })
-  })
-})
-
-describe("採点指示の問題の画像の範囲", () => {
-  const includedImageIds = (selection: ArchiveSelection) => [
-    ...(resolveArchiveScope(tableRows, selection).rows.get(
-      "AiPromptQuestionImage"
-    ) ?? []),
-  ]
-
-  it("選ばなければ入らず、選べば採点指示とともに入る（本人分だけでも採点指示は共有なので残る）", () => {
-    expect(includedImageIds({ roots: { Exam: ["exam"] } })).toEqual([])
-    expect(
-      includedImageIds({
-        roots: { Exam: ["exam"] },
-        optionalItems: ["aiGradingRecords"],
-      }).sort()
-    ).toEqual(["firstImage", "revisedImage"])
-    expect(
-      includedImageIds({
-        roots: { Exam: ["exam"] },
-        scoring: { kind: "self", userId: "teacher" },
-        optionalItems: ["aiGradingRecords"],
-      }).sort()
-    ).toEqual(["firstImage", "revisedImage"])
-  })
-})
-
-const includedProposalIds = (selection: ArchiveSelection) => {
-  const scope = resolveArchiveScope(tableRows, selection)
-  return Object.fromEntries(
-    PROPOSAL_TABLES.map((table) => [
-      table,
-      [...(scope.rows.get(table) ?? [])].sort(),
-    ])
-  )
-}
-
-describe("1段目の当てはまりと2段目の項目の案の範囲", () => {
-  it("選ばなければ入らず、選べば全員分が入る", () => {
-    expect(
-      Object.values(includedProposalIds({ roots: { Exam: ["exam"] } })).flat()
+      Object.values(includedIds({ roots: { Exam: ["exam"] } })).flat()
     ).toEqual([])
+  })
+
+  it("選べば、試験の AI採点の回とその中身が全員分入る", () => {
     expect(
-      includedProposalIds({
+      includedIds({
         roots: { Exam: ["exam"] },
         optionalItems: ["aiGradingRecords"],
       })
     ).toEqual({
-      AiAttemptRubricMatch: ["colleagueMatch", "teacherMatch"],
-      AiRubricProposal: ["colleagueProposal", "teacherProposal"],
-      AiRubricProposalOption: ["teacherOption"],
-      AiRubricProposalMember: ["teacherMember"],
-      AiRubricProposalResponse: ["teacherResponse"],
+      AiGradingSession: ["colleagueSession", "teacherSession"],
+      AiGradingMaterial: ["teacherMaterial"],
+      AiGradingQuestion: ["colleagueQuestion", "teacherQuestion"],
+      AiGradingRequest: ["colleagueRequest", "teacherRequest"],
+      AiGradingJudgment: ["colleagueJudgment", "teacherJudgment"],
+      AiGradingConfirmation: ["teacherConfirmation"],
+      AiGradingConfirmationOption: ["teacherOption"],
+      AiGradingConfirmationMember: ["teacherMember"],
     })
   })
 
-  it("採点と答案を外すと、試行を指す当てはまりと案の答案だけが外れる", () => {
-    expect(
-      includedProposalIds({
-        roots: { Exam: ["exam"] },
-        includeAnswers: false,
-        optionalItems: ["aiGradingRecords"],
-      })
-    ).toEqual({
-      AiAttemptRubricMatch: [],
-      AiRubricProposal: ["colleagueProposal", "teacherProposal"],
-      AiRubricProposalOption: ["teacherOption"],
-      AiRubricProposalMember: [],
-      AiRubricProposalResponse: ["teacherResponse"],
+  it("採点と答案を外すと、受験生を指す判定と確認に出した答案だけが外れる", () => {
+    const included = includedIds({
+      roots: { Exam: ["exam"] },
+      includeAnswers: false,
+      optionalItems: ["aiGradingRecords"],
     })
+    expect(included.AiGradingJudgment).toEqual([])
+    expect(included.AiGradingConfirmationMember).toEqual([])
+    expect(included.AiGradingQuestion).toEqual([
+      "colleagueQuestion",
+      "teacherQuestion",
+    ])
+    expect(included.AiGradingConfirmation).toEqual(["teacherConfirmation"])
   })
 
-  it("本人分だけにすると、他の教員の実行に従う案と当てはまりが外れる", () => {
+  it("本人分だけにすると、他の教員の回とその中身が外れる", () => {
     expect(
-      includedProposalIds({
+      includedIds({
         roots: { Exam: ["exam"] },
         scoring: { kind: "self", userId: "teacher" },
         optionalItems: ["aiGradingRecords"],
       })
     ).toEqual({
-      AiAttemptRubricMatch: ["teacherMatch"],
-      AiRubricProposal: ["teacherProposal"],
-      AiRubricProposalOption: ["teacherOption"],
-      AiRubricProposalMember: ["teacherMember"],
-      AiRubricProposalResponse: ["teacherResponse"],
+      AiGradingSession: ["teacherSession"],
+      AiGradingMaterial: ["teacherMaterial"],
+      AiGradingQuestion: ["teacherQuestion"],
+      AiGradingRequest: ["teacherRequest"],
+      AiGradingJudgment: ["teacherJudgment"],
+      AiGradingConfirmation: ["teacherConfirmation"],
+      AiGradingConfirmationOption: ["teacherOption"],
+      AiGradingConfirmationMember: ["teacherMember"],
     })
   })
 })
 
 describe("AI採点の記録の「別で追加」での振り直し", () => {
-  it("試験を振り直すと、採点指示・実行・判定も振り直る（利用者と生徒は振り直さない）", () => {
+  it("試験を振り直すと、AI採点の記録も振り直る（利用者と生徒は振り直さない）", () => {
     const idMap = renumberSeparateRows(
       [...tableRows].map(([table, rowsById]) => ({
         table,
@@ -272,7 +184,7 @@ describe("AI採点の記録の「別で追加」での振り直し", () => {
         rows: [...rowsById.values()],
       }))
     )
-    for (const table of [...AI_TABLES, ...PROPOSAL_TABLES]) {
+    for (const table of AI_TABLES) {
       expect(Object.keys(idMap[table] ?? {}).sort(), table).toEqual(
         Object.keys(SYNTHETIC_ROWS[table]).sort()
       )

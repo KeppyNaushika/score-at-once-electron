@@ -21,7 +21,7 @@ interface AiQuestionImageZoomDialogProps {
   onIndexChange: (index: number | null) => void
 }
 
-/** 問題の画像を大きく見る。← → で前後の画像へ、Esc で閉じる */
+/** 資料の画像を大きく見る。← → で前後の画像へ、Esc で閉じる */
 export function AiQuestionImageZoomDialog({
   imageUrls,
   index,
@@ -56,7 +56,7 @@ export function AiQuestionImageZoomDialog({
       >
         <DialogHeader>
           <DialogTitle>
-            問題の画像（{index === null ? "" : index + 1} / {imageUrls.length}）
+            資料の画像（{index === null ? "" : index + 1} / {imageUrls.length}）
           </DialogTitle>
           <DialogDescription>
             ← → で前後の画像へ移ります。Esc で閉じます。
@@ -76,7 +76,7 @@ export function AiQuestionImageZoomDialog({
             {imageUrl ? (
               <Image
                 src={imageUrl}
-                alt={`問題の画像 ${index === null ? "" : index + 1}枚目`}
+                alt={`資料の画像 ${index === null ? "" : index + 1}枚目`}
                 width={1200}
                 height={1600}
                 unoptimized

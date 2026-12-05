@@ -6,12 +6,14 @@
  * 失敗は投げずに種類へ分けて返す（つながらないのは予期される結果であって、IPC の失敗ではない）。
  */
 
+import { resolveProviderAuth } from "./providerAuth"
 import type {
   createProviderCredentialStore,
   ProviderModelCatalog,
 } from "./providerCredentialStore"
 import { ProviderCredentialError } from "./providerCredentialStore"
 import type { createGradingProvider } from "./providers/createGradingProvider"
+import type { ProviderAuth } from "./providers/createGradingProvider"
 import { GradingProviderError } from "./providers/providerShared"
 import type {
   GradingProvider,
@@ -34,10 +36,12 @@ export interface ProviderConnectionTestResult {
 interface ProviderConnectionTestDependencies {
   store: Pick<
     ReturnType<typeof createProviderCredentialStore>,
-    "readApiKeyForMainProcessOnly"
+    "getProviderStatus" | "readApiKeyForMainProcessOnly"
   >
   createProvider: typeof createGradingProvider
   fetch: ProviderFetch
+  /** このPCに ant CLI のサインインがあるか（省略すると実際に確かめる。テストでは偽物） */
+  hasSignIn?: () => Promise<boolean>
 }
 
 /** モデルの一覧の取得の結果の種類。接続テストの種類に「今の同意が無い」を足したもの */
@@ -60,6 +64,8 @@ interface ProviderModelFetchDependencies {
   >
   createProvider: typeof createGradingProvider
   fetch: ProviderFetch
+  /** このPCに ant CLI のサインインがあるか（省略すると実際に確かめる。テストでは偽物） */
+  hasSignIn?: () => Promise<boolean>
   /** 今ログインしている利用者。分からなければ null（取得しない） */
   currentUserId: string | null
   /** 今の同意文の版 */
@@ -98,34 +104,42 @@ function redactApiKey(message: string, apiKey: string): string {
 }
 
 /**
- * 保存したキーで事業者を作り、`call` を呼ぶ。キーは main の中で復号し、結果には含めない。
- * 失敗は投げずに種類へ分けて返す
+ * 保存したキー（Anthropic でこのPCに ant CLI のサインインがあればサインイン）で事業者を作り、
+ * `call` を呼ぶ。キーは main の中で復号し、結果には含めない。失敗は投げずに種類へ分けて返す
  */
 async function callWithStoredProvider<T>(
   provider: GradingProviderId,
   dependencies: ProviderConnectionTestDependencies,
   call: (gradingProvider: GradingProvider) => Promise<T>
 ): Promise<StoredProviderCallResult<T>> {
-  let apiKey: string | null
+  let auth: ProviderAuth | null
   try {
-    apiKey = dependencies.store.readApiKeyForMainProcessOnly(provider)
+    auth = await resolveProviderAuth(
+      provider,
+      dependencies.store,
+      dependencies.hasSignIn
+    )
   } catch (error) {
     if (error instanceof ProviderCredentialError) {
       return { outcome: "unknown", message: error.message }
     }
     throw error
   }
-  if (apiKey === null) {
+  if (auth === null) {
     return {
       outcome: "authentication",
-      message: "API キーが設定されていません",
+      message:
+        provider === "anthropic"
+          ? "API キーが設定されていません（ant CLI のサインインもありません）"
+          : "API キーが設定されていません",
     }
   }
+  const apiKey = auth.kind === "apiKey" ? auth.apiKey : ""
 
   try {
     const gradingProvider = dependencies.createProvider({
       provider,
-      apiKey,
+      auth,
       fetch: dependencies.fetch,
     })
     return { outcome: "ok", value: await call(gradingProvider) }

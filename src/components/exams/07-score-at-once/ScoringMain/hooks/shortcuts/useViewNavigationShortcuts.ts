@@ -88,7 +88,7 @@ export function useViewNavigationShortcuts({
     },
   })
 
-  // 選択の場面（ルーブリックの項目の当て外し・AI採点の問いかけ）に入っていても設問を移れる
+  // 選択の場面（採点項目のチェック）に入っていても設問を移れる
   useSceneCommand("navigation.nextQuestion", handleNextQuestion, {
     scene: "choice",
     metadata: {

@@ -28,7 +28,7 @@ interface AiQuestionImageThumbnailProps {
 }
 
 /**
- * 問題の画像1枚のサムネイル。サムネイルに焦点があるとき、Enter で拡大、Alt＋← → で並べ替え、
+ * 資料の画像1枚のサムネイル。サムネイルに焦点があるとき、Enter で拡大、Alt＋← → で並べ替え、
  * Delete で外す、← → で隣の画像へ。同じことをボタンでもできる
  */
 export function AiQuestionImageThumbnail({
@@ -52,7 +52,7 @@ export function AiQuestionImageThumbnail({
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`問題の画像 ${ordinal}（Enter で拡大、${getModifierKeyLabels().alt}＋← → で並べ替え、Delete で外す）`}
+        aria-label={`資料の画像 ${ordinal}（Enter で拡大、${getModifierKeyLabels().alt}＋← → で並べ替え、Delete で外す）`}
         onClick={() => onAction("zoom")}
         onKeyDown={handleKeyDown}
         className="flex h-24 w-full items-center justify-center overflow-hidden rounded bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -60,7 +60,7 @@ export function AiQuestionImageThumbnail({
         {imageUrl ? (
           <Image
             src={imageUrl}
-            alt={`問題の画像 ${ordinal}`}
+            alt={`資料の画像 ${ordinal}`}
             width={112}
             height={96}
             unoptimized

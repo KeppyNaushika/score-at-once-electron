@@ -79,8 +79,6 @@ interface AnswerGridViewProps {
   renderCellDetail?: (answer: GridAnswerItem) => ReactNode
   /** マスの未確定の提案の状態（AI採点モード）。未採点のマスをその色の斜線で塗る */
   proposalStatusOf?: (answer: GridAnswerItem) => ScoreStatusKey | null
-  /** 確定すると付く予定の状態（AI採点モードの問いかけの下書き）。採点済みのマスにも斜線を重ねる */
-  draftStatusOf?: (answer: GridAnswerItem) => ScoreStatusKey | null
   /** 斜線の色の指定（類型方式の設問の類型の色）。無ければ斜線の状態の色 */
   hatchColorOf?: (answer: GridAnswerItem) => string | null
   /** 採点マークの左隣に置くもの（AI採点モードの AI の判定の札） */
@@ -88,7 +86,7 @@ interface AnswerGridViewProps {
   /** マスの類型の見せ方（類型評価の設問の類型） */
   scaleAppearanceOf?: (answer: GridAnswerItem) => ScaleCellAppearance | null
   /**
-   * 助言の朱書きの下見（重なった助言の決まりを選ぶとき・AI採点の問いかけで助言を直すとき）。
+   * 助言の朱書きの下見（重なった助言の決まりを選ぶとき）。
    * 配列を返した答案は、保存した助言の朱書き（`isRubricAdvice`）の代わりにこれを描く（空なら助言の
    * 朱書きを描かない）。undefined を返した答案は保存したまま。手で書いた注釈はそのまま描く
    */
@@ -121,7 +119,6 @@ export default function AnswerGridView({
   onMouseScoring,
   renderCellDetail,
   proposalStatusOf,
-  draftStatusOf,
   hatchColorOf,
   renderBeforeStatusMark,
   scaleAppearanceOf,
@@ -415,7 +412,6 @@ export default function AnswerGridView({
               onMouseDown={onCellMouseDown}
               detail={renderCellDetail?.(answer)}
               proposalStatus={proposalStatusOf?.(answer) ?? null}
-              draftStatus={draftStatusOf?.(answer) ?? null}
               hatchColor={hatchColorOf?.(answer) ?? null}
               beforeStatusMark={renderBeforeStatusMark?.(answer)}
               scaleAppearance={scaleAppearanceOf?.(answer) ?? null}

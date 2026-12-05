@@ -47,7 +47,7 @@ import {
   CURRENT_USER_ID,
   EXAM_PAGE_ID,
   makeQuestionScore,
-} from "../aiGrading/helpers/aiGradingRowFixtures"
+} from "../helpers/scoringRowFixtures"
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },

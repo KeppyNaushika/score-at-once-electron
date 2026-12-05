@@ -817,3 +817,45 @@ export async function flattenOnWhiteToJpeg(
     )
   ).data
 }
+
+/**
+ * 白い下地に、RGB の画素（3ch）を指定の位置へ重ねて PNG にする。
+ * AI採点の答案の一覧画像を作るのに使う（sharp の composite と同じく、重ねた画素で置き換える）
+ */
+export async function composeOnWhiteToPng(
+  size: PixelSize,
+  layers: readonly {
+    data: Uint8Array
+    width: number
+    height: number
+    left: number
+    top: number
+  }[]
+): Promise<Buffer> {
+  const vips = await loadVips()
+  const scope = new ImageScope()
+  try {
+    let canvas = scope.keep(
+      scope
+        .keep(vips.Image.black(size.width, size.height, { bands: 3 }))
+        .add(255)
+    )
+    canvas = scope.keep(canvas.cast("uchar"))
+    for (const layer of layers) {
+      const pixels = scope.keep(
+        vips.Image.newFromMemory(
+          layer.data,
+          layer.width,
+          layer.height,
+          3,
+          vips.BandFormat.uchar
+        )
+      )
+      canvas = scope.keep(canvas.insert(pixels, layer.left, layer.top))
+    }
+    canvas = scope.keep(canvas.copy({ interpretation: "srgb" }))
+    return encodeOutput(scope, canvas, {}, { format: "png" }).data
+  } finally {
+    scope.dispose()
+  }
+}

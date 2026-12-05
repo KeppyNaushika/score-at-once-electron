@@ -6,9 +6,7 @@
  * 半透明にして引く
  */
 export function hatchedFill(statusColor: string): string {
-  const stripeColor = `color-mix(in srgb, ${statusColor} 35%, transparent)`
-  return `repeating-linear-gradient(45deg, ${stripeColor} 0 6px, transparent 6px 12px)`
+  // 細い線を細かく引く（何度も見るので、目を奪わない程度に。線 1px・間 4px）
+  const stripeColor = `color-mix(in srgb, ${statusColor} 30%, transparent)`
+  return `repeating-linear-gradient(45deg, ${stripeColor} 0 1px, transparent 1px 5px)`
 }
-
-/** 塗りの見方（凡例とツールチップで同じ言い方にする） */
-export const PROPOSAL_FILL_LEGEND = "斜線 = AI提案（未確定）／塗り = 確定"

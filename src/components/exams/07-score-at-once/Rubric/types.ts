@@ -4,7 +4,7 @@ import type {
   RubricItem,
 } from "@prisma/client"
 
-import type { measureCropRegionInk } from "@/electron-src/lib/aiGrading/sendingImageInspection"
+import type { measureCropRegionInk } from "@/electron-src/lib/aiGrading/answerInkInspection"
 import type { Serialized } from "@/types/prismaExtensions"
 import type { ScoringStatus } from "@/types/scoringStatus.types"
 

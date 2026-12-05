@@ -1,61 +1,50 @@
 /**
- * AI採点（VLM 採点）の IPC（docs/vlm-grading-design.md §10）。
+ * AI採点（VLM 採点）の IPC（docs/vlm-grading-design.md）。
  *
- * プロンプト・画像の測定・実行（1段目・2段目）・問いかけ（項目の案と答え）の口。事業者の同意とキーの口（`aiProvider:*`）は
- * 別のファイルにある。**API キーを返すチャンネルはここにも作らない**（キーは
+ * 回（モーダルで始めた1回）・採点の方針・資料の画像・確認への答え・反映の口。事業者の同意とキーの口
+ * （`aiProvider:*`）は別のファイルにある。**API キーを返すチャンネルはここにも作らない**（キーは
  * `aiGradingMainServices.ts` の中で復号され、事業者のクライアントへ渡るだけ）。
  *
- * 操作者は認証ストアから決める（renderer から利用者 id を受け取らない）。AI の判定は
- * 実行した教員のもので、問いかけの確定もその教員自身の採点として書く。
+ * 操作者は認証ストアから決める（renderer から利用者 id を受け取らない）。回は始めた教員のもので、
+ * 確認への答えも反映もその教員だけができる。反映は、その教員自身の採点として書く。
  */
 
+import type { PolicyRevisionTurn } from "@/lib/shared/aiGrading/policyRevision"
+
 import { getAiGradingServices } from "../lib/aiGrading/aiGradingMainServices"
-import type { StartGradingRunInput } from "../lib/aiGrading/gradingJobRunner"
 import {
-  importAiQuestionImage,
-  type ImportAiQuestionImageInput,
-} from "../lib/aiGrading/questionImageImport"
-import { measureRunImageSizes } from "../lib/aiGrading/sendingImageInspection"
+  importAiMaterialImage,
+  type ImportAiMaterialImageInput,
+  removeUnreferencedMaterialImages,
+} from "../lib/aiGrading/materialImageImport"
+import { requestPolicyRevision } from "../lib/aiGrading/policyRevisionRequest"
+import { getProviderCredentialStore } from "../lib/aiGrading/providerCredentialStore"
+import type { StartAiGradingInput } from "../lib/aiGrading/questionGradingRunner"
 import { getSharedFilesDirectory } from "../lib/dataManager"
 import {
-  type AiAttemptResponseInput,
-  recordAiAttemptResponses,
-} from "../lib/prisma/aiAttemptResponse"
-import {
-  listAiGradingRunsByCropRegion,
-  listAiGradingRunsByExam,
-  listAiGradingRunsByUser,
-  setAiQuestioningScoringMethod,
-} from "../lib/prisma/aiGradingRun"
-import {
-  createAiPrompt,
-  type CreateAiPromptData,
-  getAsbModelAnswerSource,
-  listAiPromptsByCropRegion,
-} from "../lib/prisma/aiPrompt"
-import { removeUnreferencedQuestionImages } from "../lib/prisma/aiQuestionImageCleanup"
-import {
   type AiQuestioningScoreWrite,
-  markAiQuestioningCommitted,
   writeAiQuestioningScores,
-} from "../lib/prisma/aiQuestioningScore"
+} from "../lib/prisma/aiGradingScoreWrite"
 import {
-  commitAiRubricProposalResponse,
-  type CommitAiRubricProposalResponseInput,
-  listAiRubricProposalRunsByCropRegion,
-  recordAiRubricProposalDraft,
-  type RecordAiRubricProposalDraftInput,
-  setAiRubricProposalAdviceDraft,
-  type SetAiRubricProposalAdviceDraftInput,
-} from "../lib/prisma/aiRubricProposal"
-import {
-  discardAiRubricProposalInstructionDrafts,
-  type DiscardAiRubricProposalInstructionDraftsInput,
-  setAiRubricProposalInstructionDraft,
-  type SetAiRubricProposalInstructionDraftInput,
-} from "../lib/prisma/aiRubricProposalInstructionDraft"
+  applyAiGradingPolicyRevision,
+  chooseAiGradingConfirmationOption,
+  completeAiGradingProposals,
+  createAiGradingPolicy,
+  deleteAiGradingPolicy,
+  deleteAiGradingSession,
+  dismissAiGradingMethodSuggestion,
+  getOwnAiGradingQuestion,
+  listAiGradingPolicies,
+  listAiGradingSessions,
+  listAiGradingUsage,
+  markAiGradingQuestionAdopted,
+  updateAiGradingPolicy,
+} from "../lib/prisma/aiGradingSession"
 import { getCurrentActorUserId } from "../lib/prisma/auditActor"
 import { type HandlerMap } from "./ipcHandlerUtils"
+
+/** 方針の書き直しを待つ長さ（方針の文だけなので、数分あれば返る） */
+const POLICY_REVISION_TIMEOUT_MS = 5 * 60 * 1000
 
 /** 操作者（ログイン中の教員）。ログインしていなければ投げる */
 function requireActorUserId(): string {
@@ -64,169 +53,130 @@ function requireActorUserId(): string {
   return actorUserId
 }
 
-/** AI採点のプロンプト・測定・実行・問いかけの IPC チャンネル */
+/** AI採点の IPC チャンネル */
 export const aiGradingHandlers = {
-  // ── プロンプト（書き換え・削除の口は作らない） ──────────────────
-  /** 設問のプロンプトを全部（どの教員が作ったものも）。作成者付き */
-  "aiGrading:listPrompts": async (cropRegionId: string) =>
-    listAiPromptsByCropRegion(cropRegionId),
+  // ── 回 ─────────────────────────────────────────────────────
+  /** その試験で自分が始めた AI採点の回（設問・判定・確認の木。新しい順） */
+  "aiGrading:listSessions": async (examId: string) =>
+    listAiGradingSessions(examId, requireActorUserId()),
 
-  /** プロンプトを1行作る（直すときは parentPromptId に元の行を指定する） */
-  "aiGrading:createPrompt": async (data: CreateAiPromptData) =>
-    createAiPrompt(data, requireActorUserId()),
+  /** すべての試験の、自分の AI採点の依頼と使用量（使用トークンの集計に使う） */
+  "aiGrading:listMyUsage": async () => listAiGradingUsage(requireActorUserId()),
 
   /**
-   * 問題の画像を試験フォルダへ取り込み、data ディレクトリからの相対パスを返す（DB には書かない。
-   * 行はプロンプトを保存するときに作る）。切り出し・PDF のページの画像化は画面で済ませてある
+   * AI採点を始める（外部へ送る）。回と設問の行を作って返し、送るのは裏で続く
+   * （進み具合は `aiGrading:progress` で届く）
    */
-  "aiGrading:importQuestionImage": async (
-    input: ImportAiQuestionImageInput
-  ) => {
+  "aiGrading:start": async (input: StartAiGradingInput) =>
+    getAiGradingServices().runner.start(input, requireActorUserId()),
+
+  /** 回を止める（その場の採点は中止し、バッチは事業者へ取り消しを頼む） */
+  "aiGrading:cancel": async (sessionId: string) => {
     requireActorUserId()
-    return importAiQuestionImage(input, getSharedFilesDirectory())
+    const services = getAiGradingServices()
+    services.runner.cancel(sessionId)
+    await services.batchCollector.cancelSession(sessionId)
   },
 
-  /**
-   * 取り込んだが保存しなかった問題の画像のファイルを消す（採点指示の画面をやめた・保存前に外した）。
-   * 取り込み先の外を指すパスと、どれかの採点指示がまだ指している画像は消さない
-   */
-  "aiGrading:discardQuestionImages": async (imagePaths: string[]) => {
-    requireActorUserId()
-    return removeUnreferencedQuestionImages(
+  /** 自分の回を消す（資料の画像も、どの回からも指されなければ消す） */
+  "aiGrading:deleteSession": async (sessionId: string) => {
+    const imagePaths = await deleteAiGradingSession(
+      sessionId,
+      requireActorUserId()
+    )
+    await removeUnreferencedMaterialImages(
       imagePaths,
       getSharedFilesDirectory()
     )
   },
 
-  /** 模範解答の下書きの元（ASB の小問・枝問とテキスト要素の木）。照合は renderer */
-  "aiGrading:getAsbModelAnswerSource": async (asbDefinitionId: string) =>
-    getAsbModelAnswerSource(asbDefinitionId),
-
-  // ── 画像（外部へは送らない） ─────────────────────────────────
-  // ── 実行 ───────────────────────────────────────────────────
-  /** 見積もりの材料（送る画像の大きさ）。金額は renderer が計算する */
-  "aiGrading:estimateRun": async (input: {
-    promptId: string
-    examStudentIds: string[]
-    imageScale: number
-  }) =>
-    measureRunImageSizes(
-      input,
-      getAiGradingServices().dependencies.resolveDataPath
-    ),
-
-  /**
-   * 採点を始める（外部へ送る）。run と試行を作って返し、その場の採点は裏で続く
-   * （進み具合は `aiGrading:run-progress` で届く）。バッチは預け終えてから返る
-   */
-  "aiGrading:startRun": async (input: StartGradingRunInput) => {
-    const { run } = await getAiGradingServices().jobRunner.startGradingRun(
-      input,
-      requireActorUserId()
-    )
-    return run
+  // ── 資料の画像（外部へは送らない） ───────────────────────────
+  /** 資料の画像を試験フォルダへ取り込み、相対パスを返す（行は AI採点を始めるときに作る） */
+  "aiGrading:importMaterialImage": async (
+    input: ImportAiMaterialImageInput
+  ) => {
+    requireActorUserId()
+    return importAiMaterialImage(input, getSharedFilesDirectory())
   },
 
-  /**
-   * 1段目の実行から2段目（項目の案）を作り直す（外部へ送る）。1段目のあとは自動で続くので、
-   * これは自動の2段目が失敗したときの送り直しと、採点方式の問いで「正誤方式のまま」を選んだときの
-   * 作り直し（`withoutAdjust`）。終わるまで待って2段目の run を返す
-   */
-  "aiGrading:startGroupingRun": async (input: {
-    gradeRunId: string
-    withoutAdjust: boolean
+  /** 取り込んだが使わなかった資料の画像を消す（どの回からも指されていないものだけ） */
+  "aiGrading:discardMaterialImages": async (imagePaths: string[]) => {
+    requireActorUserId()
+    await removeUnreferencedMaterialImages(
+      imagePaths,
+      getSharedFilesDirectory()
+    )
+  },
+
+  // ── 採点の方針（教員ごと） ───────────────────────────────────
+  "aiGrading:listPolicies": async () =>
+    listAiGradingPolicies(requireActorUserId()),
+  "aiGrading:createPolicy": async (text: string) =>
+    createAiGradingPolicy(text, requireActorUserId()),
+  "aiGrading:updatePolicy": async (input: { policyId: string; text: string }) =>
+    updateAiGradingPolicy(input, requireActorUserId()),
+  "aiGrading:deletePolicy": async (policyId: string) =>
+    deleteAiGradingPolicy(policyId, requireActorUserId()),
+  /** 採点の方針の変更を AI に依頼する（案を返すだけで、DB には書かない） */
+  "aiGrading:requestPolicyRevision": async (input: {
+    request: string
+    history: PolicyRevisionTurn[]
   }) =>
-    getAiGradingServices().jobRunner.startGroupingRun(
-      input,
-      requireActorUserId()
-    ),
+    requestPolicyRevision({
+      policies: await listAiGradingPolicies(requireActorUserId()),
+      request: input.request,
+      history: input.history,
+      settings: getProviderCredentialStore().getSettings(),
+      resolveProvider: getAiGradingServices().dependencies.resolveProvider,
+      signal: AbortSignal.timeout(POLICY_REVISION_TIMEOUT_MS),
+    }),
+  /** AI の案（または先生が直した一覧）を方針の一覧へまとめて適用する */
+  "aiGrading:applyPolicyRevision": async (input: {
+    basePolicyIds: string[]
+    policies: { policyId: string | null; text: string }[]
+  }) => applyAiGradingPolicyRevision(input, requireActorUserId()),
 
-  /** 中止する（実行した教員だけ。2段目も止められる） */
-  "aiGrading:cancelRun": async (runId: string) =>
-    getAiGradingServices().jobRunner.cancelRun(runId, requireActorUserId()),
+  // ── 確認と反映 ───────────────────────────────────────────────
+  /** 確認に選択肢で答える */
+  "aiGrading:chooseOption": async (input: {
+    confirmationId: string
+    optionId: string
+  }) => chooseAiGradingConfirmationOption(input, requireActorUserId()),
 
-  /**
-   * 設問の実行と試行。既定は自分の実行だけ（07 は自分の採点だけを見せる）。
-   * `includeOtherUsers` で全員の実行を返す
-   */
-  "aiGrading:listRuns": async (
-    cropRegionId: string,
-    includeOtherUsers: boolean
-  ) =>
-    listAiGradingRunsByCropRegion(
-      cropRegionId,
-      includeOtherUsers ? null : requireActorUserId()
-    ),
+  /** 確認に「その他」で答え、確認に出した答案を AI に判断し直させる（外部へ送る） */
+  "aiGrading:answerOther": async (input: {
+    confirmationId: string
+    otherText: string
+  }) => getAiGradingServices().runner.answerOther(input, requireActorUserId()),
 
-  /** 試験の全設問の、自分の実行と試行（設問一覧の印に使う） */
-  "aiGrading:listRunsByExam": async (examId: string) =>
-    listAiGradingRunsByExam(examId, requireActorUserId()),
-
-  /** すべての試験の、自分の実行と試行（試験・設問付き。使用トークンの集計に使う） */
-  "aiGrading:listMyRuns": async () =>
-    listAiGradingRunsByUser(requireActorUserId()),
-
-  // ── 問いかけ（§3-5） ────────────────────────────────────────
-  /**
-   * 設問の、自分の2段目の実行と項目の案（選択肢・答案（試行付き）・答えの木）。
-   * 問いかけは実行した教員にだけ出すので、自分の分だけを返す
-   */
-  "aiGrading:listProposals": async (cropRegionId: string) =>
-    listAiRubricProposalRunsByCropRegion(cropRegionId, requireActorUserId()),
+  /** 採点方式の変更の提案を閉じる */
+  "aiGrading:dismissMethodSuggestion": async (questionId: string) =>
+    dismissAiGradingMethodSuggestion(questionId, requireActorUserId()),
 
   /**
-   * 問いかけ（案）に答える（下書き）。答えの行を書くだけで、教員の採点には触らない
+   * AI提案を自分の採点に反映する。書く点（確認で選んだ扱いを当てた判定）は画面が決めて渡す
    */
-  "aiGrading:recordProposalDraft": async (
-    input: RecordAiRubricProposalDraftInput
-  ) => recordAiRubricProposalDraft(input, requireActorUserId()),
+  /** 確認を終えて AI提案を完了する（「AI提案を画面で見る」） */
+  "aiGrading:completeProposals": async (questionIds: string[]) =>
+    completeAiGradingProposals(questionIds, requireActorUserId()),
 
-  /** 問いかけの助言の欄の文を書く（1打鍵ごと。案ごと・教員ごとの行をその場で書き換える） */
-  "aiGrading:setProposalAdviceDraft": async (
-    input: SetAiRubricProposalAdviceDraftInput
-  ) => setAiRubricProposalAdviceDraft(input, requireActorUserId()),
-
-  /** 問いかけの「その他」の欄の文を書く（1打鍵ごと。案ごと・教員ごとの行をその場で書き換える） */
-  "aiGrading:setProposalInstructionDraft": async (
-    input: SetAiRubricProposalInstructionDraftInput
-  ) => setAiRubricProposalInstructionDraft(input, requireActorUserId()),
-
-  /** 確定のとき、「その他」を選んでいない案の欄の文（自分の行）を捨てる */
-  "aiGrading:discardProposalInstructionDrafts": async (
-    input: DiscardAiRubricProposalInstructionDraftsInput
-  ) => discardAiRubricProposalInstructionDrafts(input, requireActorUserId()),
-
-  /**
-   * 案の外の問いかけ（AIチェック・どの案にも入らない答案）に答える（下書き）。答案ごとの行を書くだけ
-   */
-  "aiGrading:recordAttemptResponses": async (input: {
-    responses: AiAttemptResponseInput[]
-  }) => recordAiAttemptResponses(input, requireActorUserId()),
-
-  /** 問いかけの前に決めた採点方式の下書きを書く（設問の採点方式は確定のときに変える） */
-  "aiGrading:setQuestioningScoringMethod": async (input: {
-    runId: string
-    scoringMethod: string
-  }) => setAiQuestioningScoringMethod(input, requireActorUserId()),
-
-  /**
-   * 案への答え（下書き）を確定する。選択肢なら項目を作り（既存の項目に当たる案なら作らない）、
-   * 渡した答案の自分の採点行に当てる。当て外ししたマスの採点行を返すので、点の計算と朱書きの
-   * 合わせは renderer が続けて行う
-   */
-  "aiGrading:commitProposalResponse": async (
-    input: CommitAiRubricProposalResponseInput
-  ) => commitAiRubricProposalResponse(input, requireActorUserId()),
-
-  /** 問いかけで教員が直接決めた点（自分で採点・AIチェックで直す点）を自分の採点として書く */
-  "aiGrading:writeQuestioningScores": async (input: {
-    cropRegionId: string
+  "aiGrading:adopt": async (input: {
+    questionId: string
     scores: AiQuestioningScoreWrite[]
-  }) => writeAiQuestioningScores(input, requireActorUserId()),
-
-  /** 教員の層へ書き終えた答えを確定済みにする */
-  "aiGrading:markQuestioningCommitted": async (input: {
-    proposalResponseIds: string[]
-    attemptResponseIds: string[]
-  }) => markAiQuestioningCommitted(input, requireActorUserId()),
+  }) => {
+    const actorUserId = requireActorUserId()
+    const question = await getOwnAiGradingQuestion(
+      input.questionId,
+      actorUserId
+    )
+    // 確認のある設問は、先生が確認を終えて AI提案を完了してから反映する
+    if (question.confirmations.length > 0 && !question.proposalCompletedAt) {
+      throw new Error("確認を終えてから反映してください")
+    }
+    await writeAiQuestioningScores(
+      { cropRegionId: question.cropRegionId, scores: input.scores },
+      actorUserId
+    )
+    await markAiGradingQuestionAdopted(input.questionId, actorUserId)
+  },
 } satisfies HandlerMap

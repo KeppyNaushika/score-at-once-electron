@@ -61,10 +61,9 @@ export async function cleanupTestDatabase(): Promise<void> {
   await prisma.courseworkClassroom.deleteMany()
   await prisma.courseworkStudent.deleteMany()
   await prisma.coursework.deleteMany()
-  // AI採点（試行は採点行・注釈を指すので、それより先に消す）
-  await prisma.aiGradingAttempt.deleteMany()
-  await prisma.aiGradingRun.deleteMany()
-  await prisma.aiPrompt.deleteMany()
+  // AI採点（回を消せば設問・依頼・判定・確認も消える）
+  await prisma.aiGradingSession.deleteMany()
+  await prisma.aiGradingPolicy.deleteMany()
   // Score関連
   await prisma.drawingAnnotation.deleteMany()
   await prisma.questionScore.deleteMany()

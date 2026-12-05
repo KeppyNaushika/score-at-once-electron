@@ -11,10 +11,17 @@ import type {
   ProviderModelInfo,
 } from "./types"
 
+/**
+ * 事業者へ送るときの資格情報。保存した API キーか、ant CLI のサインイン（Anthropic だけ。
+ * キーを渡さずに作ると、SDK がこのPCのサインインを読む）
+ */
+export type ProviderAuth =
+  { kind: "apiKey"; apiKey: string } | { kind: "signIn" }
+
 interface CreateGradingProviderOptions {
   provider: GradingProviderId
-  /** 復号した API キー。main の中だけで扱い、IPC へ出さない */
-  apiKey: string
+  /** 資格情報。復号した API キーは main の中だけで扱い、IPC へ出さない */
+  auth: ProviderAuth
   /** 接続先を変えるとき（OpenAI 互換の接続先など）。省略すると事業者の既定 */
   baseUrl?: string
   /** 学校のプロキシに従わせるための fetch（main では Electron の net.fetch を包んで渡す） */
@@ -31,12 +38,30 @@ interface CreateGradingProviderOptions {
  *
  * SDK の再試行（429・5xx を既定で2回）はそのまま使う。
  *
- * @throws {GradingProviderError} API キーが空のとき（kind: authentication）
+ * @throws {GradingProviderError} API キーが空のとき・サインインを使えない事業者のとき（kind: authentication）
  */
 export function createGradingProvider(
   options: CreateGradingProviderOptions
 ): GradingProvider {
-  const apiKey = options.apiKey.trim()
+  if (options.auth.kind === "signIn") {
+    if (options.provider !== "anthropic") {
+      throw new GradingProviderError(
+        "authentication",
+        "この事業者は ant CLI のサインインでは使えません"
+      )
+    }
+    // キーもトークンも null にすると、環境変数を読まずに SDK がこのPCのサインインを使う
+    return createAnthropicProvider(
+      new Anthropic({
+        apiKey: null,
+        authToken: null,
+        baseURL: options.baseUrl,
+        fetch: options.fetch,
+      }),
+      { catalogModels: options.catalogModels }
+    )
+  }
+  const apiKey = options.auth.apiKey.trim()
   if (apiKey === "") {
     throw new GradingProviderError("authentication", "API キーがありません")
   }

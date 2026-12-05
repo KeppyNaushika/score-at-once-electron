@@ -36,7 +36,7 @@ import {
   CROP_REGION_ID,
   CURRENT_USER_ID,
   makeStudentAnswerImage,
-} from "../../aiGrading/helpers/aiGradingRowFixtures"
+} from "../../helpers/scoringRowFixtures"
 import { buildCropRegion } from "./helpers/answerPageFixtures"
 
 vi.mock("sonner", () => ({

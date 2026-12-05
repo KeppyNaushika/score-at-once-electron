@@ -99,7 +99,6 @@ export function ShortcutProvider({ children }: ShortcutProviderProps) {
     hasSelectedAnswers: false,
     scoringOperationMode: "keyboard",
     choiceSceneOpen: false,
-    aiQuestioningManual: false,
   })
 
   // コマンドレジストリ（commandId -> CommandHandler[]）

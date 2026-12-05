@@ -154,6 +154,9 @@ export function parseAnthropicPricingPage(
       unmappedNames.push(displayName)
       return
     }
+    // 同じモデルが表に2度出ることがある（注記の違いなどで、名前を整えると同じになる）。
+    // 先に出た行（標準の単価）を使い、後の行は読まない（案にモデルが2行並ばないように）
+    if (prices.some((pagePrice) => pagePrice.model === model)) return
     prices.push({
       displayName,
       model,

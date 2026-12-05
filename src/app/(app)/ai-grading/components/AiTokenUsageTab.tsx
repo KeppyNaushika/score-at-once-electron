@@ -12,9 +12,10 @@ import {
   summarizeRunCosts,
   totalTokenCount,
 } from "@/lib/aiUsageCost"
-import { myAiGradingRunsQuery } from "@/queries/aiGrading"
+import { myAiGradingUsageQuery } from "@/queries/aiGrading"
 import { aiPricingQuery } from "@/queries/aiProvider"
 
+import { toAiUsageRow } from "../types"
 import {
   summarizeMonthlyUsage,
   summarizeUsageByExam,
@@ -32,7 +33,10 @@ import {
  * 入れた単価での金額の概算（事業者の残高・請求額ではない）
  */
 export function AiTokenUsageTab() {
-  const { data: runs } = useQuery(myAiGradingRunsQuery())
+  const { data: runs } = useQuery({
+    ...myAiGradingUsageQuery(),
+    select: (requests) => requests.map(toAiUsageRow),
+  })
   const { data: pricing } = useQuery(aiPricingQuery())
   const breakdown = useMemo(
     () =>

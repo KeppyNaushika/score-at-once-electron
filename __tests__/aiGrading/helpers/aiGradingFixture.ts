@@ -1,8 +1,8 @@
 /**
- * AI採点のテスト用の土台。試験・設問・答案画像（合成した PNG）・採点指示を用意し、
- * 偽の事業者をつないだジョブの依存を返す。
+ * AI採点のテスト用の土台。試験・設問・答案画像（合成した PNG）を用意し、偽の事業者を
+ * つないだジョブの依存を返す。
  *
- * 答案画像は一時ディレクトリに合成する（実データは使わない）。
+ * 画像は一時ディレクトリに合成する（実データは使わない）。
  */
 
 import type { PrismaClient } from "@prisma/client"
@@ -10,19 +10,19 @@ import * as fs from "fs"
 import * as os from "os"
 import * as path from "path"
 import sharp from "sharp"
-import { vi } from "vitest"
 
-import { STAGE2_OUTPUT_SCHEMA_NAME } from "@/electron-src/lib/aiGrading/gradingRequestFactory"
 import type { AiGradingJobDependencies } from "@/electron-src/lib/aiGrading/jobDependencies"
 import { ZERO_USAGE } from "@/electron-src/lib/aiGrading/providers/providerShared"
 import type {
   GradingProvider,
   GradingRequest,
+  JsonValue,
   ProviderBatchResult,
   ProviderBatchStatus,
   ProviderGradingResponse,
+  ProviderStreamSnapshot,
 } from "@/electron-src/lib/aiGrading/providers/types"
-import { createAiPrompt } from "@/electron-src/lib/prisma/aiPrompt"
+import type { AiGradingProgress } from "@/types/aiGrading.types"
 
 import { createFullTestExam } from "../../helpers/testExamBuilder"
 
@@ -33,8 +33,8 @@ const PAGE_HEIGHT = 560
 /** 設問の矩形（用紙比） */
 const TEST_REGION = { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }
 
-/** 解答欄の中に黒い四角（手書きの代わり）を置いた答案画像を作る */
-async function writeAnswerImage(absolutePath: string): Promise<void> {
+/** 解答欄の中に黒い四角（手書きの代わり）を置いたページ画像を作る */
+async function writePageImage(absolutePath: string): Promise<void> {
   fs.mkdirSync(path.dirname(absolutePath), { recursive: true })
   const ink = await sharp({
     create: {
@@ -65,7 +65,7 @@ async function writeAnswerImage(absolutePath: string): Promise<void> {
     .toFile(absolutePath)
 }
 
-/** 試験1つ（1ページ・1設問・配点5・受験者 studentCount 人）と、答案画像・採点指示 */
+/** 試験1つ（1ページ・1設問・配点5・受験者 studentCount 人）と、答案画像・模範解答の画像 */
 export async function createAiGradingFixture(
   testPrisma: PrismaClient,
   options: { studentCount?: number } = {}
@@ -80,55 +80,45 @@ export async function createAiGradingFixture(
   })
   const cropRegion = await testPrisma.cropRegion.update({
     where: { id: exam.cropRegions[0].id },
-    data: { ...TEST_REGION, points: 5 },
+    data: { ...TEST_REGION, points: 5, scoringMethod: "points" },
   })
-  for (const studentAnswerImage of exam.studentAnswerImages) {
-    await writeAnswerImage(
-      path.join(dataDirectory, studentAnswerImage.imagePath)
-    )
+  const examPage = await testPrisma.examPage.findUniqueOrThrow({
+    where: { id: cropRegion.examPageId },
+  })
+  if (examPage.imagePath) {
+    await writePageImage(path.join(dataDirectory, examPage.imagePath))
   }
-  const prompt = await createAiPrompt(
-    {
-      cropRegionId: cropRegion.id,
-      questionText: "x^2 - 5x + 6 = 0 を解け。",
-      modelAnswerText: "x = 2, 3",
-      rubricText: "因数分解で2点、解がそろって満点。",
-    },
-    exam.user.id
-  )
-  const otherUser = await testPrisma.user.create({
-    data: {
-      username: `other_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      name: "別の教員",
-      role: "teacher",
-    },
-  })
-  return { exam, cropRegion, prompt, otherUser, dataDirectory }
+  for (const studentAnswerImage of exam.studentAnswerImages) {
+    await writePageImage(path.join(dataDirectory, studentAnswerImage.imagePath))
+  }
+  return { exam, cropRegion, dataDirectory }
 }
 
-/**
- * 偽の事業者。呼ばれた依頼を記録し、応答は渡した関数が決める。
- *
- * 1段目の依頼は `respond`、2段目（項目の案）の依頼は `respondGrouping` へ回す
- * （省けば案の無い応答を返す）。記録も段ごとに分ける
- */
+/** 応答が届いた形にする */
+export function completedResponse(
+  parsedJson: JsonValue
+): ProviderGradingResponse {
+  return {
+    parsedJson,
+    rawText: JSON.stringify(parsedJson),
+    usage: { ...ZERO_USAGE, inputTokens: 1000, outputTokens: 200 },
+    stop: "completed",
+    errorMessage: "",
+    errorKind: null,
+  }
+}
+
+/** 偽の事業者。呼ばれた依頼を記録し、応答は渡した関数が決める */
 export function createFakeProvider(options: {
-  respond?: (
+  respond: (
     request: GradingRequest,
-    signal: AbortSignal
-  ) => Promise<ProviderGradingResponse>
-  respondGrouping?: (
-    request: GradingRequest,
-    signal: AbortSignal
+    onStream?: (stream: ProviderStreamSnapshot) => void
   ) => Promise<ProviderGradingResponse>
   batchStatus?: () => ProviderBatchStatus
   batchResults?: () => ProviderBatchResult[]
 }) {
-  const gradeRequests: GradingRequest[] = []
-  const groupingRequests: GradingRequest[] = []
+  const requests: GradingRequest[] = []
   const submittedBatches: GradingRequest[][] = []
-  const cleanupBatch = vi.fn(async (_externalBatchId: string) => {})
-  const cancelBatch = vi.fn(async (_externalBatchId: string) => {})
   const provider: GradingProvider = {
     id: "anthropic",
     capabilities: {
@@ -136,81 +126,41 @@ export function createFakeProvider(options: {
       promptCache: "explicit",
       structuredOutput: "json_schema",
     },
-    async grade(request, signal) {
-      if (request.outputSchemaName === STAGE2_OUTPUT_SCHEMA_NAME) {
-        groupingRequests.push(request)
-        return options.respondGrouping
-          ? options.respondGrouping(request, signal)
-          : completedResponse({ proposals: [], notes: "" })
-      }
-      gradeRequests.push(request)
-      if (!options.respond) throw new Error("respond がありません")
-      return options.respond(request, signal)
+    async grade(request, _signal, onStream) {
+      requests.push(request)
+      return options.respond(request, onStream)
     },
-    async submitBatch(requests) {
-      submittedBatches.push(requests)
-      return { externalBatchId: "batch_fake_1" }
+    async submitBatch(batchRequests) {
+      submittedBatches.push(batchRequests)
+      return { externalBatchId: `batch-${submittedBatches.length}` }
     },
     async getBatchStatus() {
-      return options.batchStatus?.() ?? "in_progress"
+      return options.batchStatus?.() ?? "ended"
     },
     async *readBatchResults() {
-      for (const batchResult of options.batchResults?.() ?? []) {
-        yield batchResult
-      }
+      for (const result of options.batchResults?.() ?? []) yield result
     },
-    cancelBatch,
-    cleanupBatch,
+    async cancelBatch() {},
     async testConnection() {},
     async listModels() {
       return []
     },
   }
-  return {
-    provider,
-    gradeRequests,
-    groupingRequests,
-    submittedBatches,
-    cleanupBatch,
-    cancelBatch,
-  }
-}
-
-/** JSON を返して最後まで出力された応答 */
-export function completedResponse(json: object): ProviderGradingResponse {
-  const rawText = JSON.stringify(json)
-  return {
-    parsedJson: JSON.parse(rawText),
-    rawText,
-    usage: { ...ZERO_USAGE, inputTokens: 100, outputTokens: 20 },
-    stop: "completed",
-    errorMessage: "",
-    errorKind: null,
-  }
-}
-
-/** 検証を通る1段目の判定（部分点 3 / 配点 5） */
-export const PARTIAL_JUDGEMENT = {
-  transcription: "(x-2)(x-3)=0",
-  observation: "模範解答は x = 2, 3。答案は因数分解までで解が無い。",
-  status: "partial",
-  partialScore: 3,
-  matchedRubricItemIds: [],
-  confidence: "high",
+  return { provider, requests, submittedBatches }
 }
 
 /** 偽の事業者をつないだジョブの依存 */
-export function createTestDependencies(
-  provider: GradingProvider,
-  dataDirectory: string,
-  overrides: Partial<AiGradingJobDependencies> = {}
-): AiGradingJobDependencies {
+export function createJobDependencies(input: {
+  provider: GradingProvider
+  dataDirectory: string
+  progress?: AiGradingProgress[]
+}): AiGradingJobDependencies {
   return {
-    resolveProvider: () => provider,
-    resolveDataPath: (relativePath) => path.join(dataDirectory, relativePath),
-    getClientId: () => "client-this-machine",
+    resolveProvider: async () => input.provider,
+    resolveDataPath: (relativePath) =>
+      path.join(input.dataDirectory, ...relativePath.split("/")),
+    getClientId: () => "test-client",
     getConcurrency: () => 2,
-    notifyProgress: vi.fn(),
-    ...overrides,
+    notifyProgress: (progress) => input.progress?.push(progress),
   }
 }
