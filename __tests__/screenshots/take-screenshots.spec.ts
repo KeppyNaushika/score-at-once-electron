@@ -201,7 +201,11 @@ async function waitForAnimationsToSettle(page: Page) {
 }
 
 async function ss(page: Page, relativePath: string) {
-  await waitForAnimationsToSettle(page)
+  // 終わらないアニメーションで止まらないよう、待つのは5秒まで
+  await Promise.race([
+    waitForAnimationsToSettle(page),
+    page.waitForTimeout(5000),
+  ])
   await assertNoMachineOwnerInfo(page, relativePath)
   const fullPath = path.join(SCREENSHOTS_DIR, relativePath)
   fs.mkdirSync(path.dirname(fullPath), { recursive: true })
@@ -1150,6 +1154,24 @@ test.describe.serial("第3章: 採点と出力", () => {
       await page.waitForTimeout(1500)
       await ss(page, "ch3-scoring/21-answers-added.png")
     })
+    // ブログ記事の図: 表を下へスクロールしても、件数とボタンの行が上端に残る
+    await captureOptional("blog/answer-placement-sticky.png", async () => {
+      const placementHeading = page.getByRole("heading", { name: "答案配置" })
+      await expect(placementHeading).toBeVisible()
+      // 右下の「…を追加しました」の通知が消えてから撮る
+      await expect(
+        page.getByText(/個のファイルを追加しました/).first()
+      ).toBeHidden({
+        timeout: 20_000,
+      })
+      const box = await placementHeading.boundingBox()
+      await page.mouse.move((box?.x ?? 400) + 200, (box?.y ?? 200) + 300)
+      await page.mouse.wheel(0, 1200)
+      await page.waitForTimeout(1000)
+      await ss(page, "blog/answer-placement-sticky.png")
+      await page.mouse.wheel(0, -5000)
+      await page.waitForTimeout(500)
+    })
     await captureOptional(
       "ch3-scoring/22-answers-name-preview.png",
       async () => {
@@ -1936,6 +1958,282 @@ test.describe.serial("第4章の続き: ブログ記事の図", () => {
     } finally {
       runSeedCommand("deleteClassroom", [upcomingClassroomId])
     }
+  })
+})
+
+// ===========================
+// ブログ記事の図（2026-12 の下書き6本）
+// ===========================
+
+test.describe.serial("ブログ記事の図（2026-12）", () => {
+  test("B-1 小計点の表・確認ダイアログ", async () => {
+    await nav(page, `/exams/${examId}/04-question-group`)
+    // 成績算出で使われていてロックされているので、解除してから操作する
+    await captureOptional("blog/dialog-lock-warning.png", async () => {
+      await clickWhenReady(page.getByRole("button", { name: "ロックを解除" }))
+      await expect(page.getByRole("alertdialog")).toBeVisible()
+      await page.waitForTimeout(500)
+      await ss(page, "blog/dialog-lock-warning.png")
+      await clickWhenReady(page.getByRole("button", { name: "編集する" }))
+      await page.waitForTimeout(1000)
+    })
+    await captureOptional("blog/subtotal-matrix-totals.png", async () => {
+      await expect(
+        page.getByRole("button", { name: "すべての対応付けを解除" })
+      ).toBeVisible()
+      await ss(page, "blog/subtotal-matrix-totals.png")
+    })
+    await captureOptional("blog/dialog-destructive.png", async () => {
+      await clickWhenReady(
+        page.getByRole("button", { name: "すべての対応付けを解除" })
+      )
+      await expect(
+        page.getByText("すべての対応付けを解除しますか？")
+      ).toBeVisible()
+      await page.waitForTimeout(500)
+      await ss(page, "blog/dialog-destructive.png")
+      await clickWhenReady(page.getByRole("button", { name: "キャンセル" }))
+      await page.waitForTimeout(500)
+    })
+    await captureOptional("blog/dialog-warning.png", async () => {
+      // 小計点グループの行の右端のゴミ箱（この試験から外す）
+      await clickWhenReady(page.locator("button.text-destructive").first())
+      await expect(page.getByText(/をこの試験から外しますか？/)).toBeVisible()
+      await page.waitForTimeout(500)
+      await ss(page, "blog/dialog-warning.png")
+      await clickWhenReady(page.getByRole("button", { name: "キャンセル" }))
+      await page.waitForTimeout(500)
+    })
+    // 小計点グループをまだ使っていない試験で「グループを追加」を開くと、使っている試験が並ぶ
+    await nav(page, `/exams/${regularExamId}/04-question-group`)
+    await captureOptional("blog/subtotal-group-usage.png", async () => {
+      await clickWhenReady(page.getByRole("button", { name: "グループを追加" }))
+      const dialog = page.getByRole("dialog")
+      await expect(dialog.getByText("小計点グループを選択")).toBeVisible()
+      await expect(dialog.getByText(/使用中 \d+試験/).first()).toBeVisible()
+      const showAll = dialog.getByText("すべて表示").first()
+      if (await showAll.isVisible()) await showAll.click()
+      await page.waitForTimeout(600)
+      await ss(page, "blog/subtotal-group-usage.png")
+      await page.keyboard.press("Escape")
+      await page.waitForTimeout(500)
+    })
+  })
+
+  test("B-2 サイドバー", async () => {
+    await nav(page, "/exams")
+    await captureOptional("blog/sidebar-open.png", async () => {
+      await expect(
+        page.getByRole("button", { name: "サイドバーを閉じる" })
+      ).toBeVisible()
+      await ss(page, "blog/sidebar-open.png")
+    })
+    await captureOptional("blog/sidebar-collapsed.png", async () => {
+      await clickWhenReady(
+        page.getByRole("button", { name: "サイドバーを閉じる" })
+      )
+      await page.waitForTimeout(800)
+      await ss(page, "blog/sidebar-collapsed.png")
+      await clickWhenReady(
+        page.getByRole("button", { name: "サイドバーを開く" })
+      )
+      await page.waitForTimeout(800)
+    })
+    // 幅を 768px より狭めると、サイドバーは本文の上に表示する引き出しになる
+    try {
+      await setCaptureViewport(720, CAPTURE_HEIGHT)
+      await nav(page, "/exams")
+      await captureOptional("blog/sidebar-narrow.png", async () => {
+        await ss(page, "blog/sidebar-narrow.png")
+      })
+      await captureOptional("blog/sidebar-narrow-open.png", async () => {
+        await clickWhenReady(
+          page.getByRole("button", { name: "サイドバーを開く" }).first()
+        )
+        await page.waitForTimeout(800)
+        await ss(page, "blog/sidebar-narrow-open.png")
+        await page.keyboard.press("Escape")
+        await page.waitForTimeout(500)
+      })
+    } finally {
+      await setCaptureViewport(CAPTURE_WIDTH, CAPTURE_HEIGHT)
+    }
+  })
+
+  test("B-3 解答用紙作成の OMR マーカーの警告", async () => {
+    await nav(page, `/answer-sheet-builder/${IDS.asbDefId}/01-edit`)
+    await page.waitForTimeout(1500)
+    await captureOptional("blog/asb-omr-warning.png", async () => {
+      await clickWhenReady(page.getByRole("tab", { name: /OMR/ }))
+      await page.waitForTimeout(600)
+      const sizeRow = page
+        .getByText("サイズ", { exact: true })
+        .last()
+        .locator("xpath=..")
+      const sizeSlider = sizeRow.getByRole("slider")
+      const originalSize =
+        (await sizeSlider.getAttribute("aria-valuenow")) ?? ""
+      if (!originalSize) throw new Error("OMRマーカーのサイズが読めません")
+      try {
+        await sizeSlider.focus()
+        await sizeSlider.press("End")
+        await expect(
+          page.getByText(/OMRマーカー(と記入欄の間が|が記入欄に)/).first()
+        ).toBeVisible()
+        await page.waitForTimeout(800)
+        await ss(page, "blog/asb-omr-warning.png")
+      } finally {
+        await sizeRow.locator("span.cursor-pointer").last().dblclick()
+        const editor = sizeRow.getByRole("spinbutton")
+        await editor.fill(originalSize)
+        await editor.press("Enter")
+        await page.waitForTimeout(800)
+      }
+    })
+  })
+
+  test("B-4 PDF加工の Nin1", async () => {
+    // 試験採点結果個表の PDF を作る。アプリは一時フォルダに書いて既定のアプリで開くので、
+    // 開くところだけ差し替えて、書いた場所を受け取る
+    let individualReportPdfPath = ""
+    await nav(page, `/exams/${examId}/09-export`)
+    await captureOptional("blog/(個表PDFの作成)", async () => {
+      await electronApp.evaluate(({ shell }) => {
+        const globalState = globalThis as unknown as { lastOpenedPath?: string }
+        shell.openPath = async (openedPath: string) => {
+          globalState.lastOpenedPath = openedPath
+          return ""
+        }
+      })
+      await clickWhenReady(
+        page.getByRole("tab", { name: "試験採点結果個表PDF" })
+      )
+      await clickWhenReady(
+        page.getByRole("button", { name: "試験採点結果個表PDFをダウンロード" })
+      )
+      await expect
+        .poll(
+          () =>
+            electronApp.evaluate(
+              () =>
+                (globalThis as unknown as { lastOpenedPath?: string })
+                  .lastOpenedPath ?? ""
+            ),
+          { timeout: 120_000 }
+        )
+        .not.toBe("")
+      const openedPath = await electronApp.evaluate(
+        () =>
+          (globalThis as unknown as { lastOpenedPath?: string })
+            .lastOpenedPath ?? ""
+      )
+      individualReportPdfPath = path.join(
+        TEST_DATA_DIR,
+        "uploads",
+        "試験採点結果個表.pdf"
+      )
+      fs.copyFileSync(openedPath, individualReportPdfPath)
+    })
+
+    const selectFiles = async (filePaths: string[]) => {
+      await electronApp.evaluate(({ ipcMain }, paths) => {
+        ipcMain.removeHandler("pdf-tools:select-files")
+        ipcMain.handle("pdf-tools:select-files", async () => ({
+          canceled: false,
+          filePaths: paths,
+        }))
+      }, filePaths)
+      await clickWhenReady(
+        page.getByText("ドラッグ&ドロップ または クリックしてPDFファイルを選択")
+      )
+      const addedToast = page.getByText(/件のファイルを追加しました/).first()
+      await expect(addedToast).toBeVisible({ timeout: 60_000 })
+      await expect(addedToast).toBeHidden({ timeout: 15_000 })
+      await page.waitForTimeout(800)
+    }
+    const choosePagesPerSheet = async (option: string) => {
+      await clickWhenReady(
+        page.getByRole("combobox", { name: "1面のページ数" }).first()
+      )
+      await clickWhenReady(
+        page.getByRole("option", { name: option, exact: true })
+      )
+      await page.waitForTimeout(1500)
+    }
+
+    await nav(page, "/pdf-tools")
+    await captureOptional("blog/pdf-nin1-4in1.png", async () => {
+      await selectFiles([uploadFiles.answerSheetsPdfPath])
+      // ファイルの行を開くと、Nin1 と並べ方の欄が出る
+      await clickWhenReady(
+        page.getByText("答案_スキャン.pdf", { exact: true }).first()
+      )
+      await page.waitForTimeout(800)
+      await choosePagesPerSheet("4in1")
+      await ss(page, "blog/pdf-nin1-4in1.png")
+    })
+    await captureOptional("blog/pdf-2in1-before-drag.png", async () => {
+      await choosePagesPerSheet("2in1")
+      await ss(page, "blog/pdf-2in1-before-drag.png")
+    })
+    await captureOptional("blog/pdf-2in1-after-drag.png", async () => {
+      // 3ページ目を2ページ目の位置へドラッグして、1面目を「1と3」にする
+      const pageCard = (pageNumber: number) =>
+        page
+          .getByLabel(new RegExp(`答案_スキャン\\.pdf ${pageNumber}ページ`))
+          .first()
+      const fromBox = await pageCard(3).boundingBox()
+      const toBox = await pageCard(2).boundingBox()
+      if (!fromBox || !toBox) throw new Error("ページのカードが見つかりません")
+      await page.mouse.move(
+        fromBox.x + fromBox.width / 2,
+        fromBox.y + fromBox.height / 2
+      )
+      await page.mouse.down()
+      const steps = 15
+      for (let step = 1; step <= steps; step++) {
+        await page.mouse.move(
+          fromBox.x +
+            fromBox.width / 2 +
+            ((toBox.x - fromBox.x) * step) / steps,
+          fromBox.y +
+            fromBox.height / 2 +
+            ((toBox.y - fromBox.y) * step) / steps
+        )
+        await page.waitForTimeout(30)
+      }
+      await page.mouse.up()
+      // カードの上にマウスが残ると回転・削除のボタンが重なるので、外へ動かす
+      await page.mouse.move(1000, 60)
+      await page.waitForTimeout(1500)
+      await ss(page, "blog/pdf-2in1-after-drag.png")
+    })
+
+    await nav(page, "/pdf-tools")
+    await captureOptional("blog/pdf-interleave-report.png", async () => {
+      if (!individualReportPdfPath)
+        throw new Error("個表の PDF を作れていません")
+      await selectFiles([
+        uploadFiles.answerSheetsPdfPath,
+        individualReportPdfPath,
+      ])
+      await clickWhenReady(page.getByRole("radio", { name: "交互挿入" }))
+      await page.waitForTimeout(1500)
+      // 個表は1人2ページなので、個表のファイルを 2in1・2頁/組にする
+      await clickWhenReady(
+        page.getByRole("combobox", { name: "1面のページ数" }).nth(1)
+      )
+      await clickWhenReady(
+        page.getByRole("option", { name: "2in1", exact: true })
+      )
+      await page.waitForTimeout(800)
+      const reportGroupInput = page.getByRole("spinbutton").nth(1)
+      await reportGroupInput.fill("2")
+      await reportGroupInput.press("Tab")
+      await page.mouse.move(1000, 60)
+      await page.waitForTimeout(1500)
+      await ss(page, "blog/pdf-interleave-report.png")
+    })
   })
 })
 
