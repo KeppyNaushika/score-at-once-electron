@@ -58,6 +58,7 @@ const DEFAULT_SETTINGS: AiGradingSettings = {
   defaultEffort: "medium",
   defaultMode: "realtime",
   concurrency: 4,
+  memoryUpdateMode: "ask",
   budgetWarningUsd: null,
   openaiCompatibleBaseUrl: null,
   anthropicPricingSourceUrl: "https://example.test/pricing",
@@ -558,7 +559,7 @@ describe("AiGradingTabs（AI採点の画面）", () => {
     Element.prototype.scrollIntoView = () => {}
   })
 
-  it("タブは 設定 → 既定値 → 採点の方針 → 料金 → 使用トークン の順に並ぶ", async () => {
+  it("タブは 設定 → 既定値 → メモリ → 料金 → 使用トークン の順に並ぶ", async () => {
     installFakeAiProviderApi({ anthropic: CURRENT_CONSENT })
     render(<AiGradingTabs initialTab="defaults" />, {
       wrapper: createQueryWrapper(),
@@ -567,7 +568,7 @@ describe("AiGradingTabs（AI採点の画面）", () => {
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       "設定",
       "既定値",
-      "採点の方針",
+      "メモリ",
       "料金",
       "使用トークン",
     ])

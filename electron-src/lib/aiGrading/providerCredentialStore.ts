@@ -19,6 +19,7 @@
 import { app, safeStorage } from "electron"
 import * as path from "path"
 
+import type { AiMemoryUpdateMode } from "@/lib/shared/aiGrading/memoryUpdate"
 import type { PartialScoreStep } from "@/lib/shared/aiGrading/questionGrading"
 import type { AiGradingRunMode } from "@/types/aiGrading.types"
 
@@ -81,6 +82,11 @@ export interface AiGradingSettings {
   allowScoringMethodSuggestions: boolean
   /** AI が付ける部分点の刻みの既定（点。AI採点を始めるとき、設問ごとに変えられる） */
   defaultPartialScoreStep: PartialScoreStep
+  /**
+   * AI採点の会話から、先生の採点の基準をメモリに反映するか（auto = 自動で反映して知らせる、
+   * ask = 追加するか聞く、off = 提案しない）。docs/vlm-grading-design.md §3-4c
+   */
+  memoryUpdateMode: AiMemoryUpdateMode
 }
 
 /** 事業者から取得したモデルの一覧 */
@@ -409,6 +415,7 @@ export function createProviderCredentialStore(
         current.allowScoringMethodSuggestions,
       defaultPartialScoreStep:
         update.defaultPartialScoreStep ?? current.defaultPartialScoreStep,
+      memoryUpdateMode: update.memoryUpdateMode ?? current.memoryUpdateMode,
     }
     return settings
   }

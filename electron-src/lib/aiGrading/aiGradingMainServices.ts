@@ -84,6 +84,8 @@ const dependencies: AiGradingJobDependencies = {
   resolveDataPath: getAbsolutePathFromSharedFiles,
   getClientId: readClientIdOfThisPc,
   getConcurrency: () => getProviderCredentialStore().getSettings().concurrency,
+  getMemoryUpdateMode: () =>
+    getProviderCredentialStore().getSettings().memoryUpdateMode,
   notifyProgress,
 }
 

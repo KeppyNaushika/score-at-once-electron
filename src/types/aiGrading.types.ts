@@ -47,7 +47,8 @@ export const { to: toAiGradingQuestionStatus } = defineStringUnion(
  */
 export interface AiGradingProgress {
   sessionId: string
-  questionId: string
+  /** 変わった設問（メモリの見直しのように、設問に属さない知らせなら null） */
+  questionId: string | null
   stream?: AiGradingStreamProgress
 }
 

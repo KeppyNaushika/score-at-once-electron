@@ -26,6 +26,10 @@ export default [
       "**/public/**",
       "**/scripts/**",
       "**/generated/**",
+      // shadcn が入れた部品は、原則としてそのまま使う（OWNER 2026-12-05）。
+      // チャットの部品（Vercel AI Elements。shadcn のレジストリから入れた）は、そのままでは
+      // このプロジェクトの lint を通らないので、手を入れずに lint の対象から外す
+      "src/components/ai-elements/**",
     ],
   },
   js.configs.recommended,

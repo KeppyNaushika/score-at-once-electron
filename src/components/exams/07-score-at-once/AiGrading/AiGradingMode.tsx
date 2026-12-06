@@ -7,6 +7,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import type { GradingProviderId } from "@/electron-src/lib/aiGrading/providers/types"
 import {
+  aiGradingPoliciesQuery,
   aiGradingSessionsQuery,
   cancelAiGradingMutation,
   deleteAiGradingSessionMutation,
@@ -17,7 +18,7 @@ import type { QuestionScoreRow } from "@/queries/scoring"
 import type { AiGradingStreamProgress } from "@/types/aiGrading.types"
 import type { StudentAnswerImageWithExamPageAndStudent } from "@/types/prismaExtensions"
 
-import { AiConfirmationDialog } from "./AiConfirmationDialog"
+import { AiConversationDialog } from "./AiConversationDialog"
 import { AiGradingStartDialog } from "./AiGradingStartDialog"
 import {
   type AiGridDisplay,
@@ -101,6 +102,12 @@ export function AiGradingMode({
         void queryClient.invalidateQueries({
           queryKey: aiGradingSessionsQuery(examId).queryKey,
         })
+        // メモリの見直し（設問に属さない知らせ）は、メモリを自動で変えていることがある
+        if (progress.questionId === null) {
+          void queryClient.invalidateQueries({
+            queryKey: aiGradingPoliciesQuery().queryKey,
+          })
+        }
       }),
     [examId, queryClient]
   )
@@ -126,8 +133,6 @@ export function AiGradingMode({
     questions.some(
       (question) => phaseOfQuestion(question).kind === "confirming"
     )
-  const hasConfirmations = (questions: readonly AiGradingQuestionRow[]) =>
-    questions.some((question) => question.confirmations.length > 0)
   const isConfirmationOpen =
     confirmationTarget !== null &&
     !confirmationTarget.dismissed &&
@@ -176,28 +181,24 @@ export function AiGradingMode({
                     {session.mode === "batch" ? "（バッチ）" : ""}
                   </span>
                   <span className="flex gap-1">
-                    {(hasUnanswered(session.questions) ||
-                      isRunning ||
-                      hasConfirmations(session.questions)) && (
-                      <Button
-                        size="sm"
-                        variant={
-                          hasUnanswered(session.questions) ? "outline" : "ghost"
-                        }
-                        onClick={() =>
-                          setConfirmationTarget({
-                            sessionId: session.id,
-                            dismissed: false,
-                          })
-                        }
-                      >
-                        {hasUnanswered(session.questions)
-                          ? "確認に答える"
-                          : isRunning
-                            ? "様子を見る"
-                            : "確認の履歴"}
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant={
+                        hasUnanswered(session.questions) ? "outline" : "ghost"
+                      }
+                      onClick={() =>
+                        setConfirmationTarget({
+                          sessionId: session.id,
+                          dismissed: false,
+                        })
+                      }
+                    >
+                      {hasUnanswered(session.questions)
+                        ? "確認に答える"
+                        : isRunning
+                          ? "様子を見る"
+                          : "会話を開く"}
+                    </Button>
                     {isRunning ? (
                       <Button
                         size="sm"
@@ -302,7 +303,7 @@ export function AiGradingMode({
         }
       />
       {confirmationSession && (
-        <AiConfirmationDialog
+        <AiConversationDialog
           open={isConfirmationOpen}
           onOpenChange={(open) => {
             if (!open) {
@@ -312,11 +313,10 @@ export function AiGradingMode({
             }
           }}
           examId={examId}
-          questions={confirmationSession.questions}
+          session={confirmationSession}
           cropRegionsById={cropRegionsById}
           studentAnswerImages={studentAnswerImages}
           streams={streams}
-          costTarget={confirmationSession}
         />
       )}
     </div>

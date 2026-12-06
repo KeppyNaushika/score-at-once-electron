@@ -233,6 +233,7 @@ describe("providerCredentialStore", () => {
           "https://developers.openai.com/api/docs/pricing",
         allowScoringMethodSuggestions: true,
         defaultPartialScoreStep: 1,
+        memoryUpdateMode: "ask",
       },
       modelCatalogs: { anthropic: null, openai: null },
       pricing: {

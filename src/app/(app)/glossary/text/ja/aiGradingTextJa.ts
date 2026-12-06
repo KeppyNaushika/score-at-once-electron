@@ -13,20 +13,20 @@ export const AI_GRADING_TEXT_JA: Record<AiGradingTermId, GlossaryTermText> = {
   aiGradingSession: {
     label: "AI採点の回",
     summary:
-      "教員がモーダルで設問を選んで始めた1回。添付した資料・採点の方針・気をつけてほしいこと・事業者と送り方を持つ。「AI採点」のタブに、自分の回の設問と状態を並べる。",
+      "教員がモーダルで設問を選んで始めた1回。添付した資料・メモリ・気をつけてほしいこと・事業者と送り方を持つ。「AI採点」のタブに、自分の回の設問と状態を並べる。",
     variants: ["回"],
     avoidedAliases: [],
     distinctions: {},
   },
   aiGradingPolicy: {
-    label: "採点の方針",
+    label: "メモリ",
     summary:
-      "教員が決めた採点の決まり（「何か書き込みがあれば誤答にする」など）。教員ごとに持ち、AI採点を始めるときに使うものを選ぶ。確認で決めた扱いを加えることもできる。AI が勝手に足すことはない。",
-    variants: ["方針"],
+      "教員が決めた採点の決まり（「何か書き込みがあれば誤答にする」など）の一覧。教員ごとに持ち、AI採点を始めるときに使うものを選ぶ。AI採点の会話で出てきた決まりを AI が見つけて、設定に従って追加する（自動で追加して知らせる／追加するか聞く／提案しない）。チャットの発言を右クリックして、教員が自分で追加することもできる。",
+    variants: [],
     avoidedAliases: [],
     distinctions: {
       rubricItem:
-        "採点項目は答案にチェックを入れて点を出す基準。採点の方針は AI に伝える採点の決まり。",
+        "採点項目は答案にチェックを入れて点を出す基準。メモリは AI に伝える採点の決まり。",
     },
   },
   aiGradingJudgment: {
@@ -43,7 +43,7 @@ export const AI_GRADING_TEXT_JA: Record<AiGradingTermId, GlossaryTermText> = {
   aiGradingConfirmation: {
     label: "確認（AI）",
     summary:
-      "AI が採点の方針や資料から決めきれなかった答案について、教員に扱いを尋ねるもの。選択肢（おすすめは先頭）か「その他」で答え、「その他」なら AI がその答案を判断し直す。",
+      "AI がメモリや資料から決めきれなかった答案について、教員に扱いを尋ねるもの。選択肢（おすすめは先頭）か「その他」で答え、「その他」なら AI がその答案を判断し直す。",
     variants: ["確認"],
     avoidedAliases: ["問いかけ"],
     distinctions: {

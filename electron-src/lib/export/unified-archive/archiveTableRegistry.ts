@@ -630,6 +630,40 @@ export const ARCHIVE_TABLES: Readonly<Record<string, ArchiveTableSpec>> = {
       required("examStudentId", "ExamStudent"),
     ],
   },
+  AiGradingReplyAnswer: {
+    role: "optional",
+    option: "aiGradingRecords",
+    owner: ["requestId"],
+    references: [
+      required("requestId", "AiGradingRequest"),
+      required("examStudentId", "ExamStudent"),
+    ],
+  },
+  AiGradingMessage: {
+    role: "optional",
+    option: "aiGradingRecords",
+    owner: ["sessionId"],
+    references: [
+      required("sessionId", "AiGradingSession"),
+      nullable("questionId", "AiGradingQuestion"),
+    ],
+  },
+  AiGradingMemoryUpdate: {
+    role: "optional",
+    option: "aiGradingRecords",
+    owner: ["sessionId"],
+    references: [required("sessionId", "AiGradingSession")],
+  },
+  // メモリ（教員ごとの設定）は選んだときだけ入るので、参照は外れうる
+  AiGradingMemoryChange: {
+    role: "optional",
+    option: "aiGradingRecords",
+    owner: ["updateId"],
+    references: [
+      required("updateId", "AiGradingMemoryUpdate"),
+      nullable("policyId", "AiGradingPolicy"),
+    ],
+  },
   // 監査ログの対象。ログに従う（対象側の targetId は外部キーではない多態参照）
   AuditLogTarget: {
     role: "owned",

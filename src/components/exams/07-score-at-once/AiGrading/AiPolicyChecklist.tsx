@@ -22,7 +22,7 @@ interface AiPolicyChecklistProps {
 }
 
 /**
- * 採点の方針（先生ごと）。今回の AI採点で使うものにチェックを入れる。
+ * メモリ（先生ごと）。今回の AI採点で使うものにチェックを入れる。
  * ここで足す・直す・消すこともできる（AI が勝手に足すことはない）
  */
 export function AiPolicyChecklist({
@@ -59,7 +59,7 @@ export function AiPolicyChecklist({
 
   return (
     <div className="space-y-2">
-      <Label>採点の方針</Label>
+      <Label>メモリ</Label>
       <p className="text-xs text-muted-foreground">
         先生が決めた採点の決まりです。今回使うものにチェックを入れてください。次の
         AI採点でも使えます。
@@ -67,14 +67,14 @@ export function AiPolicyChecklist({
       {policies.length === 0 ? (
         <p className="text-sm text-muted-foreground">まだありません。</p>
       ) : (
-        <ul className="space-y-1" aria-label="採点の方針">
+        <ul className="space-y-1" aria-label="メモリ">
           {policies.map((policy) =>
             editing?.policyId === policy.id ? (
               <li key={policy.id} className="flex items-center gap-2">
                 <Input
                   autoFocus
                   value={editing.text}
-                  aria-label="方針の文"
+                  aria-label="メモリの文"
                   onChange={(event) =>
                     setEditing({
                       policyId: policy.id,
@@ -155,7 +155,7 @@ export function AiPolicyChecklist({
         <Input
           value={newText}
           placeholder="例：何か書き込みがあれば誤答にする"
-          aria-label="新しい方針"
+          aria-label="新しいメモリ"
           onChange={(event) => setNewText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {

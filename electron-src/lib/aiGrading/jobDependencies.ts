@@ -6,6 +6,7 @@
  * 一時ディレクトリをつなぐ。
  */
 
+import type { AiMemoryUpdateMode } from "@/lib/shared/aiGrading/memoryUpdate"
 import type { AiGradingProgress } from "@/types/aiGrading.types"
 
 import type { ResolveDataPath } from "./gradingRequestFactory"
@@ -23,6 +24,8 @@ export interface AiGradingJobDependencies {
   getClientId: () => string
   /** その場の採点で同時に投げる数 */
   getConcurrency: () => number
+  /** メモリの更新の設定（「既定値」の設定。docs/vlm-grading-design.md §3-4c） */
+  getMemoryUpdateMode: () => AiMemoryUpdateMode
   /** 進み具合を画面へ押し出す */
   notifyProgress: (progress: AiGradingProgress) => void
 }

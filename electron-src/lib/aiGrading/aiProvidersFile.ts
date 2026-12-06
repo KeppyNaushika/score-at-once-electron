@@ -6,6 +6,7 @@
  * 正しくない項目を名指しで返し、拒否するかどうかは保存の口が決める。
  */
 
+import { isAiMemoryUpdateMode } from "@/lib/shared/aiGrading/memoryUpdate"
 import { isPartialScoreStep } from "@/lib/shared/aiGrading/questionGrading"
 import { isAiGradingRunMode } from "@/types/aiGrading.types"
 
@@ -57,6 +58,7 @@ const DEFAULT_SETTINGS: AiGradingSettings = {
   openaiPricingSourceUrl: "https://developers.openai.com/api/docs/pricing",
   allowScoringMethodSuggestions: true,
   defaultPartialScoreStep: 1,
+  memoryUpdateMode: "ask",
 }
 
 export function createEmptyEntry(): StoredProviderEntry {
@@ -344,6 +346,9 @@ function toSettings(candidate: unknown): AiGradingSettings {
     )
       ? candidate.defaultPartialScoreStep
       : settings.defaultPartialScoreStep,
+    memoryUpdateMode: isAiMemoryUpdateMode(candidate.memoryUpdateMode)
+      ? candidate.memoryUpdateMode
+      : settings.memoryUpdateMode,
   }
 }
 
@@ -409,6 +414,10 @@ export function listInvalidSettingsFields(
     update.defaultPartialScoreStep !== undefined &&
     !isPartialScoreStep(update.defaultPartialScoreStep)
       ? "defaultPartialScoreStep"
+      : null,
+    update.memoryUpdateMode !== undefined &&
+    !isAiMemoryUpdateMode(update.memoryUpdateMode)
+      ? "memoryUpdateMode"
       : null,
   ].filter((problem) => problem !== null)
 }

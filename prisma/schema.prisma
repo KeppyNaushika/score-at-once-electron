@@ -173,6 +173,7 @@ model ExamStudent {
   compoundAnswerScores  CompoundAnswerScore[]
   returnSnapshots       ReturnSnapshot[]
   aiGradingJudgments    AiGradingJudgment[]
+  aiGradingReplyAnswers AiGradingReplyAnswer[]
   aiConfirmationMembers AiGradingConfirmationMember[]
   aiRequestAnswers      AiGradingRequestAnswer[]
   assignments           ExamStudentAssignment[]
@@ -698,7 +699,7 @@ model ReturnSnapshot {
 /// 事業者・モデル・送り方は回ごとに決める。送った「気をつけてほしいこと」と採点の方針は、
 /// 始めたときの文をそのまま写して持つ（あとで方針を直しても、どの文で判断させたかが残る）。
 model AiGradingSession {
-  id                    String              @id @default(uuid())
+  id                    String                  @id @default(uuid())
   examId                String
   userId                String
   provider              String
@@ -707,20 +708,55 @@ model AiGradingSession {
   /// 送り方（realtime / batch）
   mode                  String
   /// 先生が書いた「採点で気をつけてほしいこと」
-  notes                 String              @default("")
+  notes                 String                  @default("")
   /// 送った採点の方針（始めたときに選んだ方針の文を写したもの。1行に1つ）
-  policyText            String              @default("")
+  policyText            String                  @default("")
   /// 採点方式の変更を AI が提案してよいか（始めたときの設定の写し）
-  allowMethodSuggestion Boolean             @default(true)
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @default(now()) @updatedAt
-  exam                  Exam                @relation(fields: [examId], references: [id], onDelete: Cascade)
-  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  allowMethodSuggestion Boolean                 @default(true)
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @default(now()) @updatedAt
+  exam                  Exam                    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   materials             AiGradingMaterial[]
   questions             AiGradingQuestion[]
+  messages              AiGradingMessage[]
+  memoryUpdates         AiGradingMemoryUpdate[]
 
   @@index([examId])
   @@index([userId])
+}
+
+/// AI の返事（AiGradingRequest.replyText）で見せる答案（AI が説明の中で触れた答案。チャットに切り出しを並べる）
+model AiGradingReplyAnswer {
+  id            String           @id @default(uuid())
+  requestId     String
+  examStudentId String
+  sortOrder     Int              @default(0)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @default(now()) @updatedAt
+  request       AiGradingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  examStudent   ExamStudent      @relation(fields: [examStudentId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@index([examStudentId])
+}
+
+/// AI採点の会話で、先生が入力欄に書いた発言（docs/vlm-grading-design.md §3-4b）。
+/// 設問を名指さない発言（questionId が null）は回の全設問の会話に入れる。
+/// AI の返事は依頼の行（AiGradingRequest.replyText）に、AI の問いは確認の行に持ち、チャットは時刻の順に並べて組み立てる
+model AiGradingMessage {
+  id         String             @id @default(uuid())
+  sessionId  String
+  /// 名指した設問（無ければ回の全設問）
+  questionId String?
+  text       String
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @default(now()) @updatedAt
+  session    AiGradingSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question   AiGradingQuestion? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([questionId])
 }
 
 /// AI採点の回に添付した資料（模範解答以外の採点基準・問題用紙・問題など）の画像。
@@ -740,15 +776,65 @@ model AiGradingMaterial {
 /// 採点の方針（教員ごと）。先生が決めた採点の決まり（「何か書き込みがあれば誤答」など）を1つずつ持ち、
 /// AI採点を始めるときに使うものを選ぶ。先生が一覧で見て直せる。AI が勝手に足すことはない
 model AiGradingPolicy {
-  id        String   @id @default(uuid())
-  userId    String
-  text      String
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String                  @id @default(uuid())
+  userId        String
+  text          String
+  sortOrder     Int                     @default(0)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @default(now()) @updatedAt
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memoryChanges AiGradingMemoryChange[]
 
   @@index([userId])
+}
+
+/// AI採点の会話から、先生の採点の基準をメモリ（AiGradingPolicy）に反映する見直し1回（docs/vlm-grading-design.md §3-4c）。
+/// 採点の AI が「覚えておく価値がある」と書いたとき（trigger = ai）か、先生がチャットの発言から「メモリに追加」を選んだとき
+/// （trigger = teacher）に、その文と今のメモリだけを AI に送る（答案の画像・生徒の情報は送らない）。
+/// status: running → applied（自動で反映した・先生が追加した）/ proposed（追加するか聞いている）/ dismissed（先生が断った）/
+/// none（反映することが無かった）/ failed
+model AiGradingMemoryUpdate {
+  id               String                  @id @default(uuid())
+  sessionId        String
+  status           String                  @default("running")
+  /// 見直したときの設定（auto = 自動で反映する、ask = 追加するか聞く）。先生が選んだときは auto
+  mode             String
+  /// きっかけ（ai = 採点の AI が書いた、teacher = 先生がチャットの発言から選んだ）
+  trigger          String
+  /// メモリに残すよう挙がった文（採点の AI が書いた決まり、または先生の発言）
+  sourceText       String
+  /// AI から先生への説明（何をなぜメモリに残すか）
+  replyText        String                  @default("")
+  errorMessage     String                  @default("")
+  inputTokens      Int                     @default(0)
+  outputTokens     Int                     @default(0)
+  cacheReadTokens  Int                     @default(0)
+  cacheWriteTokens Int                     @default(0)
+  endedAt          DateTime?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @default(now()) @updatedAt
+  session          AiGradingSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  changes          AiGradingMemoryChange[]
+
+  @@index([sessionId])
+}
+
+/// メモリの見直しでの変更1つ。beforeText が空なら追加、afterText が空なら削除、両方あれば書き換え
+model AiGradingMemoryChange {
+  id         String                @id @default(uuid())
+  updateId   String
+  /// 書き換え・削除する（した）メモリ。追加なら反映したときに作ったもの。メモリを消すと null
+  policyId   String?
+  beforeText String                @default("")
+  afterText  String                @default("")
+  sortOrder  Int                   @default(0)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @default(now()) @updatedAt
+  update     AiGradingMemoryUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  policy     AiGradingPolicy?      @relation(fields: [policyId], references: [id], onDelete: SetNull)
+
+  @@index([updateId])
+  @@index([policyId])
 }
 
 /// AI採点の回で選んだ設問1つ（タブの1行）。設問1問分の答案を一度に送って判断させる。
@@ -786,6 +872,7 @@ model AiGradingQuestion {
   requests               AiGradingRequest[]
   judgments              AiGradingJudgment[]
   confirmations          AiGradingConfirmation[]
+  messages               AiGradingMessage[]
 
   @@index([sessionId])
   @@index([cropRegionId])
@@ -805,6 +892,13 @@ model AiGradingRequest {
   cacheReadTokens   Int                      @default(0)
   cacheWriteTokens  Int                      @default(0)
   errorMessage      String                   @default("")
+  /// AI から先生への説明（何をしたか・何が変わったか。チャットに出す）
+  replyText         String                   @default("")
+  /// 送った答案の一覧画像の枚数（チャットで、AI に何を送ったかを正確に伝える）
+  sheetCount        Int                      @default(0)
+  /// AI に頼んだこと（first = 判定できる答案の判定と確認、changes = 変わる判定だけ、all = 全答案の判定を確定）。
+  /// チャットに何を頼んだかを出し、何件の判定が返るはずかを決める
+  ask               String                   @default("first")
   endedAt           DateTime?
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @default(now()) @updatedAt
@@ -812,6 +906,7 @@ model AiGradingRequest {
   answers           AiGradingRequestAnswer[]
   judgments         AiGradingJudgment[]
   confirmations     AiGradingConfirmation[]
+  replyAnswers      AiGradingReplyAnswer[]
 
   @@index([questionId])
 }
@@ -846,6 +941,8 @@ model AiGradingJudgment {
   reading       String            @default("")
   /// 配点理由
   reason        String            @default("")
+  /// 仮の判定か（後から直せる論点をおすすめで仮に決めた）
+  provisional   Boolean           @default(false)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @default(now()) @updatedAt
   question      AiGradingQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -874,6 +971,12 @@ model AiGradingConfirmation {
   otherText    String                        @default("")
   /// 先生が答えた日時（未回答は null）
   answeredAt   DateTime?
+  /// 先に詰める論点か（分からないまま判定すると大きく外れる。掛かる答案は答えるまで判定しない）
+  blocking     Boolean                       @default(false)
+  /// 先生が「AI に任せる」を選んだ日時（おすすめで決めて次へ）
+  delegatedAt  DateTime?
+  /// 先生が「この論点はこだわる」を選んだ日時（答案ごとまで細かく聞く）
+  insistedAt   DateTime?
   createdAt    DateTime                      @default(now())
   updatedAt    DateTime                      @default(now()) @updatedAt
   question     AiGradingQuestion             @relation(fields: [questionId], references: [id], onDelete: Cascade)

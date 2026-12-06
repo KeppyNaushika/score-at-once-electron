@@ -209,7 +209,7 @@ function AiGradingStartForm({
         <DialogDescription>
           {step === "questions"
             ? "AI採点する設問を選んでください。選んだ設問を、1問ずつ順に採点します。"
-            : "採点に使う資料と方針を決めてください。模範解答は、登録済みの画像から選んだ設問の採点領域を切り出して添付します。"}
+            : "採点に使う資料とメモリを決めてください。模範解答は、登録済みの画像から選んだ設問の採点領域を切り出して添付します。"}
         </DialogDescription>
       </DialogHeader>
 

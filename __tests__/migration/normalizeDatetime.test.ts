@@ -203,7 +203,13 @@ describe("DateTime正規化マイグレーション", () => {
     "AiGradingConfirmationOption",
     "AiGradingJudgment",
     "AiGradingMaterial",
+    // 20261206100000 で追加（AI採点の会話の先生の発言）
+    "AiGradingMessage",
+    "AiGradingMemoryUpdate",
+    "AiGradingMemoryChange",
     "AiGradingPolicy",
+    // 20261206120000 で追加（AI採点の返事で見せた答案）
+    "AiGradingReplyAnswer",
     "AiGradingQuestion",
     "AiGradingRequest",
     "AiGradingRequestAnswer",
