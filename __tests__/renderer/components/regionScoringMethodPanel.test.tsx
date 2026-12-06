@@ -99,7 +99,7 @@ describe("類型評価をまたぐ切り替え", () => {
     await userEvent.click(screen.getByRole("button", { name: "類型方式" }))
 
     expect(
-      await screen.findByText(/方式と合わない採点が 3件あります/)
+      await screen.findByText(/採点方式に合わない採点が 3件あります/)
     ).toBeInTheDocument()
     expect(fakeApi.rubric.setScoringMethod).not.toHaveBeenCalled()
 
@@ -121,7 +121,7 @@ describe("類型評価をまたぐ切り替え", () => {
     )
     renderPanel("deduction")
     await userEvent.click(screen.getByRole("button", { name: "類型方式" }))
-    await screen.findByText(/方式と合わない採点が 1件あります/)
+    await screen.findByText(/採点方式に合わない採点が 1件あります/)
     await userEvent.click(screen.getByRole("button", { name: "キャンセル" }))
     expect(fakeApi.rubric.setScoringMethod).not.toHaveBeenCalled()
   })
@@ -138,7 +138,7 @@ describe("類型評価をまたぐ切り替え", () => {
         "scale"
       )
     )
-    expect(screen.queryByText(/方式と合わない採点/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/採点方式に合わない採点/)).not.toBeInTheDocument()
   })
 
   it("類型評価から点の採点へは、評価済みの採点を数える", async () => {
@@ -148,7 +148,7 @@ describe("類型評価をまたぐ切り替え", () => {
     renderPanel("scale")
     await userEvent.click(screen.getByRole("button", { name: "正誤方式" }))
     expect(
-      await screen.findByText(/方式と合わない採点が 2件あります/)
+      await screen.findByText(/採点方式に合わない採点が 2件あります/)
     ).toBeInTheDocument()
   })
 })
