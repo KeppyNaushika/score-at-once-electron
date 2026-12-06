@@ -124,10 +124,13 @@ export function AiChatConfirmationGroup({
               onSelect: () =>
                 onAddToMemory(
                   answers
-                    .map(
-                      ({ confirmation, text }) =>
-                        `${confirmation.questionText}（${confirmation.title}）→ ${text}`
-                    )
+                    .map(({ confirmation, text }) => {
+                      // 選択肢の名前（「部分点にする」）だけでは点数が伝わらないので、選んだ選択肢の説明も添える
+                      const description =
+                        confirmation.options.find((option) => option.chosen)
+                          ?.description ?? ""
+                      return `${confirmation.questionText}（${confirmation.title}）→ ${text}${description === "" ? "" : `（${description}）`}`
+                    })
                     .join("\n")
                 ),
             },

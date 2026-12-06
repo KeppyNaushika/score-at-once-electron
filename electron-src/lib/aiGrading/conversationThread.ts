@@ -101,18 +101,32 @@ const verdictText = (
     : `${SCORING_STATUS_LABELS[status]} ${Number(verdict.partialScore)}点`
 }
 
-/** 確認への先生の答えの言い方（AI に伝える文） */
+/**
+ * 確認への先生の答えの言い方（AI に伝える文）。選んだ扱いには、それで決まる判定（例「部分点 2点」）を添える。
+ * 選択肢の名前だけ（「部分点にする」）では点数が伝わらず、AI が同じことを聞き直すため
+ */
 function answerText(
-  confirmation: ConversationQuestion["confirmations"][number]
+  confirmation: ConversationQuestion["confirmations"][number],
+  scaleLevels: readonly { id: string; label: string }[]
 ): string {
   const chosen = confirmation.options.find((option) => option.chosen)
+  const chosenText = chosen
+    ? `「${chosen.label}」（${verdictText(
+        {
+          status: chosen.setStatus,
+          partialScore: chosen.setScore,
+          scaleLevelId: chosen.setScaleLevelId,
+        },
+        scaleLevels
+      )}）`
+    : "「」"
   if (confirmation.delegatedAt) {
-    return `AI に任せる（おすすめの「${chosen?.label ?? ""}」で決める）`
+    return `AI に任せる（おすすめの${chosenText}で決める）`
   }
   if (confirmation.insistedAt) {
     return "この論点はこだわる（答案ごとに細かく確かめたい）"
   }
-  if (chosen) return chosen.label
+  if (chosen) return chosenText
   return confirmation.otherText
 }
 
@@ -128,6 +142,7 @@ export function conversationEntriesOf(
       answer.answerNumber,
     ]) ?? []
   )
+  const scaleLevels = question.cropRegion.scoreScale?.levels ?? []
   const timed: { at: Date; entry: ConversationEntry }[] = []
   threadRequests
     .filter((request) => request.status === "ended")
@@ -159,7 +174,7 @@ export function conversationEntriesOf(
           entry: {
             kind: "answer",
             title: confirmation.title,
-            answer: answerText(confirmation),
+            answer: answerText(confirmation, scaleLevels),
           },
         })
       }

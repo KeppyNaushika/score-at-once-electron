@@ -125,8 +125,12 @@ export function chatItemsOf(session: AiGradingSessionRow): AiChatItem[] {
       items.push({
         kind: "confirmationGroup",
         key: `confirmations-${request.id}`,
-        // 返事の文の後に置く（同じ回で作られる）
-        at: timeOf(confirmations[0].createdAt) + 2,
+        // 返事の文の後に置く。確認は回が終わる（endedAt）より先に保存されるので、終わった時刻を基準にする
+        at:
+          Math.max(
+            timeOf(confirmations[0].createdAt),
+            timeOf(request.endedAt ?? confirmations[0].createdAt)
+          ) + 2,
         question,
         confirmations,
       })
@@ -397,7 +401,7 @@ function askStepOf(ask: AiGradingAsk, answerCount: number): SentStep {
     case "changes":
       return {
         key: "ask",
-        text: "先生の答えを踏まえて、変わる判定だけを返すよう頼みました",
+        text: "先生の答えや発言を踏まえて、変わる判定だけを返すよう頼みました",
         details: [
           "変わらない判定は返ってきません。",
           "まだ判定していない答案は、決められるようになったら判定します。",
