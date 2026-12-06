@@ -1,5 +1,5 @@
 /**
- * AI が判断している設問の進み具合と、確認のやり取りの読み方（docs/vlm-grading-design.md §3-4）。
+ * AI が判断している設問の進み具合・判定の概要・費用の数え方（docs/vlm-grading-design.md §3-4b）。
  * main は行をそのまま返し、ここで読む（計算は renderer 側）。
  *
  * 進み具合は依頼の行（状態・送った答案の対応表）から読み、Anthropic のその場の送信なら、
@@ -7,10 +7,8 @@
  */
 
 import type { AiGradingStreamProgress } from "@/types/aiGrading.types"
-import { toScoringStatus } from "@/types/scoringStatus.types"
 
 import {
-  type AiGradingConfirmationRow,
   type AiGradingQuestionRow,
   proposalsOfQuestion,
   verdictLabel,
@@ -31,15 +29,19 @@ type AiProgressStage =
 
 export interface AiQuestionProgress {
   stage: AiProgressStage
-  /** 確認の「その他」で判断し直しているか */
+  /** 会話の次の回（先生の答え・発言を受けて考えている）か */
   rejudging: boolean
   /** 何回目の依頼か（1 から）と、依頼の数（判断し直しは 1） */
   requestOrder: number
   requestCount: number
   /** 送った答案の数 */
   answerCount: number
-  /** 書き終えた判定の数と、その依頼の答案の数（判定を書いているときだけ） */
-  judged: { count: number; total: number } | null
+  /**
+   * 書き終えた判定の数と、返るはずの判定の数（判定を書いているときだけ）。
+   * 返るはずの数は、すべての答案の判定を頼んだとき（ask = all）だけ決まる。
+   * 最初の回（何件判定するかは AI が決める）と次の回（変わる判定だけ）は null
+   */
+  judged: { count: number; expected: number | null } | null
   /** 今の段階が始まった時刻（経過時間に使う） */
   startedAt: Date
 }
@@ -56,7 +58,7 @@ export function progressOfQuestion(
   }
   const rejudging = question.status === "rejudging"
   const requests = question.requests.filter(
-    (request) => request.kind === (rejudging ? "rejudge" : "judge")
+    (request) => request.kind === (rejudging ? "turn" : "judge")
   )
   const activeRequests = requests.filter((request) =>
     ACTIVE_REQUEST_STATUSES.has(request.status)
@@ -103,8 +105,8 @@ export function progressOfQuestion(
       ...base,
       stage: "writing",
       judged: {
-        count: Math.min(stream.judgedCount, current.answers.length),
-        total: current.answers.length,
+        count: stream.judgedCount,
+        expected: current.ask === "all" ? current.answers.length : null,
       },
       startedAt,
     }
@@ -117,18 +119,17 @@ export function progressStageLabel(progress: AiQuestionProgress): string {
   switch (progress.stage) {
     case "building":
       return progress.rejudging
-        ? "判断し直す答案を準備しています"
+        ? "次の回を準備しています"
         : "答案の一覧画像を作っています"
     case "waiting":
       return "送信の順番を待っています"
     case "thinking":
-      return progress.rejudging
-        ? "AI が判断し直しています"
-        : "AI が考えています"
+      return "AI が考えています"
     case "writing":
-      return progress.judged
-        ? `判定を書いています ${progress.judged.count}／${progress.judged.total}件`
-        : "判定を書いています"
+      if (progress.judged === null) return "判定を書いています"
+      return progress.judged.expected === null
+        ? `判定を書いています（${progress.judged.count}件）`
+        : `判定を書いています ${Math.min(progress.judged.count, progress.judged.expected)}／${progress.judged.expected}件`
     case "batch":
       return "バッチの結果を待っています（最大1日）"
   }
@@ -141,72 +142,6 @@ export function elapsedLabel(startedAt: Date, now: number): string {
   return `${minutes}:${String(seconds % 60).padStart(2, "0")}`
 }
 
-/** 確認への先生の答え（選んだ選択肢か「その他」の文。答えていなければ null） */
-export function answerOfConfirmation(
-  confirmation: AiGradingConfirmationRow
-):
-  | { kind: "option"; optionId: string; text: string }
-  | { kind: "other"; text: string }
-  | null {
-  if (confirmation.answeredAt === null) return null
-  const chosen = confirmation.options.find((option) => option.chosen)
-  if (chosen) return { kind: "option", optionId: chosen.id, text: chosen.label }
-  return confirmation.otherText === ""
-    ? null
-    : { kind: "other", text: confirmation.otherText }
-}
-
-/**
- * 確認の「その他」で判断し直した結果。確認に出した答案だけを送った、最後の判断し直しの依頼を読む
- * （依頼の行は確認を指さないので、送った答案が確認の答案に含まれるもので見分ける）
- */
-export function rejudgeOutcomeOf(
-  question: AiGradingQuestionRow,
-  confirmation: AiGradingConfirmationRow,
-  scaleLevels: readonly { id: string; label: string }[]
-):
-  | { kind: "running" }
-  | { kind: "failed"; errorMessage: string }
-  | { kind: "ended"; summary: string }
-  | null {
-  const memberIds = new Set(
-    confirmation.members.map((member) => member.examStudentId)
-  )
-  const request = question.requests
-    .filter(
-      (candidate) =>
-        candidate.kind === "rejudge" &&
-        candidate.answers.length > 0 &&
-        candidate.answers.every((answer) => memberIds.has(answer.examStudentId))
-    )
-    .at(-1)
-  if (!request) return null
-  if (ACTIVE_REQUEST_STATUSES.has(request.status)) return { kind: "running" }
-  if (request.status !== "ended") {
-    return { kind: "failed", errorMessage: request.errorMessage }
-  }
-  const counts = new Map<string, number>()
-  question.judgments
-    .filter((judgment) => judgment.requestId === request.id)
-    .forEach((judgment) => {
-      const label = verdictLabel(
-        {
-          status: toScoringStatus(judgment.status),
-          partialScore: judgment.partialScore,
-          scaleLevelId: judgment.scaleLevelId,
-        },
-        scaleLevels
-      )
-      counts.set(label, (counts.get(label) ?? 0) + 1)
-    })
-  return {
-    kind: "ended",
-    summary: [...counts]
-      .map(([label, count]) => `${label} ${count}件`)
-      .join("・"),
-  }
-}
-
 /**
  * 判断を終えた設問の概要（確認のやり取りの頭に、AI の吹き出しとして出す）。
  * 効いている AI提案（確認で決めた扱いを含む）を判定ごとに数える
@@ -215,6 +150,10 @@ export function summaryOfQuestion(question: AiGradingQuestionRow): {
   judgedCount: number
   verdictCounts: string
   confirmationCount: number
+  /** 仮の判定の数（後から直せる論点をおすすめで仮に決めた） */
+  provisionalCount: number
+  /** まだ判定していない答案の数（先に詰める論点の答えを待っている） */
+  waitingCount: number
 } | null {
   if (question.status !== "judged") return null
   const scaleLevels = question.cropRegion.scoreScale?.levels ?? []
@@ -230,6 +169,20 @@ export function summaryOfQuestion(question: AiGradingQuestionRow): {
       .map(([label, count]) => `${label} ${count}件`)
       .join("・"),
     confirmationCount: question.confirmations.length,
+    provisionalCount: proposals.filter((proposal) => proposal.provisional)
+      .length,
+    waitingCount: new Set(
+      question.requests
+        .filter((request) => request.kind === "judge")
+        .flatMap((request) =>
+          request.answers.map((answer) => answer.examStudentId)
+        )
+        .filter((examStudentId) =>
+          proposals.every(
+            (proposal) => proposal.examStudentId !== examStudentId
+          )
+        )
+    ).size,
   }
 }
 

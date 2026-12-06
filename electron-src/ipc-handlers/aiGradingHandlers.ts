@@ -22,12 +22,15 @@ import { getProviderCredentialStore } from "../lib/aiGrading/providerCredentialS
 import type { StartAiGradingInput } from "../lib/aiGrading/questionGradingRunner"
 import { getSharedFilesDirectory } from "../lib/dataManager"
 import {
+  applyAiGradingMemoryUpdate,
+  dismissAiGradingMemoryUpdate,
+} from "../lib/prisma/aiGradingMemory"
+import {
   type AiQuestioningScoreWrite,
   writeAiQuestioningScores,
 } from "../lib/prisma/aiGradingScoreWrite"
 import {
   applyAiGradingPolicyRevision,
-  chooseAiGradingConfirmationOption,
   completeAiGradingProposals,
   createAiGradingPolicy,
   deleteAiGradingPolicy,
@@ -137,17 +140,57 @@ export const aiGradingHandlers = {
   }) => applyAiGradingPolicyRevision(input, requireActorUserId()),
 
   // ── 確認と反映 ───────────────────────────────────────────────
+  // 答えがそろう・発言すると、会話の次の回を AI へ送る（外部へ送る）
   /** 確認に選択肢で答える */
   "aiGrading:chooseOption": async (input: {
     confirmationId: string
     optionId: string
-  }) => chooseAiGradingConfirmationOption(input, requireActorUserId()),
+  }) => getAiGradingServices().runner.choose(input, requireActorUserId()),
 
-  /** 確認に「その他」で答え、確認に出した答案を AI に判断し直させる（外部へ送る） */
+  /** 確認に「その他」で答える */
   "aiGrading:answerOther": async (input: {
     confirmationId: string
     otherText: string
   }) => getAiGradingServices().runner.answerOther(input, requireActorUserId()),
+
+  /** 確認を「AI に任せる」 */
+  "aiGrading:delegateConfirmation": async (confirmationId: string) =>
+    getAiGradingServices().runner.delegate(
+      confirmationId,
+      requireActorUserId()
+    ),
+
+  /** 確認に「この論点はこだわる」と答える */
+  "aiGrading:insistConfirmation": async (confirmationId: string) =>
+    getAiGradingServices().runner.insist(confirmationId, requireActorUserId()),
+
+  /** 入力欄に書いた発言を送る（設問を名指さなければ回の全設問） */
+  "aiGrading:sendMessage": async (input: {
+    sessionId: string
+    questionId: string | null
+    text: string
+  }) => getAiGradingServices().runner.sendMessage(input, requireActorUserId()),
+
+  /** チャットの発言をメモリに追加する（AI が今のメモリと突き合わせて反映する。設定にかかわらず反映する） */
+  "aiGrading:addToMemory": async (input: {
+    sessionId: string
+    text: string
+    questionId: string | null
+  }) => getAiGradingServices().runner.addToMemory(input, requireActorUserId()),
+  /** AI が提案したメモリの見直しを反映する */
+  "aiGrading:applyMemoryUpdate": async (updateId: string) =>
+    applyAiGradingMemoryUpdate(updateId, requireActorUserId()),
+  /** AI が提案したメモリの見直しを断る */
+  "aiGrading:dismissMemoryUpdate": async (updateId: string) =>
+    dismissAiGradingMemoryUpdate(updateId, requireActorUserId()),
+
+  /** 失敗した回を送り直す */
+  "aiGrading:retryQuestion": async (questionId: string) =>
+    getAiGradingServices().runner.retry(questionId, requireActorUserId()),
+
+  /** 「残りは任せる」 */
+  "aiGrading:delegateRest": async (sessionId: string) =>
+    getAiGradingServices().runner.delegateRest(sessionId, requireActorUserId()),
 
   /** 採点方式の変更の提案を閉じる */
   "aiGrading:dismissMethodSuggestion": async (questionId: string) =>

@@ -41,7 +41,7 @@ export function AiPolicyChangeCard({
               <>
                 <Plus
                   className="mt-0.5 size-4 shrink-0 text-emerald-600"
-                  aria-label="方針を追加"
+                  aria-label="メモリを追加"
                 />
                 <span>{change.after}</span>
               </>
@@ -50,7 +50,7 @@ export function AiPolicyChangeCard({
               <>
                 <Minus
                   className="mt-0.5 size-4 shrink-0 text-red-600"
-                  aria-label="方針を削除"
+                  aria-label="メモリを削除"
                 />
                 <span className="text-muted-foreground line-through">
                   {change.before}
@@ -61,7 +61,7 @@ export function AiPolicyChangeCard({
               <>
                 <span
                   className="mt-0.5 size-4 shrink-0"
-                  aria-label="方針を編集"
+                  aria-label="メモリを編集"
                 />
                 <span>
                   <span className="block text-muted-foreground line-through">

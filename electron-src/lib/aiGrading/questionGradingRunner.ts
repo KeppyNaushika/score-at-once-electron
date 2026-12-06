@@ -17,13 +17,17 @@ import * as crypto from "crypto"
 import * as fsPromises from "fs/promises"
 
 import {
+  type AiGradingAsk,
   buildAnswerRangeText,
+  buildConversationTurnText,
   buildQuestionGradingSchema,
   buildQuestionGradingText,
-  buildRejudgeText,
   countStreamedJudgments,
+  DELEGATE_REST_TEXT,
+  FIRST_TURN_TEXT,
   isPartialScoreStep,
   QUESTION_GRADING_SYSTEM_TEXT,
+  toAiGradingAsk,
   validateQuestionGradingResponse,
 } from "@/lib/shared/aiGrading/questionGrading"
 import type { ScaleLevelForPrompt } from "@/lib/shared/aiGrading/scaleLevelsText"
@@ -37,9 +41,13 @@ import { toScoringStatus } from "@/types/scoringStatus.types"
 import { readImageHeader } from "../imageOps"
 import {
   answerAiGradingConfirmationOther,
+  chooseAiGradingConfirmationOption,
+  createAiGradingMessage,
   createAiGradingRequest,
   createAiGradingSession,
+  delegateAiGradingConfirmation,
   getAiGradingRequestForProcessing,
+  insistAiGradingConfirmation,
   saveAiGradingResult,
   setAiGradingQuestionStatus,
   updateAiGradingRequest,
@@ -50,8 +58,17 @@ import {
   buildAnswerSheets,
   cropModelAnswer,
 } from "./answerSheetImages"
+import {
+  conversationEntriesOf,
+  type ConversationQuestion,
+  currentVerdictsOf,
+  loadConversationQuestion,
+  pendingInputOf,
+  threadsOf,
+} from "./conversationThread"
 import { toImagePart, toJsonSchemaObject } from "./gradingRequestFactory"
 import type { AiGradingJobDependencies } from "./jobDependencies"
+import { createMemoryUpdater } from "./memoryUpdater"
 import { GradingProviderError } from "./providers/providerShared"
 import type {
   GradingEffort,
@@ -214,6 +231,8 @@ function toGradingRequest(input: {
   scoringMethod: string
   fixedParts: PromptPart[]
   variableParts: PromptPart[]
+  /** 前置き（指示・模範解答・資料・答案の一覧画像）をキャッシュさせるか（会話を続けるならさせる） */
+  cacheFixedParts: boolean
 }): GradingRequest {
   return {
     customId: input.requestId,
@@ -225,8 +244,7 @@ function toGradingRequest(input: {
     systemText: QUESTION_GRADING_SYSTEM_TEXT,
     fixedParts: input.fixedParts,
     variableParts: input.variableParts,
-    // 同じ前置きで続けて送ることはほとんど無い（キャッシュへの書き込みは通常の入力より高い）
-    cacheFixedParts: false,
+    cacheFixedParts: input.cacheFixedParts,
     outputSchema: toJsonSchemaObject(
       buildQuestionGradingSchema(toScoringMethod(input.scoringMethod))
     ),
@@ -251,15 +269,11 @@ async function buildSheetChunks(
   return chunks
 }
 
-/** 依頼の答案の画像（一覧画像と、番号の範囲の文） */
-function variablePartsOf(
-  chunk: readonly AnswerSheet[],
-  extraText?: string
-): PromptPart[] {
+/** 依頼の答案の画像（一覧画像と、番号の範囲の文）。会話の前置きの最後に置く */
+function sheetPartsOf(chunk: readonly AnswerSheet[]): PromptPart[] {
   const answerNumbers = chunk.flatMap((sheet) => sheet.answerNumbers)
   return [
     ...chunk.map((sheet) => toImagePart(sheet.png)),
-    ...(extraText ? [{ kind: "text" as const, text: extraText }] : []),
     { kind: "text", text: buildAnswerRangeText(answerNumbers) },
   ]
 }
@@ -285,6 +299,7 @@ interface PreparedRequest {
 export function createQuestionGradingRunner(
   dependencies: AiGradingJobDependencies
 ) {
+  const memoryUpdater = createMemoryUpdater(dependencies)
   /** 回ごとの中止の口（その場の採点だけ。判断し直しも同じ回に足す） */
   const abortControllers = new Map<string, Set<AbortController>>()
 
@@ -293,17 +308,19 @@ export function createQuestionGradingRunner(
 
   /** 設問の状態を、依頼の進み具合から決め直す */
   async function settleQuestionStatus(questionId: string, sessionId: string) {
-    const requests = await prisma.aiGradingRequest.findMany({
-      where: { questionId },
-    })
-    const isRunning = requests.some(
+    const question = await loadConversationQuestion(questionId)
+    const isRunning = question.requests.some(
       (request) =>
         request.status === "queued" || request.status === "in_progress"
     )
     if (isRunning) return
-    const failed = requests.filter(
-      (request) => request.status === "failed" || request.status === "canceled"
-    )
+    // 会話の筋ごとに最後の回で決める（途中の回が失敗しても、その後の回が通れば戻る）
+    const failed = threadsOf(question).flatMap(({ requests }) => {
+      const last = requests.at(-1)
+      return last && (last.status === "failed" || last.status === "canceled")
+        ? [last]
+        : []
+    })
     if (failed.length > 0) {
       await setAiGradingQuestionStatus(
         questionId,
@@ -361,9 +378,9 @@ export function createQuestionGradingRunner(
         points: question.points === null ? null : Number(question.points),
         scaleLevelIds,
         answerNumbers,
-        acceptsConfirmations: request.kind === "judge",
+        ask: toAiGradingAsk(request.ask),
         acceptsMethodSuggestion:
-          request.kind === "judge" && question.session.allowMethodSuggestion,
+          request.ask === "first" && question.session.allowMethodSuggestion,
         partialScoreStep: Number(question.partialScoreStep),
       })
       if (!validation.ok) {
@@ -382,14 +399,30 @@ export function createQuestionGradingRunner(
               answer.examStudentId,
             ])
           ),
+          replyText: validation.message,
+          shownAnswerNumbers: validation.shownAnswerNumbers,
           judgments: validation.judgments,
           confirmations: validation.confirmations,
           methodSuggestion: validation.methodSuggestion,
           usage,
         })
+        if (validation.memoryNote !== "") {
+          // メモリの見直しは採点の会話を待たせない（結果はチャットに出す）
+          void memoryUpdater
+            .fromGrading({
+              sessionId: question.sessionId,
+              questionLabel: question.cropRegion.label,
+              memoryNote: validation.memoryNote,
+            })
+            .catch((error: unknown) => {
+              console.error("AI採点のメモリの見直しに失敗しました", error)
+            })
+        }
       }
     }
     await settleQuestionStatus(question.id, question.sessionId)
+    // 判断している間に先生が答えた・書いたことがあれば、続けて次の回を送る
+    await continueConversation(question.id)
   }
 
   /**
@@ -520,6 +553,7 @@ export function createQuestionGradingRunner(
       notes: string
       policyText: string
       allowMethodSuggestion: boolean
+      mode: string
     }
     cropRegionId: string
     partialScoreStep: number
@@ -580,7 +614,9 @@ export function createQuestionGradingRunner(
       const request = await createAiGradingRequest({
         questionId: input.questionId,
         kind: "judge",
+        ask: "first",
         submittedClientId: input.clientId,
+        sheetCount: chunk.length,
         answers: numbered
           .filter((answer) => numbersInChunk.has(answer.answerNumber))
           .map(({ examStudentId, answerNumber }) => ({
@@ -596,8 +632,11 @@ export function createQuestionGradingRunner(
           requestId: request.id,
           session: input.session,
           scoringMethod: source.scoringMethod,
-          fixedParts,
-          variableParts: variablePartsOf(chunk),
+          // 答案の一覧画像まで前置きに入れ、会話の次の回でも同じ前置きを読み直させる
+          fixedParts: [...fixedParts, ...sheetPartsOf(chunk)],
+          variableParts: [{ kind: "text", text: FIRST_TURN_TEXT }],
+          // バッチの結果は時間を置いて届き、次の回のときにはキャッシュが残っていないので書かない
+          cacheFixedParts: input.session.mode !== "batch",
         }),
       })
     }
@@ -748,114 +787,260 @@ export function createQuestionGradingRunner(
         ?.forEach((controller) => controller.abort())
     },
 
-    /**
-     * 確認に「その他」で答え、確認に出した答案を先生の答えに従って判断し直させる（その場で送る）
-     */
+    /** 確認に選択肢で答える（その筋の確認がそろったら、次の回を送る） */
+    async choose(
+      input: { confirmationId: string; optionId: string },
+      actorUserId: string
+    ) {
+      await chooseAiGradingConfirmationOption(input, actorUserId)
+      await continueAfterConfirmation(input.confirmationId)
+    },
+
+    /** 確認に「その他」で答える（扱いの文は次の回で AI に伝わる） */
     async answerOther(
       input: { confirmationId: string; otherText: string },
       actorUserId: string
     ) {
-      const confirmation = await answerAiGradingConfirmationOther(
-        input,
-        actorUserId
-      )
-      const { question } = confirmation
+      await answerAiGradingConfirmationOther(input, actorUserId)
+      await continueAfterConfirmation(input.confirmationId)
+    },
+
+    /** 確認を「AI に任せる」（おすすめで決める） */
+    async delegate(confirmationId: string, actorUserId: string) {
+      await delegateAiGradingConfirmation(confirmationId, actorUserId)
+      await continueAfterConfirmation(confirmationId)
+    },
+
+    /** 確認に「この論点はこだわる」と答える（次の回で AI が細かく聞く） */
+    async insist(confirmationId: string, actorUserId: string) {
+      await insistAiGradingConfirmation(confirmationId, actorUserId)
+      await continueAfterConfirmation(confirmationId)
+    },
+
+    /**
+     * 先生が入力欄に書いた発言を残し、名指した設問（無ければ回の全設問）へ次の回を送る。
+     * 判断している最中の設問は、その回が終わってから送る
+     */
+    async sendMessage(
+      input: { sessionId: string; questionId: string | null; text: string },
+      actorUserId: string
+    ) {
+      await createAiGradingMessage(input, actorUserId)
+      await continueSession(input.sessionId, input.questionId)
+    },
+
+    /**
+     * 失敗した回を送り直す（設問の会話の筋のうち、最後の回が失敗・中止のもの）。同じ答案・同じ番号で、
+     * これまでの会話を添えて送る。最初の回が失敗していたら、最初の回の頼みごとで送る
+     */
+    async retry(questionId: string, actorUserId: string) {
+      const question = await loadConversationQuestion(questionId)
+      if (question.session.userId !== actorUserId) {
+        throw new Error("設問が見つかりません")
+      }
       const { session } = question
       if (!isGradingProviderId(session.provider)) {
         throw new Error("この回の事業者は使えません")
       }
       const providerId = session.provider
       await dependencies.resolveProvider(providerId)
-      // 判断のときに付けた番号を使う（先生にも AI にも同じ番号で伝わる）
-      const memberIds = confirmation.members.map(
-        (member) => member.examStudentId
-      )
-      const previousAnswers = await prisma.aiGradingRequestAnswer.findMany({
+      for (const thread of threadsOf(question)) {
+        const last = thread.requests.at(-1)
+        if (!last || (last.status !== "failed" && last.status !== "canceled")) {
+          continue
+        }
+        const prepared = await prepareTurnRequest(question, thread, false)
+        notify(session.id, question.id)
+        void runRealtime(session.id, providerId, [prepared]).catch(
+          (error: unknown) => {
+            console.error("AI採点の送り直しに失敗しました", error)
+          }
+        )
+      }
+    },
+
+    /** 先生がチャットの発言から「メモリに追加」を選んだ（見直しが終わるまで待つ） */
+    async addToMemory(
+      input: { sessionId: string; text: string; questionId: string | null },
+      actorUserId: string
+    ) {
+      const session = await prisma.aiGradingSession.findFirstOrThrow({
+        where: { id: input.sessionId, userId: actorUserId },
+        include: { questions: { include: { cropRegion: true } } },
+      })
+      await memoryUpdater.fromTeacher({
+        sessionId: session.id,
+        questionLabels: session.questions
+          .filter(
+            (question) =>
+              input.questionId === null || question.id === input.questionId
+          )
+          .map((question) => question.cropRegion.label),
+        text: input.text,
+      })
+    },
+
+    /** 「残りは任せる」: 答えていない確認を全部任せ、全設問に判定を確定させる */
+    async delegateRest(sessionId: string, actorUserId: string) {
+      const unanswered = await prisma.aiGradingConfirmation.findMany({
         where: {
-          examStudentId: { in: memberIds },
-          request: { questionId: question.id, kind: "judge" },
+          answeredAt: null,
+          question: { sessionId, session: { userId: actorUserId } },
         },
       })
-      const numberOf = new Map(
-        previousAnswers.map((answer) => [
-          answer.examStudentId,
-          answer.answerNumber,
-        ])
+      for (const confirmation of unanswered) {
+        await delegateAiGradingConfirmation(confirmation.id, actorUserId)
+      }
+      await createAiGradingMessage(
+        { sessionId, questionId: null, text: DELEGATE_REST_TEXT },
+        actorUserId
       )
-      const source = await loadQuestionSource(question.cropRegionId)
-      const imagePathOf = new Map(
-        source.examPage.studentAnswerImages.map((answerImage) => [
-          answerImage.examStudentId,
-          answerImage.imagePath,
-        ])
-      )
-      const numbered = memberIds.flatMap((examStudentId) => {
-        const answerNumber = numberOf.get(examStudentId)
-        const imagePath = imagePathOf.get(examStudentId)
-        return answerNumber === undefined || imagePath === undefined
+      await continueSession(sessionId, null)
+    },
+  }
+
+  /** 確認に答えたあと、その設問の会話を続けるかを見る */
+  async function continueAfterConfirmation(confirmationId: string) {
+    const confirmation = await prisma.aiGradingConfirmation.findUniqueOrThrow({
+      where: { id: confirmationId },
+      include: { question: true },
+    })
+    notify(confirmation.question.sessionId, confirmation.questionId)
+    await continueConversation(confirmation.questionId)
+  }
+
+  /** 回の設問（名指した設問だけ、または全設問）の会話を続けるかを見る */
+  async function continueSession(sessionId: string, questionId: string | null) {
+    const questions = await prisma.aiGradingQuestion.findMany({
+      where: { sessionId, ...(questionId ? { id: questionId } : {}) },
+    })
+    for (const question of questions) {
+      await continueConversation(question.id)
+    }
+  }
+
+  /**
+   * 設問の会話の筋ごとに、先生の新しい入力があれば次の回を送る（docs/vlm-grading-design.md §3-4b）。
+   * 判断している最中の筋は、その回が終わったとき（applyResponse）にもう一度見る
+   */
+  async function continueConversation(questionId: string) {
+    const question = await loadConversationQuestion(questionId)
+    const { session } = question
+    if (!isGradingProviderId(session.provider)) return
+    const providerId = session.provider
+    for (const thread of threadsOf(question)) {
+      const pending = pendingInputOf(question, thread.requests)
+      if (!pending.shouldContinue) continue
+      try {
+        await dependencies.resolveProvider(providerId)
+        const prepared = await prepareTurnRequest(
+          question,
+          thread,
+          pending.delegateRest
+        )
+        notify(session.id, question.id)
+        void runRealtime(session.id, providerId, [prepared]).catch(
+          (error: unknown) => {
+            console.error("AI採点の会話の次の回に失敗しました", error)
+          }
+        )
+      } catch (error) {
+        console.error("AI採点の会話の次の回を送れませんでした", error)
+      }
+    }
+  }
+
+  /** 会話の次の回の依頼を作る（最初の回と同じ答案・同じ番号・同じ前置きで、これまでの会話を添える） */
+  async function prepareTurnRequest(
+    question: ConversationQuestion,
+    thread: ReturnType<typeof threadsOf>[number],
+    delegateRest: boolean
+  ): Promise<PreparedRequest> {
+    const { session } = question
+    const source = await loadQuestionSource(question.cropRegionId)
+    const imagePathOf = new Map(
+      source.examPage.studentAnswerImages.map((answerImage) => [
+        answerImage.examStudentId,
+        answerImage.imagePath,
+      ])
+    )
+    const numbered = [...thread.judgeRequest.answers]
+      .sort((left, right) => left.answerNumber - right.answerNumber)
+      .flatMap((answer) => {
+        const imagePath = imagePathOf.get(answer.examStudentId)
+        return imagePath === undefined
           ? []
           : [
               {
-                examStudentId,
-                answerNumber,
+                examStudentId: answer.examStudentId,
+                answerNumber: answer.answerNumber,
                 imagePath: dependencies.resolveDataPath(imagePath),
               },
             ]
       })
-      if (numbered.length === 0) {
-        throw new Error("確認に出した答案の画像が見つかりません")
-      }
-      numbered.sort((left, right) => left.answerNumber - right.answerNumber)
-      const materials = await prisma.aiGradingMaterial.findMany({
-        where: { sessionId: session.id },
-        orderBy: { sortOrder: "asc" },
-      })
-      const fixedParts = await buildFixedParts({
-        source,
-        notes: session.notes,
-        policyText: session.policyText,
-        allowMethodSuggestion: false,
-        partialScoreStep: Number(question.partialScoreStep),
-        materialImagePaths: materials.map((material) => material.imagePath),
-        dependencies,
-      })
-      const chunks = await buildSheetChunks(numbered, source)
-      const request = await createAiGradingRequest({
-        questionId: question.id,
-        kind: "rejudge",
-        submittedClientId: dependencies.getClientId(),
-        answers: numbered.map(({ examStudentId, answerNumber }) => ({
-          examStudentId,
-          answerNumber,
-        })),
-      })
-      await setAiGradingQuestionStatus(question.id, "rejudging")
-      notify(session.id, question.id)
-      const prepared: PreparedRequest = {
+    if (numbered.length === 0) {
+      throw new Error("会話の答案の画像が見つかりません")
+    }
+    const fixedParts = await buildFixedParts({
+      source,
+      notes: session.notes,
+      policyText: session.policyText,
+      allowMethodSuggestion: session.allowMethodSuggestion,
+      partialScoreStep: Number(question.partialScoreStep),
+      materialImagePaths: session.materials.map(
+        (material) => material.imagePath
+      ),
+      dependencies,
+    })
+    const chunks = await buildSheetChunks(numbered, source)
+    // 最初の回が通っていなければ（失敗からの送り直し）、最初の回の頼みごとで送る
+    const ask: AiGradingAsk = !thread.requests.some(
+      (candidate) => candidate.status === "ended"
+    )
+      ? "first"
+      : delegateRest
+        ? "all"
+        : "changes"
+    const request = await createAiGradingRequest({
+      questionId: question.id,
+      kind: "turn",
+      ask,
+      submittedClientId: dependencies.getClientId(),
+      sheetCount: chunks.flat().length,
+      answers: numbered.map(({ examStudentId, answerNumber }) => ({
+        examStudentId,
+        answerNumber,
+      })),
+    })
+    await setAiGradingQuestionStatus(question.id, "rejudging")
+    return {
+      requestId: request.id,
+      sessionId: session.id,
+      questionId: question.id,
+      gradingRequest: toGradingRequest({
         requestId: request.id,
-        sessionId: question.sessionId,
-        questionId: question.id,
-        gradingRequest: toGradingRequest({
-          requestId: request.id,
-          session,
-          scoringMethod: question.scoringMethod,
-          fixedParts,
-          variableParts: variablePartsOf(
-            chunks.flat(),
-            buildRejudgeText({
-              confirmationTitle: confirmation.title,
-              questionText: confirmation.questionText,
-              teacherInstruction: confirmation.otherText,
-              answerNumbers: numbered.map((answer) => answer.answerNumber),
-            })
-          ),
-        }),
-      }
-      void runRealtime(session.id, providerId, [prepared]).catch(
-        (error: unknown) => {
-          console.error("AI採点の判断し直しに失敗しました", error)
-        }
-      )
-    },
+        session,
+        scoringMethod: question.scoringMethod,
+        fixedParts: [...fixedParts, ...sheetPartsOf(chunks.flat())],
+        variableParts: [
+          {
+            kind: "text",
+            text:
+              ask === "first"
+                ? FIRST_TURN_TEXT
+                : buildConversationTurnText({
+                    entries: conversationEntriesOf(question, thread.requests),
+                    currentVerdicts: currentVerdictsOf(
+                      question,
+                      thread.requests
+                    ),
+                    ask,
+                    answerCount: numbered.length,
+                  }),
+          },
+        ],
+        cacheFixedParts: true,
+      }),
+    }
   }
 }

@@ -36,8 +36,8 @@ const sameIds = (left: readonly string[], right: readonly string[]) =>
   left.every((policyId) => right.includes(policyId))
 
 /**
- * 採点の方針の変更を AI に依頼する（チャットのように）。AI の案は変更の札で見せ、
- * 先生が「適用する」まで方針は変わらない。送るのは方針の文面と依頼内容だけ
+ * メモリの変更を AI に依頼する（チャットのように）。AI の案は変更の札で見せ、
+ * 先生が「適用する」まで方針は変わらない。送るのはメモリの文面と依頼内容だけ
  */
 export function AiPolicyChat({ policies }: AiPolicyChatProps) {
   const requestRevision = useMutation(requestAiPolicyRevisionMutation())
@@ -144,7 +144,7 @@ export function AiPolicyChat({ policies }: AiPolicyChatProps) {
         <Textarea
           value={draft}
           rows={2}
-          placeholder="AI に変更を依頼（例：似た方針をまとめて）"
+          placeholder="AI に変更を依頼（例：似た決まりをまとめて）"
           aria-label="AI への変更依頼"
           className="resize-none pr-12"
           onChange={(event) => setDraft(event.target.value)}

@@ -6,6 +6,7 @@ import type {
   AiGradingConfirmationRow,
   AiGradingQuestionRow,
 } from "@/components/exams/07-score-at-once/AiGrading/utils/aiProposals"
+import type { AiGradingSessionRow } from "@/queries/aiGrading"
 
 const FIXED_DATE = new Date("2026-12-01T00:00:00.000Z")
 export const QUESTION_CROP_REGION_ID = "crop-region-1"
@@ -25,6 +26,7 @@ export function makeJudgment(
     scaleLevelId: null,
     reading: "x = 2, 3",
     reason: "模範解答と同じ答え。",
+    provisional: false,
     createdAt: FIXED_DATE,
     updatedAt: FIXED_DATE,
     ...overrides,
@@ -44,6 +46,9 @@ export function makeConfirmation(
     sortOrder: 0,
     otherText: "",
     answeredAt: null,
+    blocking: false,
+    delegatedAt: null,
+    insistedAt: null,
     createdAt: FIXED_DATE,
     updatedAt: FIXED_DATE,
     options: [
@@ -139,6 +144,10 @@ export function makeQuestion(
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
         errorMessage: "",
+        replyText: "",
+        replyAnswers: [],
+        sheetCount: 1,
+        ask: "first",
         endedAt: FIXED_DATE,
         createdAt: FIXED_DATE,
         updatedAt: FIXED_DATE,
@@ -156,6 +165,31 @@ export function makeQuestion(
     ],
     judgments: [makeJudgment("exam-student-1"), makeJudgment("exam-student-2")],
     confirmations: [],
+    ...overrides,
+  }
+}
+
+/** AI採点の回の行（設問・先生の発言を渡す） */
+export function makeSession(
+  overrides: Partial<AiGradingSessionRow> = {}
+): AiGradingSessionRow {
+  return {
+    id: "session-1",
+    examId: "exam-1",
+    userId: "user-1",
+    provider: "anthropic",
+    model: "claude-opus-5-5",
+    effort: "medium",
+    mode: "realtime",
+    notes: "",
+    policyText: "",
+    allowMethodSuggestion: true,
+    createdAt: FIXED_DATE,
+    updatedAt: FIXED_DATE,
+    materials: [],
+    messages: [],
+    memoryUpdates: [],
+    questions: [makeQuestion()],
     ...overrides,
   }
 }

@@ -167,7 +167,7 @@ describe("applyAiGradingPolicyRevision", () => {
         },
         userId
       )
-    ).rejects.toThrow("AI への依頼後に採点の方針が変更されました")
+    ).rejects.toThrow("AI への依頼後にメモリが変更されました")
     expect(
       (await listAiGradingPolicies(userId)).map((policy) => policy.text)
     ).toEqual(["A", "後から足した"])

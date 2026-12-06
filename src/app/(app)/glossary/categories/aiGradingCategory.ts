@@ -26,6 +26,8 @@ export const AI_GRADING_CATEGORY: GlossaryCategory<AiGradingTermId> = {
     aiGradingPolicy: [
       table("AiGradingPolicy"),
       column("AiGradingSession", "policyText"),
+      table("AiGradingMemoryUpdate"),
+      table("AiGradingMemoryChange"),
     ],
     aiGradingJudgment: [
       table("AiGradingJudgment"),

@@ -33,6 +33,8 @@ export interface AiProposal {
   reason: string
   /** 確認で先生が選んだ扱いで決まったか */
   decidedByConfirmation: boolean
+  /** 後から直せる論点をおすすめで仮に決めた判定か */
+  provisional: boolean
 }
 
 /** 設問の、画面に出す状態 */
@@ -75,7 +77,7 @@ export function phaseLabel(phase: AiQuestionPhase): string {
   switch (phase.kind) {
     case "running":
       return phase.status === "rejudging"
-        ? "判断し直し中"
+        ? "AI が考え中"
         : phase.status === "queued"
           ? "準備中"
           : "AI が判断中"
@@ -113,6 +115,7 @@ export function proposalsOfQuestion(
       reading: judgment.reading,
       reason: judgment.reason,
       decidedByConfirmation: false,
+      provisional: judgment.provisional,
     })
   })
   question.confirmations.forEach((confirmation) => {
@@ -128,6 +131,7 @@ export function proposalsOfQuestion(
         reading: proposal?.reading ?? "",
         reason: chosen.description || chosen.label,
         decidedByConfirmation: true,
+        provisional: false,
       })
     })
   })

@@ -5,10 +5,10 @@ import { scopeKeys } from "./keys"
 import { questionScoresScope } from "./scoring"
 
 /**
- * AI採点（VLM 採点）の回・採点の方針・資料の画像・確認・反映（docs/vlm-grading-design.md）。
+ * AI採点（VLM 採点）の回・メモリ・資料の画像・確認・反映（docs/vlm-grading-design.md）。
  *
  * 回は試験ごと・先生ごとに1本のキーへ載せる（タブは試験で1つ）。どの書き込みもその試験の回の
- * 一覧を古くする。採点の方針は先生ごとで試験をまたぐので、試験のまとまりの外に置く。
+ * 一覧を古くする。メモリは先生ごとで試験をまたぐので、試験のまとまりの外に置く。
  *
  * 対応する preload は `electron-src/preload-apis/aiGradingApi.ts`。
  */
@@ -31,7 +31,7 @@ export const myAiGradingUsageQuery = () =>
     queryFn: () => window.electronAPI.aiGrading.listMyUsage(),
   })
 
-/** 自分の採点の方針（並び順） */
+/** 自分のメモリ（並び順） */
 export const aiGradingPoliciesQuery = () =>
   queryOptions({
     queryKey: ["aiGradingPolicies"] as const,
@@ -121,7 +121,7 @@ export const createAiGradingPolicyMutation = () =>
       window.electronAPI.aiGrading.createPolicy(text),
     meta: {
       invalidates: [aiGradingPoliciesQuery().queryKey],
-      errorMessage: "採点の方針を足せませんでした",
+      errorMessage: "メモリを追加できませんでした",
     },
   })
 
@@ -131,7 +131,7 @@ export const updateAiGradingPolicyMutation = () =>
       window.electronAPI.aiGrading.updatePolicy(input),
     meta: {
       invalidates: [aiGradingPoliciesQuery().queryKey],
-      errorMessage: "採点の方針を直せませんでした",
+      errorMessage: "メモリを直せませんでした",
     },
   })
 
@@ -141,16 +141,16 @@ export const deleteAiGradingPolicyMutation = () =>
       window.electronAPI.aiGrading.deletePolicy(policyId),
     meta: {
       invalidates: [aiGradingPoliciesQuery().queryKey],
-      errorMessage: "採点の方針を消せませんでした",
+      errorMessage: "メモリを消せませんでした",
     },
   })
 
-/** AI が返した、採点の方針の書き直しの案 */
+/** AI が返した、メモリの書き直しの案 */
 export type AiPolicyRevisionProposal = Awaited<
   ReturnType<typeof window.electronAPI.aiGrading.requestPolicyRevision>
 >
 
-/** 採点の方針の変更を AI に依頼する（案を受け取るだけで、DB には書かない） */
+/** メモリの変更を AI に依頼する（案を受け取るだけで、DB には書かない） */
 export const requestAiPolicyRevisionMutation = () =>
   defineMutation({
     mutationFn: (
@@ -164,7 +164,7 @@ export const requestAiPolicyRevisionMutation = () =>
     },
   })
 
-/** 書き直しの案を、採点の方針の一覧へまとめて適用する */
+/** 書き直しの案を、メモリの一覧へまとめて適用する */
 export const applyAiPolicyRevisionMutation = () =>
   defineMutation({
     mutationFn: (
@@ -174,7 +174,7 @@ export const applyAiPolicyRevisionMutation = () =>
     ) => window.electronAPI.aiGrading.applyPolicyRevision(input),
     meta: {
       invalidates: [aiGradingPoliciesQuery().queryKey],
-      errorMessage: "採点の方針を変更できませんでした",
+      errorMessage: "メモリを変更できませんでした",
     },
   })
 
@@ -189,7 +189,7 @@ export const chooseAiGradingOptionMutation = (examId: string) =>
     },
   })
 
-/** 確認に「その他」で答える（外部へ送り、確認に出した答案を判断し直させる） */
+/** 確認に「その他」で答える（答えがそろうと、会話の次の回を外部へ送る） */
 export const answerAiGradingOtherMutation = (examId: string) =>
   defineMutation({
     mutationFn: (input: { confirmationId: string; otherText: string }) =>
@@ -199,7 +199,127 @@ export const answerAiGradingOtherMutation = (examId: string) =>
         aiGradingSessionsQuery(examId).queryKey,
         myAiGradingUsageQuery().queryKey,
       ],
-      errorMessage: "AI に判断し直させられませんでした",
+      errorMessage: "確認に答えられませんでした",
+    },
+  })
+
+/** 確認を「AI に任せる」（おすすめで決める） */
+export const delegateAiGradingConfirmationMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (confirmationId: string) =>
+      window.electronAPI.aiGrading.delegateConfirmation(confirmationId),
+    meta: {
+      // 次の回を送ると使用量も増える
+      invalidates: [
+        aiGradingSessionsQuery(examId).queryKey,
+        myAiGradingUsageQuery().queryKey,
+      ],
+      errorMessage: "AI に任せられませんでした",
+    },
+  })
+
+/** 確認に「この論点はこだわる」と答える */
+export const insistAiGradingConfirmationMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (confirmationId: string) =>
+      window.electronAPI.aiGrading.insistConfirmation(confirmationId),
+    meta: {
+      // 次の回を送ると使用量も増える
+      invalidates: [
+        aiGradingSessionsQuery(examId).queryKey,
+        myAiGradingUsageQuery().queryKey,
+      ],
+      errorMessage: "確認に答えられませんでした",
+    },
+  })
+
+/** 入力欄に書いた発言を送る */
+export const sendAiGradingMessageMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (input: {
+      sessionId: string
+      questionId: string | null
+      text: string
+    }) => window.electronAPI.aiGrading.sendMessage(input),
+    meta: {
+      // 次の回を送ると使用量も増える
+      invalidates: [
+        aiGradingSessionsQuery(examId).queryKey,
+        myAiGradingUsageQuery().queryKey,
+      ],
+      errorMessage: "発言を送れませんでした",
+    },
+  })
+
+/** 失敗した回を送り直す */
+export const retryAiGradingQuestionMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (questionId: string) =>
+      window.electronAPI.aiGrading.retryQuestion(questionId),
+    meta: {
+      invalidates: [
+        aiGradingSessionsQuery(examId).queryKey,
+        myAiGradingUsageQuery().queryKey,
+      ],
+      errorMessage: "送り直せませんでした",
+    },
+  })
+
+/** チャットの発言をメモリに追加する（AI が今のメモリと突き合わせて反映する） */
+export const addToAiGradingMemoryMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (input: {
+      sessionId: string
+      text: string
+      questionId: string | null
+    }) => window.electronAPI.aiGrading.addToMemory(input),
+    meta: {
+      invalidates: [
+        aiGradingSessionsQuery(examId).queryKey,
+        aiGradingPoliciesQuery().queryKey,
+        myAiGradingUsageQuery().queryKey,
+      ],
+      errorMessage: "メモリに追加できませんでした",
+    },
+  })
+
+/** AI が提案したメモリの見直しを反映する */
+export const applyAiGradingMemoryUpdateMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (updateId: string) =>
+      window.electronAPI.aiGrading.applyMemoryUpdate(updateId),
+    meta: {
+      invalidates: [
+        aiGradingSessionsQuery(examId).queryKey,
+        aiGradingPoliciesQuery().queryKey,
+      ],
+      errorMessage: "メモリに追加できませんでした",
+    },
+  })
+
+/** AI が提案したメモリの見直しを断る */
+export const dismissAiGradingMemoryUpdateMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (updateId: string) =>
+      window.electronAPI.aiGrading.dismissMemoryUpdate(updateId),
+    meta: {
+      invalidates: [aiGradingSessionsQuery(examId).queryKey],
+      errorMessage: "提案を閉じられませんでした",
+    },
+  })
+
+/** 「残りは任せる」 */
+export const delegateRestAiGradingMutation = (examId: string) =>
+  defineMutation({
+    mutationFn: (sessionId: string) =>
+      window.electronAPI.aiGrading.delegateRest(sessionId),
+    meta: {
+      // 次の回を送ると使用量も増える
+      invalidates: [
+        aiGradingSessionsQuery(examId).queryKey,
+        myAiGradingUsageQuery().queryKey,
+      ],
+      errorMessage: "AI に任せられませんでした",
     },
   })
 

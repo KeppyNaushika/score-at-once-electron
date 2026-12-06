@@ -18,6 +18,9 @@ import {
   type ScaleLevelForPrompt,
 } from "./scaleLevelsText"
 
+/** AI の返事で見せる答案の上限 */
+export const MAX_SHOWN_ANSWERS = 6
+
 /** 判定に使える状態（類型方式でない設問）。保留は先生が確認で選んだときだけ付く */
 const POINT_JUDGMENT_STATUSES = [
   "correct",
@@ -82,13 +85,24 @@ export const QUESTION_GRADING_SYSTEM_TEXT = [
   "- 白紙、または消した跡だけの答案は無答（no_answer）にします。",
   "- 判定には、答案から読み取ったことと、配点理由を付けてください。配点理由は、なぜその判定にしたかを先生が読んで分かるように書きます。部分点や誤答なら、何が足りないか、どこで誤ったかを書きます。",
   "",
-  "## 先生への確認",
-  "- 採点の方針や資料からは決めきれず、判断が割れるものだけを、先生への確認にします。無ければ確認は空で構いません。",
+  "## 先生との会話",
+  "- あなたは先生と会話しながら、採点基準をすり合わせていきます。一度に全部を決めず、大事な論点から順に、だんだん細かいところへ進みます。",
+  "- 毎回、message に先生への説明を書きます。何を見て何をしたか、前回から何が変わったか（どの判定が何件変わったか）を、2〜4文の話し言葉で伝えます。",
+  `- 説明の中で特定の答案に触れるときは「番号3の答案」のように番号で示し、その番号を showAnswers に入れます（先生の画面に、その答案の画像が番号付きで出ます。多くても${MAX_SHOWN_ANSWERS}件）。触れなければ空にします。`,
+  "- 採点の方針や資料からは決めきれず、判断が割れる論点だけを、先生への確認（confirmations）にします。聞くことが無ければ空にします。",
+  "- 論点ごとに、先に聞くか、仮に判定して後で聞くかを決めます。",
+  "  - 分からないまま判定すると大きく外れる論点（何を正答とするかが割れている、など）は blocking を true にし、その確認に出した答案は判定しません（judgments に入れません）。",
+  "  - 仮に判定しても後から直せば済む論点（表記のゆれ、細かい部分点など）は blocking を false にし、確認に出した答案も、おすすめの選択肢と同じ判定を provisional を true にして付けます。",
+  "- 確認は、blocking の論点を先に、そのあとは掛かる答案の多い順に並べます。一度に出す確認は、多くても3件にします。残りは次の回に聞きます。",
   "- 同じ理由で迷う答案は1つの確認にまとめます。",
   "- 確認には、短い見出し、問い（「この◯件はどう扱いますか。」の形）、2〜4個の選択肢を付けます。おすすめの選択肢があれば先頭に置き、recommended を true にします。",
   "- 選択肢の名前は「〜にする」の形で、名前だけで何をどう判定するかが分かるようにし、説明は「〜と判定します。」の形で1文にします。",
   "- 字が読み取れず判断できないものに限り、保留（pending）にする選択肢を入れてもかまいません。",
-  "- 確認に出した答案にも判定を付けてください。その判定は、おすすめの選択肢（無ければ最初の選択肢）と同じにします。",
+  "- 確信を持って決めた判定は provisional を false にします。",
+  "",
+  "## 先生のメモリ",
+  "- 先生の発言・確認への答え・気をつけてほしいことの中に、この設問に限らず、ほかの試験・設問でも先生が使いそうな採点の決まりがあれば、memoryNote にその決まりを1文で書きます（先生のメモリに残すか、アプリが先生に聞きます）。",
+  "- 毎回書く必要はありません。本当に覚えておく価値があるときだけ書き、無ければ空にします。一度きりの扱い・この答案だけの判断・先生が AI に任せた論点・既に採点の方針にある決まりは書きません。",
 ].join("\n")
 
 /**
@@ -120,7 +134,8 @@ function scoringSection(context: QuestionGradingContext): string {
     "## 配点",
     `この設問の配点は ${context.points ?? "（未設定）"} 点です。`,
     "判定は correct（満点）・partial（部分点）・incorrect（0点）・no_answer（無答）のどれかです。",
-    `部分点のときだけ score に 0 より大きく配点より小さい点（${context.partialScoreStep} 点刻み）を入れ、ほかは null にします。scaleLevelId は null にします。`,
+    `部分点のときだけ score に 0 以上で配点より小さい点（${context.partialScoreStep} 点刻み）を入れ、ほかは null にします。scaleLevelId は null にします。`,
+    "誤答（incorrect）と部分点0点（partial で score が 0）は別の判定で、答案に返る印も違います（誤答は×、部分点は△）。正しい部分を含むが点を与えない答案は部分点0点、正しい部分が無い答案は誤答にします。どちらにするかを資料や採点の方針から決めきれないときは、先生への確認にします。",
     `部分点の点は ${context.partialScoreStep} 点刻みにします（例：${partialScoreExample(context.partialScoreStep)}）。確認の選択肢の点も同じです。`,
   ].join("\n")
 }
@@ -195,20 +210,96 @@ export function buildAnswerRangeText(answerNumbers: readonly number[]): string {
   ].join("\n")
 }
 
-/** 確認の「その他」で、先生の指示に従って判断し直させる文 */
-export function buildRejudgeText(input: {
-  confirmationTitle: string
-  questionText: string
-  teacherInstruction: string
-  answerNumbers: readonly number[]
+/** 「残りは任せる」の発言（画面がこの文で発言を残し、main はこの文で見分ける） */
+export const DELEGATE_REST_TEXT = "残りの論点はすべて AI に任せます。"
+
+/** 会話の最初の回に、答案の画像の後ろに置く頼みごと */
+/**
+ * 依頼で AI に頼んだこと（依頼の行の ask に残す。チャットに何を頼んだかを出し、何件の判定が返るはずかを決める）。
+ * - first: 会話の最初の回。判定できる答案の判定と、先に確かめたいことの確認（何件判定するかは AI が決める）
+ * - changes: 次の回。先生の答え・発言を踏まえて、変わる判定だけと、次の確認
+ * - all: 「残りは任せる」の後。確認を出さず、送った答案すべての判定を確定する
+ */
+export const AI_GRADING_ASKS = ["first", "changes", "all"] as const
+export type AiGradingAsk = (typeof AI_GRADING_ASKS)[number]
+
+export function toAiGradingAsk(ask: string): AiGradingAsk {
+  return AI_GRADING_ASKS.find((candidate) => candidate === ask) ?? "first"
+}
+
+export const FIRST_TURN_TEXT = [
+  "## 今回してほしいこと",
+  "- 全員分の答案を見比べ、判定できる答案の判定を返してください。先に詰める論点（blocking）の確認に出した答案は判定しないでください。それ以外の答案は、迷うものもおすすめの扱いで仮に判定してください（provisional を true に）。",
+  "- 先生に確かめたいことがあれば確認として返してください（多くても3件。大事な論点から）。",
+  "- message には、答案を見て分かったこと（答え方がどう分かれているか、など）と、何を判定し何を先に聞くかを、先生に伝える文を書いてください。",
+].join("\n")
+
+/** 会話の1つ（古い順に並べて、2回目からの依頼に添える） */
+export type ConversationEntry =
+  /** AI から先生への説明 */
+  | { kind: "ai"; text: string }
+  /** AI から先生への確認 */
+  | {
+      kind: "question"
+      title: string
+      questionText: string
+      answerNumbers: readonly number[]
+      blocking: boolean
+    }
+  /** 確認への先生の答え（選んだ選択肢・「その他」の文・任せる・こだわる） */
+  | { kind: "answer"; title: string; answer: string }
+  /** 先生が入力欄に書いたこと */
+  | { kind: "teacher"; text: string }
+
+/** 今の判定の一覧の1行 */
+export interface CurrentVerdictLine {
+  answerNumber: number
+  /** 判定の言い方（「正答」「部分点 2点」「類型 A」など）。まだ判定していなければ null */
+  verdictLabel: string | null
+  provisional: boolean
+}
+
+/** 会話の2回目から、答案の画像の後ろに置く文（これまでの会話・今の判定・頼みごと） */
+export function buildConversationTurnText(input: {
+  entries: readonly ConversationEntry[]
+  currentVerdicts: readonly CurrentVerdictLine[]
+  /** 頼むこと（changes か all） */
+  ask: Exclude<AiGradingAsk, "first">
+  /** 送った答案の数（all のとき、番号 1〜N のすべてを返させる） */
+  answerCount: number
 }): string {
+  const conversation = input.entries.map((entry) => {
+    switch (entry.kind) {
+      case "ai":
+        return `あなた: ${entry.text}`
+      case "question":
+        return `あなたの確認「${entry.title}」${entry.blocking ? "（先に詰める論点）" : ""}: ${entry.questionText}（番号 ${entry.answerNumbers.join("・")}）`
+      case "answer":
+        return `先生の答え（「${entry.title}」へ）: ${entry.answer}`
+      case "teacher":
+        return `先生: ${entry.text}`
+    }
+  })
+  const verdicts = input.currentVerdicts.map((line) =>
+    line.verdictLabel === null
+      ? `番号 ${line.answerNumber}: まだ判定していない`
+      : `番号 ${line.answerNumber}: ${line.verdictLabel}${line.provisional ? "（仮）" : ""}`
+  )
   return [
-    "## 先生への確認と、先生の答え",
-    `確認「${input.confirmationTitle}」: ${input.questionText}`,
-    `先生の答え: ${input.teacherInstruction.trim()}`,
+    "## これまでの会話",
+    ...conversation,
     "",
-    `この確認に出した答案（番号 ${input.answerNumbers.join("・")}）を、先生の答えに従って判定し直してください。`,
-    "確認は返さず、confirmations は空にしてください。",
+    "## 今の判定",
+    ...verdicts,
+    "",
+    "## 今回してほしいこと",
+    "- 先生の最新の答えと発言を踏まえて、変わる判定だけを judgments に返してください（変わらない判定は返さなくてよい）。まだ判定していない答案は、決められるようになったら判定してください。",
+    "- 先生が「AI に任せる」と答えた論点は、おすすめの扱いで決めて確定し（provisional は false）、もう聞かないでください。",
+    "- 先生が「この論点はこだわる」と答えた論点は、答案を少しずつに分けて、細かく確認してください。",
+    input.ask === "all"
+      ? `- 先生は残りの論点をすべてあなたに任せました。確認は返さず（confirmations は空）、番号 1〜${input.answerCount} のすべての答案の判定を judgments に返して確定してください（変わらない判定も返す。provisional は false）。`
+      : "- 次に確かめたいことがあれば、確認として返してください。もう聞くことが無ければ confirmations は空にしてください。",
+    "- message には、今回何が変わったかを先生に伝える文を書いてください。",
   ].join("\n")
 }
 
@@ -231,6 +322,10 @@ export function buildQuestionGradingSchema(
       score: nullableNumber,
       scaleLevelId: nullableString,
       reason: { type: "string", description: "配点理由" },
+      provisional: {
+        type: "boolean",
+        description: "後から直せる論点をおすすめで仮に決めた判定か",
+      },
     },
     required: [
       "answer",
@@ -239,6 +334,7 @@ export function buildQuestionGradingSchema(
       "score",
       "scaleLevelId",
       "reason",
+      "provisional",
     ],
     additionalProperties: false,
   }
@@ -272,14 +368,25 @@ export function buildQuestionGradingSchema(
         items: { type: "integer" },
         description: "確認に出す答案の番号",
       },
+      blocking: {
+        type: "boolean",
+        description:
+          "先に詰める論点か（true なら、確認に出した答案は判定しない）",
+      },
       options: { type: "array", items: option },
     },
-    required: ["title", "question", "answers", "options"],
+    required: ["title", "question", "answers", "blocking", "options"],
     additionalProperties: false,
   }
   return {
     type: "object",
     properties: {
+      message: { type: "string", description: "先生への説明" },
+      showAnswers: {
+        type: "array",
+        items: { type: "integer" },
+        description: "説明で触れた答案の番号（先生に画像を見せる）",
+      },
       judgments: { type: "array", items: judgment },
       confirmations: { type: "array", items: confirmation },
       suggestedScoringMethod: {
@@ -288,12 +395,19 @@ export function buildQuestionGradingSchema(
         description: "採点方式の変更の提案（要らなければ none）",
       },
       suggestionReason: { type: "string", description: "提案の理由" },
+      memoryNote: {
+        type: "string",
+        description: "先生のメモリに残す価値のある採点の決まり（無ければ空）",
+      },
     },
     required: [
+      "message",
+      "showAnswers",
       "judgments",
       "confirmations",
       "suggestedScoringMethod",
       "suggestionReason",
+      "memoryNote",
     ],
     additionalProperties: false,
   }
@@ -312,6 +426,8 @@ export interface ValidatedJudgment extends GradingVerdict {
   answerNumber: number
   reading: string
   reason: string
+  /** 後から直せる論点をおすすめで仮に決めた判定か */
+  provisional: boolean
 }
 
 export interface ValidatedConfirmationOption extends GradingVerdict {
@@ -324,6 +440,8 @@ export interface ValidatedConfirmation {
   title: string
   questionText: string
   answerNumbers: number[]
+  /** 先に詰める論点か（確認に出した答案は判定しない） */
+  blocking: boolean
   options: ValidatedConfirmationOption[]
 }
 
@@ -336,6 +454,12 @@ export interface MethodSuggestion {
 export type QuestionGradingValidation =
   | {
       ok: true
+      /** 先生への説明 */
+      message: string
+      /** 説明で触れた答案の番号（送った番号だけ。並び順のまま、多くても MAX_SHOWN_ANSWERS 件） */
+      shownAnswerNumbers: number[]
+      /** 先生のメモリに残す価値があると AI が書いた決まり（無ければ空） */
+      memoryNote: string
       judgments: ValidatedJudgment[]
       confirmations: ValidatedConfirmation[]
       /** 採点方式の変更の提案（無い・断っている・今と同じ方式なら null） */
@@ -351,8 +475,11 @@ export interface QuestionGradingRules {
   scaleLevelIds: readonly string[]
   /** 送った答案の番号（全員分の判定がそろっているかを見る） */
   answerNumbers: readonly number[]
-  /** 確認を受け付けるか（判断し直しでは受け付けない） */
-  acceptsConfirmations: boolean
+  /**
+   * AI に頼んだこと。first は判定も確認も無い返事を断る（判定の欠けは断らない。判定待ちとして残る）。
+   * changes は変わった判定だけを返せばよい。all は確認を受け付けず、送った答案すべての判定を求める
+   */
+  ask: AiGradingAsk
   /** 採点方式の変更の提案を受け付けるか（断っている・判断し直しなら false） */
   acceptsMethodSuggestion: boolean
   /** 部分点の刻み（点） */
@@ -403,11 +530,11 @@ function verdictOf(
     if (
       typeof score !== "number" ||
       rules.points === null ||
-      score <= 0 ||
+      score < 0 ||
       score >= rules.points ||
       !isMultipleOfStep(score, rules.partialScoreStep)
     ) {
-      return `${where}: 部分点は 0 より大きく配点より小さい ${rules.partialScoreStep} 点刻みにしてください`
+      return `${where}: 部分点は 0 以上で配点より小さい ${rules.partialScoreStep} 点刻みにしてください`
     }
     return { status: verdictStatus, partialScore: score, scaleLevelId: null }
   }
@@ -463,24 +590,20 @@ export function validateQuestionGradingResponse(
       answerNumber,
       reading: textOf(rawJudgment.reading),
       reason: textOf(rawJudgment.reason),
+      provisional: rawJudgment.provisional === true,
       ...verdict,
     })
-  }
-  const missing = rules.answerNumbers.filter(
-    (answerNumber) => !seenNumbers.has(answerNumber)
-  )
-  if (missing.length > 0) {
-    reasons.push(`判定が無い番号があります: ${missing.join("・")}`)
   }
 
   const confirmations: ValidatedConfirmation[] = []
   const rawConfirmations = Array.isArray(parsedJson.confirmations)
     ? parsedJson.confirmations
     : []
-  if (!rules.acceptsConfirmations && rawConfirmations.length > 0) {
-    reasons.push("判断し直しでは確認を返さないでください")
+  const acceptsConfirmations = rules.ask !== "all"
+  if (!acceptsConfirmations && rawConfirmations.length > 0) {
+    reasons.push("今回は確認を返さないでください")
   }
-  if (rules.acceptsConfirmations) {
+  if (acceptsConfirmations) {
     rawConfirmations.forEach((rawConfirmation, index) => {
       const where = `確認 ${index + 1}`
       if (!isRecord(rawConfirmation)) return
@@ -537,9 +660,27 @@ export function validateQuestionGradingResponse(
         title: textOf(rawConfirmation.title) || "確認",
         questionText: textOf(rawConfirmation.question),
         answerNumbers,
+        blocking: rawConfirmation.blocking === true,
         options,
       })
     })
+  }
+  if (rules.ask === "all") {
+    const missingNumbers = rules.answerNumbers.filter(
+      (answerNumber) => !seenNumbers.has(answerNumber)
+    )
+    if (missingNumbers.length > 0) {
+      reasons.push(`判定が無い番号があります: ${missingNumbers.join("・")}`)
+    }
+  }
+  if (
+    rules.ask === "first" &&
+    judgments.length === 0 &&
+    confirmations.length === 0
+  ) {
+    // 聞くのが先か判定が先かは AI が決めるので、判定の欠けは失敗にしない（判定待ちとして残り、次の回で判定する）。
+    // ただ、判定も確認も無い返事は何も進まないので断る
+    reasons.push("判定も確認もありません")
   }
 
   if (reasons.length > 0) return { ok: false, reasons }
@@ -552,5 +693,24 @@ export function validateQuestionGradingResponse(
     suggestedMethod !== rules.scoringMethod
       ? { method: suggestedMethod, reason: textOf(parsedJson.suggestionReason) }
       : null
-  return { ok: true, judgments, confirmations, methodSuggestion }
+  return {
+    ok: true,
+    message: textOf(parsedJson.message),
+    memoryNote: textOf(parsedJson.memoryNote),
+    // 送っていない番号や重なりは黙って落とす（説明に添える画像なので、判定を失敗にはしない）
+    shownAnswerNumbers: Array.isArray(parsedJson.showAnswers)
+      ? [
+          ...new Set(
+            parsedJson.showAnswers.filter(
+              (answerNumber): answerNumber is number =>
+                typeof answerNumber === "number" &&
+                sentNumbers.has(answerNumber)
+            )
+          ),
+        ].slice(0, MAX_SHOWN_ANSWERS)
+      : [],
+    judgments,
+    confirmations,
+    methodSuggestion,
+  }
 }

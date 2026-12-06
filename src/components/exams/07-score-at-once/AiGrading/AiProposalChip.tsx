@@ -18,7 +18,7 @@ interface AiProposalChipProps {
  *
  * - 「AI＋状態のアイコン＋点（または状態）」を状態の色の破線の枠で出す。類型なら類型の記号を類型の色で
  * - 未確定か確定かはマスの斜線・塗りが示す（斜線 = AI提案、塗り = 確定。手動採点と同じ色）
- * - 確認で先生が決めた扱いなら「確」を添える
+ * - 確認で先生が決めた扱いなら「確」を、後から直せる論点をおすすめで仮に決めた判定なら「仮」を添える
  * - 読み取りと配点理由はツールチップに出す
  */
 export function AiProposalChip({ proposal, scaleLevels }: AiProposalChipProps) {
@@ -33,7 +33,7 @@ export function AiProposalChip({ proposal, scaleLevels }: AiProposalChipProps) {
   const config = statusConfig[proposal.status]
   const Icon = config.icon
   const title = [
-    `AI提案: ${verdictLabel(proposal, scaleLevels)}${proposal.decidedByConfirmation ? "（確認で決めた扱い）" : ""}`,
+    `AI提案: ${verdictLabel(proposal, scaleLevels)}${proposal.decidedByConfirmation ? "（確認で決めた扱い）" : ""}${proposal.provisional ? "（仮の判定）" : ""}`,
     proposal.reading ? `読み取り: ${proposal.reading}` : "",
     proposal.reason ? `理由: ${proposal.reason}` : "",
   ]
@@ -67,6 +67,9 @@ export function AiProposalChip({ proposal, scaleLevels }: AiProposalChipProps) {
       )}
       {proposal.decidedByConfirmation && (
         <span className="font-medium text-primary">確</span>
+      )}
+      {proposal.provisional && (
+        <span className="text-muted-foreground">仮</span>
       )}
     </span>
   )

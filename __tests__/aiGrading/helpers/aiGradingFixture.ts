@@ -22,6 +22,7 @@ import type {
   ProviderGradingResponse,
   ProviderStreamSnapshot,
 } from "@/electron-src/lib/aiGrading/providers/types"
+import type { AiMemoryUpdateMode } from "@/lib/shared/aiGrading/memoryUpdate"
 import type { AiGradingProgress } from "@/types/aiGrading.types"
 
 import { createFullTestExam } from "../../helpers/testExamBuilder"
@@ -154,6 +155,7 @@ export function createJobDependencies(input: {
   provider: GradingProvider
   dataDirectory: string
   progress?: AiGradingProgress[]
+  memoryUpdateMode?: AiMemoryUpdateMode
 }): AiGradingJobDependencies {
   return {
     resolveProvider: async () => input.provider,
@@ -161,6 +163,7 @@ export function createJobDependencies(input: {
       path.join(input.dataDirectory, ...relativePath.split("/")),
     getClientId: () => "test-client",
     getConcurrency: () => 2,
+    getMemoryUpdateMode: () => input.memoryUpdateMode ?? "off",
     notifyProgress: (progress) => input.progress?.push(progress),
   }
 }

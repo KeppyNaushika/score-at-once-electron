@@ -17,6 +17,10 @@ import type { AiGradingSettings } from "@/electron-src/lib/aiGrading/providerCre
 import type { GradingProviderId } from "@/electron-src/lib/aiGrading/providers/types"
 import { AI_GRADING_PROVIDER_TERMS } from "@/lib/shared/aiGrading/consentText"
 import {
+  AI_MEMORY_UPDATE_MODE_LABELS,
+  AI_MEMORY_UPDATE_MODES,
+} from "@/lib/shared/aiGrading/memoryUpdate"
+import {
   acceptsEffort,
   PROVIDER_SUPPORTS_BATCH,
 } from "@/lib/shared/aiGrading/modelFeatures"
@@ -185,6 +189,36 @@ export function AiGradingDefaultsSection({
         <p className="text-xs text-muted-foreground">
           AI
           が部分点を付けるときの刻みです。AI採点を始めるときに、設問ごとに変えられます。
+        </p>
+      </div>
+
+      <div className="space-y-2 border-t pt-4">
+        <Label htmlFor="ai-memory-update-mode">メモリの更新</Label>
+        <Select
+          value={settings.memoryUpdateMode}
+          onValueChange={(value) => {
+            const mode = AI_MEMORY_UPDATE_MODES.find(
+              (candidate) => candidate === value
+            )
+            if (mode && mode !== settings.memoryUpdateMode) {
+              updateSettings.mutate({ memoryUpdateMode: mode })
+            }
+          }}
+        >
+          <SelectTrigger id="ai-memory-update-mode" className="w-64">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {AI_MEMORY_UPDATE_MODES.map((mode) => (
+              <SelectItem key={mode} value={mode}>
+                {AI_MEMORY_UPDATE_MODE_LABELS[mode]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          AI採点の会話で、ほかの試験でも使えそうな採点の決まりが出てきたときに、AI
+          がメモリに残すかを決めます。チャットの発言を右クリックして、自分でメモリに追加することもできます（この設定にかかわらず追加します）。
         </p>
       </div>
 

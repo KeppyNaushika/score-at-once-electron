@@ -16,7 +16,7 @@ interface AiProgressBubbleProps {
   progress: AiQuestionProgress
 }
 
-/** AI が判断している設問の様子（確認のやり取りの中に、AI の吹き出しとして出す） */
+/** AI が判断している設問の様子（チャットの末尾に、AI の発言として出す） */
 export function AiProgressBubble({
   questionLabel,
   progress,
@@ -26,19 +26,24 @@ export function AiProgressBubble({
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
-  const ratio = progress.judged
-    ? progress.judged.count / Math.max(progress.judged.total, 1)
-    : null
+  // 返るはずの判定の数が決まっているとき（すべての答案の判定を頼んだとき）だけ、割合を出す
+  const expected = progress.judged?.expected ?? null
+  const ratio =
+    progress.judged && expected !== null
+      ? Math.min(progress.judged.count / Math.max(expected, 1), 1)
+      : null
 
   return (
     <div
-      className="w-fit max-w-[85%] min-w-64 space-y-1.5 rounded-2xl bg-muted px-3 py-2 text-sm"
+      className="w-full max-w-sm space-y-1.5 text-sm"
       role="status"
       aria-label={`${questionLabel} の進み具合`}
     >
       <div className="flex items-center gap-2">
         <Spinner className="size-4 shrink-0 text-muted-foreground" />
-        <span>{progressStageLabel(progress)}</span>
+        <span>
+          {questionLabel}：{progressStageLabel(progress)}
+        </span>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
           {elapsedLabel(progress.startedAt, now)}
         </span>

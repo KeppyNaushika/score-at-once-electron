@@ -2,11 +2,12 @@
 
 import { useMutation } from "@tanstack/react-query"
 
-import { Button } from "@/components/ui/button"
+import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { dismissAiGradingMethodSuggestionMutation } from "@/queries/aiGrading"
 import { isScoringMethod } from "@/types/rubric.types"
 
 import { SCORING_METHOD_LABELS } from "../Rubric/utils/rubricEffectLabel"
+import { AiAssistantMessage, AiUserMessage } from "./AiChatMessages"
 import type { AiGradingQuestionRow } from "./utils/aiProposals"
 
 interface AiMethodSuggestionTurnProps {
@@ -17,8 +18,8 @@ interface AiMethodSuggestionTurnProps {
 }
 
 /**
- * 採点方式が合っているかの問い（AI が方式の変更を提案したときだけ）。判定の概要のすぐ後に、
- * AI の問いとして出す。先生の答えは「今の方式のままにする」（提案を閉じる）か「方式を変える」
+ * 採点方式が合っているかの問い（AI が方式の変更を提案したときだけ）。チャットの AI の発言として出し、
+ * 返信の候補は「今の方式のままにする」（提案を閉じる）と「方式を変える」
  * （モーダルを閉じ、右の採点パネルの「採点方式」で変えてから、もう一度 AI採点する）
  */
 export function AiMethodSuggestionTurn({
@@ -34,41 +35,28 @@ export function AiMethodSuggestionTurn({
   ) {
     return null
   }
-  const isDismissed = question.suggestionDismissedAt !== null
   return (
-    <div className="space-y-2">
-      <div className="w-fit max-w-[85%] space-y-1 rounded-2xl bg-muted px-3 py-2 text-sm">
+    <>
+      <AiAssistantMessage>
         <p className="font-medium">
-          この設問は{SCORING_METHOD_LABELS[suggested]}
+          {question.cropRegion.label}
+          ：この設問は{SCORING_METHOD_LABELS[suggested]}
           のほうが判断しやすいかもしれません
         </p>
         <p>{question.suggestionReason}</p>
-      </div>
-      {isDismissed ? (
-        <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-primary px-3 py-2 text-sm text-primary-foreground">
-          今の方式のままにする
-        </p>
+      </AiAssistantMessage>
+      {question.suggestionDismissedAt !== null ? (
+        <AiUserMessage>今の方式のままにする</AiUserMessage>
       ) : (
-        <div className="ml-auto flex w-fit gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
+        <Suggestions aria-label="採点方式への返信の候補">
+          <Suggestion
+            suggestion="今の方式のままにする"
             disabled={dismiss.isPending}
             onClick={() => dismiss.mutate(question.id)}
-          >
-            今の方式のままにする
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={onChangeMethod}
-          >
-            方式を変える
-          </Button>
-        </div>
+          />
+          <Suggestion suggestion="方式を変える" onClick={onChangeMethod} />
+        </Suggestions>
       )}
-    </div>
+    </>
   )
 }

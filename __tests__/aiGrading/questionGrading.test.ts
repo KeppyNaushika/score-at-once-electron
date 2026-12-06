@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest"
 
 import type { GradingJsonSchema } from "@/lib/shared/aiGrading/gradingSchema"
 import {
+  buildConversationTurnText,
   buildQuestionGradingSchema,
   buildQuestionGradingText,
   type QuestionGradingRules,
@@ -45,7 +46,7 @@ const POINT_RULES: QuestionGradingRules = {
   points: 5,
   scaleLevelIds: [],
   answerNumbers: [1, 2],
-  acceptsConfirmations: true,
+  ask: "first",
   acceptsMethodSuggestion: true,
   partialScoreStep: 0.5,
 }
@@ -138,18 +139,27 @@ describe("返ってきた JSON の検証", () => {
     expect(result.confirmations[0].answerNumbers).toEqual([2])
   })
 
-  it("判定の無い番号・配点外の部分点・判定に保留は断る", () => {
+  it("配点外の部分点・判定に保留・判定も確認も無い返事は断る（判定の欠けは断らない）", () => {
     const result = validateQuestionGradingResponse(
       { judgments: [judgment(1, "partial", 5)], confirmations: [] },
       POINT_RULES
     )
     expect(result.ok).toBe(false)
     if (result.ok) return
-    // 部分点が配点外の判定は判定として数えない
-    expect(result.reasons.join("\n")).toContain(
-      "判定が無い番号があります: 1・2"
-    )
     expect(result.reasons.join("\n")).toContain("部分点は")
+    // 判定の欠けは、判定待ちとして残るので断らない
+    expect(
+      validateQuestionGradingResponse(
+        { judgments: [judgment(1, "correct")], confirmations: [] },
+        POINT_RULES
+      ).ok
+    ).toBe(true)
+    // 最初の回で判定も確認も無ければ、何も進まないので断る
+    const empty = validateQuestionGradingResponse(
+      { judgments: [], confirmations: [] },
+      POINT_RULES
+    )
+    expect(!empty.ok && empty.reasons).toEqual(["判定も確認もありません"])
 
     const pending = validateQuestionGradingResponse(
       {
@@ -187,15 +197,31 @@ describe("返ってきた JSON の検証", () => {
     expect(unknown.ok).toBe(false)
   })
 
-  it("判断し直しでは確認を受け付けない", () => {
+  it("すべての判定を頼んだ回（残りは任せる）は、確認を受け付けず、判定の欠けを断る", () => {
     const result = validateQuestionGradingResponse(
       {
         judgments: [judgment(1, "correct"), judgment(2, "correct")],
         confirmations: [{ title: "", question: "", answers: [1], options: [] }],
       },
-      { ...POINT_RULES, acceptsConfirmations: false }
+      { ...POINT_RULES, ask: "all" }
     )
     expect(result.ok).toBe(false)
+    const missing = validateQuestionGradingResponse(
+      { judgments: [judgment(1, "correct")], confirmations: [] },
+      { ...POINT_RULES, ask: "all" }
+    )
+    expect(!missing.ok && missing.reasons).toEqual([
+      "判定が無い番号があります: 2",
+    ])
+    expect(
+      validateQuestionGradingResponse(
+        {
+          judgments: [judgment(1, "correct"), judgment(2, "correct")],
+          confirmations: [],
+        },
+        { ...POINT_RULES, ask: "all" }
+      ).ok
+    ).toBe(true)
   })
   it("採点方式の提案は、今と違う方式のときだけ受け取り、断っていれば受け取らない", () => {
     const base = {
@@ -237,5 +263,117 @@ describe("返ってきた JSON の検証", () => {
     })
     expect(result.ok).toBe(false)
     expect(!result.ok && result.reasons.join("\n")).toContain("1 点刻み")
+  })
+
+  it("先に聞くことにした答案は判定が無くてよい。2回目からは変わった判定だけでよい", () => {
+    const blockingConfirmation = {
+      title: "正答の範囲",
+      question: "この1件はどう扱いますか。",
+      answers: [2],
+      blocking: true,
+      options: [
+        {
+          label: "正答にする",
+          description: "正答と判定します。",
+          recommended: true,
+          status: "correct",
+          score: null,
+          scaleLevelId: null,
+        },
+        {
+          label: "誤答にする",
+          description: "誤答と判定します。",
+          recommended: false,
+          status: "incorrect",
+          score: null,
+          scaleLevelId: null,
+        },
+      ],
+    }
+    const first = validateQuestionGradingResponse(
+      {
+        message: "番号2は先に確かめます。",
+        judgments: [judgment(1, "correct")],
+        confirmations: [blockingConfirmation],
+      },
+      POINT_RULES
+    )
+    expect(first.ok && first.confirmations[0].blocking).toBe(true)
+    expect(first.ok && first.message).toBe("番号2は先に確かめます。")
+    // 先に聞くことにして、判定をまだ1件も付けなくてもよい（聞くのが先か判定が先かは AI が決める）
+    expect(
+      validateQuestionGradingResponse(
+        { judgments: [], confirmations: [blockingConfirmation] },
+        POINT_RULES
+      ).ok
+    ).toBe(true)
+    // 2回目からは、変わった判定だけでよい
+    expect(
+      validateQuestionGradingResponse(
+        { judgments: [], confirmations: [] },
+        { ...POINT_RULES, ask: "changes" }
+      ).ok
+    ).toBe(true)
+  })
+
+  it("会話の次の回の文に、これまでの会話・今の判定・任せた論点の扱いを入れる", () => {
+    const text = buildConversationTurnText({
+      entries: [
+        { kind: "ai", text: "答え方が2通りに分かれています。" },
+        {
+          kind: "question",
+          title: "片方の解",
+          questionText: "この2件はどう扱いますか。",
+          answerNumbers: [2, 3],
+          blocking: true,
+        },
+        { kind: "answer", title: "片方の解", answer: "AI に任せる" },
+        { kind: "teacher", text: "誤字は1字まで許す" },
+      ],
+      currentVerdicts: [
+        { answerNumber: 1, verdictLabel: "正答", provisional: false },
+        { answerNumber: 2, verdictLabel: null, provisional: false },
+        { answerNumber: 3, verdictLabel: "部分点 2点", provisional: true },
+      ],
+      ask: "changes",
+      answerCount: 3,
+    })
+    expect(text).toContain("あなたの確認「片方の解」（先に詰める論点）")
+    expect(text).toContain("先生: 誤字は1字まで許す")
+    expect(text).toContain("番号 2: まだ判定していない")
+    expect(text).toContain("番号 3: 部分点 2点（仮）")
+    expect(
+      buildConversationTurnText({
+        entries: [],
+        currentVerdicts: [],
+        ask: "all",
+        answerCount: 3,
+      })
+    ).toContain("番号 1〜3 のすべての答案の判定を judgments に返して")
+  })
+
+  it("部分点0点は誤答と別の判定として受け取る（配点以上・負の点は断る）", () => {
+    const zero = validateQuestionGradingResponse(
+      {
+        judgments: [judgment(1, "partial", 0), judgment(2, "incorrect")],
+        confirmations: [],
+      },
+      POINT_RULES
+    )
+    expect(
+      zero.ok && zero.judgments.map((item) => [item.status, item.partialScore])
+    ).toEqual([
+      ["partial", 0],
+      ["incorrect", null],
+    ])
+    expect(
+      validateQuestionGradingResponse(
+        {
+          judgments: [judgment(1, "partial", -1), judgment(2, "correct")],
+          confirmations: [],
+        },
+        POINT_RULES
+      ).ok
+    ).toBe(false)
   })
 })

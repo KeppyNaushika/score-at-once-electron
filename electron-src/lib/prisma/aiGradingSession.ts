@@ -11,6 +11,7 @@
 import { Prisma } from "@prisma/client"
 
 import type {
+  AiGradingAsk,
   GradingVerdict,
   MethodSuggestion,
   ValidatedConfirmation,
@@ -22,6 +23,11 @@ import prisma from "./client"
 /** 回を画面へ返すときの木（設問・依頼・判定・確認） */
 export const aiGradingSessionInclude = {
   materials: { orderBy: { sortOrder: "asc" } },
+  messages: { orderBy: { createdAt: "asc" } },
+  memoryUpdates: {
+    orderBy: { createdAt: "asc" },
+    include: { changes: { orderBy: { sortOrder: "asc" } } },
+  },
   questions: {
     orderBy: { sortOrder: "asc" },
     include: {
@@ -33,7 +39,13 @@ export const aiGradingSessionInclude = {
         },
       },
       // 送った答案の対応表も載せる（進み具合の件数と、判断し直しがどの確認のものかを画面が読む）
-      requests: { orderBy: { createdAt: "asc" }, include: { answers: true } },
+      requests: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          answers: true,
+          replyAnswers: { orderBy: { sortOrder: "asc" } },
+        },
+      },
       judgments: { orderBy: { createdAt: "asc" } },
       confirmations: {
         orderBy: { sortOrder: "asc" },
@@ -74,7 +86,7 @@ export async function listAiGradingPolicies(userId: string) {
 
 const requirePolicyText = (text: string): string => {
   const trimmed = text.trim()
-  if (trimmed === "") throw new Error("方針の文を書いてください")
+  if (trimmed === "") throw new Error("メモリの文を書いてください")
   return trimmed
 }
 
@@ -102,7 +114,7 @@ export async function updateAiGradingPolicy(
     where: { id: input.policyId, userId },
     data: { text: requirePolicyText(input.text) },
   })
-  if (updated.count === 0) throw new Error("方針が見つかりません")
+  if (updated.count === 0) throw new Error("メモリが見つかりません")
 }
 
 /** 自分の方針を消す */
@@ -131,7 +143,7 @@ export async function applyAiGradingPolicyRevision(
       input.basePolicyIds.some((policyId) => !currentIds.has(policyId))
     ) {
       throw new Error(
-        "AI への依頼後に採点の方針が変更されました。もう一度依頼してください"
+        "AI への依頼後にメモリが変更されました。もう一度依頼してください"
       )
     }
     const keptIds = new Set(
@@ -140,7 +152,7 @@ export async function applyAiGradingPolicyRevision(
       )
     )
     if ([...keptIds].some((policyId) => !currentIds.has(policyId))) {
-      throw new Error("方針が見つかりません")
+      throw new Error("メモリが見つかりません")
     }
     await tx.aiGradingPolicy.deleteMany({
       where: { userId, id: { notIn: [...keptIds] } },
@@ -230,15 +242,22 @@ export async function createAiGradingSession(
 /** 依頼を作る（送る答案と番号の対応も一緒に書く） */
 export async function createAiGradingRequest(input: {
   questionId: string
-  kind: "judge" | "rejudge"
+  /** judge = 会話の最初の回（判定）、turn = 会話の次の回 */
+  kind: "judge" | "turn"
+  /** AI に頼んだこと */
+  ask: AiGradingAsk
   submittedClientId: string
   answers: { examStudentId: string; answerNumber: number }[]
+  /** 送る答案の一覧画像の枚数 */
+  sheetCount: number
 }) {
   return prisma.aiGradingRequest.create({
     data: {
       questionId: input.questionId,
       kind: input.kind,
+      ask: input.ask,
       submittedClientId: input.submittedClientId,
+      sheetCount: input.sheetCount,
       answers: { create: input.answers },
     },
   })
@@ -307,6 +326,10 @@ export async function saveAiGradingResult(input: {
   requestId: string
   questionId: string
   examStudentIdByNumber: ReadonlyMap<number, string>
+  /** AI から先生への説明 */
+  replyText: string
+  /** 説明で触れた答案の番号（チャットに画像を出す） */
+  shownAnswerNumbers: readonly number[]
   judgments: readonly ValidatedJudgment[]
   confirmations: readonly ValidatedConfirmation[]
   /** 採点方式の変更の提案（無ければ null）。設問にまだ提案が無いときだけ書く */
@@ -336,6 +359,7 @@ export async function saveAiGradingResult(input: {
           examStudentId: examStudentIdOf(judgment.answerNumber),
           reading: judgment.reading,
           reason: judgment.reason,
+          provisional: judgment.provisional,
           ...verdictColumns(judgment),
         },
       })
@@ -347,6 +371,7 @@ export async function saveAiGradingResult(input: {
           requestId: input.requestId,
           title: confirmation.title,
           questionText: confirmation.questionText,
+          blocking: confirmation.blocking,
           sortOrder: existingCount + index,
           options: {
             create: confirmation.options.map((option, optionIndex) => ({
@@ -367,6 +392,18 @@ export async function saveAiGradingResult(input: {
         },
       })
     }
+    for (const [
+      sortOrder,
+      answerNumber,
+    ] of input.shownAnswerNumbers.entries()) {
+      await tx.aiGradingReplyAnswer.create({
+        data: {
+          requestId: input.requestId,
+          examStudentId: examStudentIdOf(answerNumber),
+          sortOrder,
+        },
+      })
+    }
     if (input.methodSuggestion) {
       await tx.aiGradingQuestion.updateMany({
         where: { id: input.questionId, suggestedScoringMethod: "" },
@@ -382,6 +419,7 @@ export async function saveAiGradingResult(input: {
         status: "ended",
         endedAt: new Date(),
         errorMessage: "",
+        replyText: input.replyText,
         ...input.usage,
       },
     })
@@ -429,7 +467,12 @@ export async function chooseAiGradingConfirmationOption(
     }),
     prisma.aiGradingConfirmation.update({
       where: { id: input.confirmationId },
-      data: { otherText: "", answeredAt: new Date() },
+      data: {
+        otherText: "",
+        answeredAt: new Date(),
+        delegatedAt: null,
+        insistedAt: null,
+      },
     }),
     // 答えを変えたら、もう一度「AI提案を画面で見る」まで完了しない
     prisma.aiGradingQuestion.update({
@@ -462,7 +505,12 @@ export async function answerAiGradingConfirmationOther(
   })
   return prisma.aiGradingConfirmation.update({
     where: { id: input.confirmationId },
-    data: { otherText, answeredAt: new Date() },
+    data: {
+      otherText,
+      answeredAt: new Date(),
+      delegatedAt: null,
+      insistedAt: null,
+    },
     include: {
       members: true,
       question: { include: { session: true } },
@@ -480,6 +528,85 @@ export async function markAiGradingQuestionAdopted(
     data: { adoptedAt: new Date() },
   })
   if (updated.count === 0) throw new Error("設問が見つかりません")
+}
+
+/**
+ * 確認を「AI に任せる」: おすすめの選択肢（無ければ最初の選択肢）で決め、任せた印を付ける
+ */
+export async function delegateAiGradingConfirmation(
+  confirmationId: string,
+  userId: string
+) {
+  const confirmation = await requireOwnConfirmation(confirmationId, userId)
+  const option =
+    confirmation.options.find((candidate) => candidate.recommended) ??
+    [...confirmation.options].sort(
+      (left, right) => left.sortOrder - right.sortOrder
+    )[0]
+  if (!option) throw new Error("選択肢が見つかりません")
+  await chooseAiGradingConfirmationOption(
+    { confirmationId, optionId: option.id },
+    userId
+  )
+  await prisma.aiGradingConfirmation.update({
+    where: { id: confirmationId },
+    data: { delegatedAt: new Date(), insistedAt: null },
+  })
+}
+
+/**
+ * 確認に「この論点はこだわる」と答える（答案ごとまで細かく聞かせる）。
+ * 選択肢は選ばず、答えた印とこだわる印を付ける（次の回で AI が細かい確認を出す）
+ */
+export async function insistAiGradingConfirmation(
+  confirmationId: string,
+  userId: string
+) {
+  const confirmation = await requireOwnConfirmation(confirmationId, userId)
+  await prisma.$transaction([
+    prisma.aiGradingConfirmationOption.updateMany({
+      where: { confirmationId },
+      data: { chosen: false },
+    }),
+    prisma.aiGradingConfirmation.update({
+      where: { id: confirmationId },
+      data: {
+        otherText: "",
+        answeredAt: new Date(),
+        insistedAt: new Date(),
+        delegatedAt: null,
+      },
+    }),
+    prisma.aiGradingQuestion.update({
+      where: { id: confirmation.questionId },
+      data: { proposalCompletedAt: null },
+    }),
+  ])
+}
+
+/** 先生が入力欄に書いた発言を残す（設問を名指さなければ回の全設問） */
+export async function createAiGradingMessage(
+  input: { sessionId: string; questionId: string | null; text: string },
+  userId: string
+) {
+  const text = input.text.trim()
+  if (text === "") throw new Error("発言を書いてください")
+  const session = await prisma.aiGradingSession.findUnique({
+    where: { id: input.sessionId },
+    include: { questions: true },
+  })
+  if (!session || session.userId !== userId) {
+    throw new Error("AI採点の回が見つかりません")
+  }
+  if (
+    input.questionId !== null &&
+    !session.questions.some((question) => question.id === input.questionId)
+  ) {
+    throw new Error("設問が見つかりません")
+  }
+  return prisma.aiGradingMessage.create({
+    data: { sessionId: input.sessionId, questionId: input.questionId, text },
+  })
 }
 
 /**

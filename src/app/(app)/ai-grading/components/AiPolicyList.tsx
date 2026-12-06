@@ -16,7 +16,7 @@ interface AiPolicyListProps {
   policies: readonly { id: string; text: string }[]
 }
 
-/** 採点の方針の一覧。先生がその場で追加・編集・削除する */
+/** メモリの一覧。先生がその場で追加・編集・削除する */
 export function AiPolicyList({ policies }: AiPolicyListProps) {
   const createPolicy = useMutation(createAiGradingPolicyMutation())
   const updatePolicy = useMutation(updateAiGradingPolicyMutation())
@@ -38,7 +38,7 @@ export function AiPolicyList({ policies }: AiPolicyListProps) {
 
   return (
     <div className="space-y-2">
-      <ol className="divide-y rounded-lg border" aria-label="採点の方針">
+      <ol className="divide-y rounded-lg border" aria-label="メモリ">
         {policies.map((policy) => (
           <li
             key={policy.id}
@@ -48,7 +48,7 @@ export function AiPolicyList({ policies }: AiPolicyListProps) {
               <Input
                 autoFocus
                 value={editing.text}
-                aria-label="方針の文"
+                aria-label="メモリの文"
                 onChange={(event) =>
                   setEditing({ policyId: policy.id, text: event.target.value })
                 }
@@ -91,8 +91,8 @@ export function AiPolicyList({ policies }: AiPolicyListProps) {
           <Plus className="size-4 shrink-0 text-muted-foreground" />
           <Input
             value={newText}
-            placeholder="方針を追加"
-            aria-label="新しい方針"
+            placeholder="メモリを追加"
+            aria-label="新しいメモリ"
             className="border-0 shadow-none focus-visible:ring-0"
             onChange={(event) => setNewText(event.target.value)}
             onKeyDown={(event) => {
