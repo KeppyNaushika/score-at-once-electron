@@ -319,6 +319,7 @@ export function useScoringScreen({
     examId,
     gradingMode,
     handleCurrentQuestionPageMissingChange: setIsCurrentQuestionPageMissing,
+    handleToggleStudentNames,
     isCurrentQuestionPageMissing,
     loading,
     mouseBrush,

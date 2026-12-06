@@ -2,11 +2,16 @@
 
 import { PanelsTopLeft } from "lucide-react"
 
+import { useScoringAnonymity } from "@/components/exams/07-score-at-once/anonymity/ScoringAnonymityContext"
+import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
 import NavigationControls from "@/components/exams/07-score-at-once/ScoringSidePanel/NavigationControls"
 import type {
   AnswerSortOrder,
   LayoutDirection,
 } from "@/components/exams/07-score-at-once/types"
+import { Kbd } from "@/components/ui/kbd"
+import { Switch } from "@/components/ui/switch"
+import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
 import type { ScoringStatus } from "@/types/scoringStatus.types"
 
 import { ScoringStatusFilterButtons } from "./ScoringStatusFilterButtons"
@@ -30,9 +35,15 @@ interface DisplaySectionProps {
   isWhitenessReady: boolean
   /** 今の設問が類型評価か（評価済みの絞り込みも並べる） */
   isScaleQuestion?: boolean
+  /** 生徒の名前を出しているか（試験の匿名採点の固定を反映した値） */
+  showStudentNames: boolean
+  /** 名前の表示と匿名の表示を切り替える */
+  onToggleStudentNames: () => void
   isOpen: boolean
   onToggle: () => void
 }
+
+const SHOW_STUDENT_NAMES_SWITCH_ID = "show-student-names-switch"
 
 /** サイドパネルの「表示」節（件数・表示フィルター・並べ方） */
 export function DisplaySection({
@@ -52,9 +63,17 @@ export function DisplaySection({
   onAnswerSortOrderChange,
   isWhitenessReady,
   isScaleQuestion = false,
+  showStudentNames,
+  onToggleStudentNames,
   isOpen,
   onToggle,
 }: DisplaySectionProps) {
+  const { isEnforcedForMe } = useScoringAnonymity()
+  const { keyBindings } = useKeyBindings()
+  const toggleStudentNamesKey = formatKeyForDisplay(
+    keyBindings["view.toggleStudentNames"] || "N"
+  )
+
   return (
     <SidePanelSection
       icon={PanelsTopLeft}
@@ -84,6 +103,34 @@ export function DisplaySection({
       }
     >
       <div className="space-y-3">
+        {/* 名前の表示（切ると匿名で採点する） */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor={SHOW_STUDENT_NAMES_SWITCH_ID}
+              className="text-xs text-gray-500"
+            >
+              生徒の名前を表示
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-gray-400">
+                <Kbd variant="tiny">{toggleStudentNamesKey}</Kbd>
+              </span>
+              <Switch
+                id={SHOW_STUDENT_NAMES_SWITCH_ID}
+                checked={showStudentNames}
+                disabled={isEnforcedForMe}
+                onCheckedChange={onToggleStudentNames}
+              />
+            </div>
+          </div>
+          {isEnforcedForMe && (
+            <p className="text-[10px] text-muted-foreground">
+              この試験では匿名採点が固定されています
+            </p>
+          )}
+        </div>
+
         {/* 表示フィルター */}
         {gradingMode === "grid" && onToggleFilter && (
           <ScoringStatusFilterButtons
