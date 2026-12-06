@@ -60,6 +60,7 @@ function ScoringMainViewContent() {
     handleBatchScoreWithProgress,
     handleClickScoring,
     handleCurrentQuestionPageMissingChange,
+    handleToggleStudentNames,
     handleGridNavigation,
     handleItemsPerLineChange,
     handleMasterAnswerHide,
@@ -381,6 +382,8 @@ function ScoringMainViewContent() {
               answerSortOrder={answerSortOrder}
               onAnswerSortOrderChange={setAnswerSortOrder}
               isWhitenessReady={isWhitenessReady}
+              showStudentNames={showStudentNames}
+              onToggleStudentNames={handleToggleStudentNames}
               expandMargin={expandMargin}
               onExpandMarginChange={setExpandMargin}
               examStudents={examStudents}

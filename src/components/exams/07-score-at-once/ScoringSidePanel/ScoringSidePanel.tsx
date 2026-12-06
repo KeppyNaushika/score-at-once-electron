@@ -99,6 +99,10 @@ interface ScoringSidePanelProps {
   answerSortOrder: AnswerSortOrder
   onAnswerSortOrderChange: (order: AnswerSortOrder) => void
   isWhitenessReady: boolean
+  /** 生徒の名前を出しているか（試験の匿名採点の固定を反映した値） */
+  showStudentNames: boolean
+  /** 名前の表示と匿名の表示を切り替える */
+  onToggleStudentNames: () => void
   // 表示領域拡張
   expandMargin?: number
   onExpandMarginChange?: (value: number) => void
@@ -184,6 +188,8 @@ export function ScoringSidePanel({
   answerSortOrder,
   onAnswerSortOrderChange,
   isWhitenessReady,
+  showStudentNames,
+  onToggleStudentNames,
   expandMargin,
   onExpandMarginChange,
   examStudents,
@@ -315,6 +321,8 @@ export function ScoringSidePanel({
             onAnswerSortOrderChange={onAnswerSortOrderChange}
             isWhitenessReady={isWhitenessReady}
             isScaleQuestion={scaleQuestion?.isScaleQuestion ?? false}
+            showStudentNames={showStudentNames}
+            onToggleStudentNames={onToggleStudentNames}
             isOpen={isSectionOpen("display")}
             onToggle={() => toggleSection("display")}
           />
