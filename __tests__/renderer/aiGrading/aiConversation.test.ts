@@ -64,7 +64,7 @@ describe("送ったことの段", () => {
     })
     expect(steps.map((step) => step.text)).toEqual([
       "これまでの会話と今の判定の一覧を AI に送信しました",
-      "先生の答えを踏まえて、変わる判定だけを返すよう頼みました",
+      "先生の答えや発言を踏まえて、変わる判定だけを返すよう頼みました",
     ])
     expect(steps[0].details[0]).toBe(
       "前回と同じ模範解答の画像・資料の画像 2枚・一覧画像 3枚も一緒に送っています（前回と同じ部分は、AI 側で読み直しが安く済む仕組みを使っています）。"
@@ -123,5 +123,34 @@ describe("会話の行", () => {
     expect(
       groups[0].kind === "confirmationGroup" && groups[0].confirmations
     ).toHaveLength(2)
+  })
+
+  it("確認は、同じ回の返事の文の後に置く（確認は回が終わるより先に保存される）", () => {
+    const question = makeQuestion()
+    const [request] = question.requests
+    const items = chatItemsOf(
+      makeSession({
+        questions: [
+          makeQuestion({
+            requests: [
+              {
+                ...request,
+                replyText: "番号1と2を正答にしました。",
+                endedAt: new Date("2026-12-01T00:00:02.000Z"),
+              },
+            ],
+            confirmations: [
+              makeConfirmation({
+                createdAt: new Date("2026-12-01T00:00:01.000Z"),
+              }),
+            ],
+          }),
+        ],
+      })
+    )
+    const kinds = items.map((item) => item.kind)
+    expect(kinds.indexOf("reply")).toBeLessThan(
+      kinds.indexOf("confirmationGroup")
+    )
   })
 })

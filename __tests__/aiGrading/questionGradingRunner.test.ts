@@ -390,6 +390,53 @@ describe("その場の AI採点", () => {
     ])
   })
 
+  it("確認に選択肢で答えると、選んだ扱いで決まる判定（部分点の点数）を添えて AI に伝える", async () => {
+    let call = 0
+    const fake = createFakeProvider({
+      respond: async (request) => {
+        call += 1
+        if (call === 1) return judgeAllCorrectWithConfirmation(request)
+        return completedResponse({
+          message: "変わる判定はありません。",
+          showAnswers: [],
+          judgments: [],
+          confirmations: [],
+        })
+      },
+    })
+    const runner = createQuestionGradingRunner(
+      createJobDependencies({
+        provider: fake.provider,
+        dataDirectory: fixture.dataDirectory,
+      })
+    )
+    await runner.start(startInput(), fixture.exam.user.id)
+    await waitForQuestionStatus("judged")
+    const partialOption =
+      await testPrisma.aiGradingConfirmationOption.findFirstOrThrow({
+        where: { label: "部分点にする" },
+      })
+
+    await runner.choose(
+      {
+        confirmationId: partialOption.confirmationId,
+        optionId: partialOption.id,
+      },
+      fixture.exam.user.id
+    )
+    await vi.waitFor(() => expect(fake.requests).toHaveLength(2), {
+      timeout: 10_000,
+      interval: 50,
+    })
+
+    const turnText = fake.requests[1].variableParts
+      .flatMap((part) => (part.kind === "text" ? [part.text] : []))
+      .join("\n")
+    expect(turnText).toContain(
+      "先生の答え（「書き直した答案」へ）: 「部分点にする」（部分点 2点）"
+    )
+  })
+
   it("入力欄の発言は、確認が答え待ちでも次の回として送る", async () => {
     let call = 0
     const fake = createFakeProvider({

@@ -441,6 +441,29 @@ describe("メモリ", () => {
     )
   })
 
+  it("確認への答えを右クリックして「この答えをメモリに追加」を選ぶと、問い・答え・選んだ選択肢の説明を1つの文にして送る", async () => {
+    const user = userEvent.setup()
+    renderDialog(
+      makeSession({
+        questions: [makeQuestion({ confirmations: [answeredConfirmation()] })],
+      })
+    )
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: screen.getByRole("list", { name: "確認への答え" }),
+    })
+    await user.click(
+      await screen.findByRole("menuitem", { name: "この答えをメモリに追加" })
+    )
+    await waitFor(() =>
+      expect(aiGrading.addToMemory).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: "この1件はどう扱いますか。（書き直した答案）→ 部分点にする（2点と判定します。）",
+        })
+      )
+    )
+  })
+
   it("追加するか聞く見直しは、案と「追加する」「追加しない」を出す", async () => {
     const user = userEvent.setup()
     renderDialog(makeSession({ memoryUpdates: [memoryUpdate({})] }))
