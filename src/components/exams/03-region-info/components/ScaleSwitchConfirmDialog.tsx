@@ -44,7 +44,7 @@ export function ScaleSwitchConfirmDialog({
           </ConfirmationTitleRow>
           <AlertDialogDescription>
             {pending
-              ? `${cropRegionLabel} を「${SCORING_METHOD_LABELS[pending.nextMethod]}」にします。方式と合わない採点が ${pending.incompatibleCount}件あります。それまでは未採点として扱い、画面にも出力にも出しません。採点は消さずに残すので、方式を戻せば元の採点に戻ります。`
+              ? `${cropRegionLabel} を「${SCORING_METHOD_LABELS[pending.nextMethod]}」にします。採点方式に合わない採点が ${pending.incompatibleCount}件あります。それまでは未採点として扱い、画面にも出力にも出しません。採点は消さずに残すので、方式を戻せば元の採点に戻ります。`
               : ""}
           </AlertDialogDescription>
         </AlertDialogHeader>

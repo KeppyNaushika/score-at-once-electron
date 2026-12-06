@@ -205,7 +205,7 @@ export const SCORING_TEXT_JA: Record<ScoringTermId, GlossaryTermText> = {
     },
   },
   incompatibleScore: {
-    label: "方式と合わない採点",
+    label: "採点方式に合わない採点",
     summary:
       "設問の採点方式と合わない採点状態（類型方式の設問の正答・誤答・部分点や、点で採点する設問の類型採点済み）。消さずに得点だけ欠測にするので、方式を戻せば元の得点に戻る。",
     variants: [],
