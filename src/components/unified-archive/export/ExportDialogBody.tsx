@@ -14,7 +14,7 @@ import {
 } from "@/components/common/ExportResultSummary"
 import { Button } from "@/components/ui/button"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
-import type { UnifiedArchiveExportPhase } from "@/electron-src/lib/export/unified-archive/unifiedArchiveCreator"
+import type { UnifiedArchiveExportProgress } from "@/electron-src/lib/export/unified-archive/unifiedArchiveCreator"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { studentListQuery } from "@/queries/student"
 import {
@@ -95,8 +95,8 @@ export function ExportDialogBody({
     null
   )
   const [isExporting, setIsExporting] = useState(false)
-  const [exportPhase, setExportPhase] =
-    useState<UnifiedArchiveExportPhase | null>(null)
+  const [exportProgress, setExportProgress] =
+    useState<UnifiedArchiveExportProgress | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [exportOutcome, setExportOutcome] = useState<ExportOutcome | null>(null)
   const exportArchive = useMutation(exportUnifiedArchiveMutation())
@@ -174,10 +174,12 @@ export function ExportDialogBody({
         : { kind, entityId: id }
     })
 
-  // 書き出しの段は main から押し出される（購読のコールバックで受ける）
+  // 書き出しの進み具合は main から押し出される（購読のコールバックで受ける）
   useEffect(
     () =>
-      subscribeUnifiedArchiveExportProgress((phase) => setExportPhase(phase)),
+      subscribeUnifiedArchiveExportProgress((progress) =>
+        setExportProgress(progress)
+      ),
     []
   )
 
@@ -198,7 +200,7 @@ export function ExportDialogBody({
       )
       if (outputPath === null) return
       setIsExporting(true)
-      setExportPhase(null)
+      setExportProgress(null)
       onExportingChange(true)
       const exported = await exportArchive.mutateAsync({
         selection: archiveSelection,
@@ -356,7 +358,7 @@ export function ExportDialogBody({
 
       <ExportDialogFooter
         isExporting={isExporting}
-        exportPhase={exportPhase}
+        exportProgress={exportProgress}
         isCheckingScope={canPreview && !isPreviewCurrent}
         canExport={canExport}
         onCancel={onClose}

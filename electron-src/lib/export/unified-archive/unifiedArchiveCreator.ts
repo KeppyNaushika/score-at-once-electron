@@ -39,8 +39,22 @@ import {
 } from "./archiveScopeResolver"
 import { createArchiveZipWriter } from "./archiveZipWriter"
 
-export type UnifiedArchiveExportPhase =
-  "resolvingScope" | "writingDatabase" | "packing"
+/**
+ * 書き出しの進み具合。詰める段は長くかかりうる（答案の画像が多い）ので、詰め終えた
+ * ファイルの数と大きさを持つ。大きさは archive.db とファイルの合計（manifest は除く）
+ */
+export type UnifiedArchiveExportProgress =
+  | { phase: "resolvingScope" }
+  | { phase: "writingDatabase" }
+  | {
+      phase: "packing"
+      packedFileCount: number
+      totalFileCount: number
+      packedBytes: number
+      totalBytes: number
+    }
+
+export type UnifiedArchiveExportPhase = UnifiedArchiveExportProgress["phase"]
 
 export interface CreateUnifiedArchiveOptions {
   sourceDatabasePath: string
@@ -51,7 +65,7 @@ export interface CreateUnifiedArchiveOptions {
   selection: ArchiveSelection
   exportedByUserId: string | null
   appVersion: string
-  onProgress?: (phase: UnifiedArchiveExportPhase) => void
+  onProgress?: (progress: UnifiedArchiveExportProgress) => void
   /** テスト用。既定は現在時刻 */
   now?: () => Date
 }
@@ -65,7 +79,11 @@ export interface UnifiedArchiveExportResult {
 interface PackedFile {
   readonly absolutePath: string
   readonly zipPath: string
+  readonly byteLength: number
 }
+
+/** 詰める段の進捗を知らせる間隔の下限。ファイルごとに送ると数千通になる */
+const PACKING_PROGRESS_INTERVAL_MS = 200
 
 /** 書き出した archive.db から読む、manifest とファイルの材料 */
 interface ArchiveDatabaseContents {
@@ -164,6 +182,7 @@ const resolveFiles = async (
     packedByZipPath.set(resolved.zipPath, {
       absolutePath: resolved.absolutePath,
       zipPath: resolved.zipPath,
+      byteLength: fileStat.size,
     })
   }
   return { packed: [...packedByZipPath.values()], missing }
@@ -219,8 +238,33 @@ const packArchive = async (
   outputPath: string,
   manifest: UnifiedArchiveManifest,
   databaseImage: Uint8Array,
-  packedFiles: readonly PackedFile[]
+  packedFiles: readonly PackedFile[],
+  onProgress: ((progress: UnifiedArchiveExportProgress) => void) | undefined
 ): Promise<void> => {
+  const totalFileCount = packedFiles.length
+  const totalBytes = packedFiles.reduce(
+    (sum, packedFile) => sum + packedFile.byteLength,
+    databaseImage.byteLength
+  )
+  let packedFileCount = 0
+  let packedBytes = 0
+  let lastReportedAt = Number.NEGATIVE_INFINITY
+  /** 最初と最後は必ず、途中は間隔を空けて知らせる */
+  const reportPacking = (force: boolean): void => {
+    const reportedAt = Date.now()
+    if (!force && reportedAt - lastReportedAt < PACKING_PROGRESS_INTERVAL_MS)
+      return
+    lastReportedAt = reportedAt
+    onProgress?.({
+      phase: "packing",
+      packedFileCount,
+      totalFileCount,
+      packedBytes,
+      totalBytes,
+    })
+  }
+
+  reportPacking(true)
   const writer = await createArchiveZipWriter(outputPath)
   try {
     await writer.add(
@@ -229,6 +273,8 @@ const packArchive = async (
       "deflate"
     )
     await writer.add(UNIFIED_ARCHIVE_DATABASE_NAME, databaseImage, "deflate")
+    packedBytes += databaseImage.byteLength
+    reportPacking(totalFileCount === 0)
     for (const packedFile of packedFiles) {
       // 画像は既に圧縮されているので、縮めずに入れる。同梱するファイルは確かめてあるので、
       // ここで読めない（消えた等）なら manifest と食い違う。書き出しを失敗させる
@@ -237,6 +283,9 @@ const packArchive = async (
         await fsPromises.readFile(packedFile.absolutePath),
         "store"
       )
+      packedFileCount += 1
+      packedBytes += packedFile.byteLength
+      reportPacking(packedFileCount === totalFileCount)
     }
     await writer.finish()
   } catch (error) {
@@ -259,13 +308,13 @@ export async function createUnifiedArchive(
   }
   await fsPromises.mkdir(path.dirname(outputPath), { recursive: true })
 
-  onProgress?.("resolvingScope")
+  onProgress?.({ phase: "resolvingScope" })
   const scope = resolveScopeFromSource(
     options.sourceDatabasePath,
     options.selection
   )
 
-  onProgress?.("writingDatabase")
+  onProgress?.({ phase: "writingDatabase" })
   const archive = buildArchiveDatabase(options.sourceDatabasePath, scope)
   let contents: ArchiveDatabaseContents
   let databaseImage: Buffer
@@ -279,7 +328,12 @@ export async function createUnifiedArchive(
   const exportedAt = (options.now ?? (() => new Date()))()
   const manifest = buildManifest(options, scope, contents, files, exportedAt)
 
-  onProgress?.("packing")
-  await packArchive(outputPath, manifest, databaseImage, files.packed)
+  await packArchive(
+    outputPath,
+    manifest,
+    databaseImage,
+    files.packed,
+    onProgress
+  )
   return { outputPath, manifest }
 }

@@ -20,7 +20,7 @@ import { ArchiveScopeError } from "./archiveScopeResolver"
 import {
   createUnifiedArchive,
   type CreateUnifiedArchiveOptions,
-  type UnifiedArchiveExportPhase,
+  type UnifiedArchiveExportProgress,
   type UnifiedArchiveExportResult,
 } from "./unifiedArchiveCreator"
 
@@ -51,7 +51,11 @@ type ArchiveExportJobError =
 
 /** 作業者 → main。`progress` と `heartbeat` は途中、それ以外は依頼1つにつき1回だけ届く */
 export type ArchiveExportWorkerResponse =
-  | { requestId: string; kind: "progress"; phase: UnifiedArchiveExportPhase }
+  | {
+      requestId: string
+      kind: "progress"
+      progress: UnifiedArchiveExportProgress
+    }
   | { requestId: string; kind: "heartbeat" }
   | { requestId: string; kind: "exported"; result: UnifiedArchiveExportResult }
   | {
@@ -108,7 +112,8 @@ export async function runArchiveExportJob(
     if (job.kind === "export") {
       const result = await createUnifiedArchive({
         ...job.options,
-        onProgress: (phase) => post({ requestId, kind: "progress", phase }),
+        onProgress: (progress) =>
+          post({ requestId, kind: "progress", progress }),
       })
       post({ requestId, kind: "exported", result })
     } else {

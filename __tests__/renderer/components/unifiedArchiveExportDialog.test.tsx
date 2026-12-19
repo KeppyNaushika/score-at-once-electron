@@ -66,7 +66,7 @@ const previewExport = vi.fn()
 const selectExportPath = vi.fn()
 const exportArchive = vi.fn()
 /** main から段を押し出す口（購読のコールバック） */
-let pushExportProgress: ((phase: string) => void) | null = null
+let pushExportProgress: ((progress: unknown) => void) | null = null
 
 beforeEach(() => {
   previewExport.mockReset()
@@ -141,7 +141,7 @@ beforeEach(() => {
         previewExport,
         selectExportPath,
         export: exportArchive,
-        onExportProgress: (callback: (phase: string) => void) => {
+        onExportProgress: (callback: (progress: unknown) => void) => {
           pushExportProgress = callback
           return () => {
             pushExportProgress = null
@@ -951,9 +951,19 @@ describe("統合アーカイブの書き出しダイアログ", () => {
       })
     )
 
-    pushExportProgress?.("packing")
+    pushExportProgress?.({
+      phase: "packing",
+      packedFileCount: 1200,
+      totalFileCount: 3000,
+      packedBytes: 250,
+      totalBytes: 1000,
+    })
     expect(
       await within(dialog).findByText("ファイルをまとめています")
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText("1,200 / 3,000 件")).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("progressbar", { name: "書き出しの進み具合" })
     ).toBeInTheDocument()
     expect(
       within(dialog).getByRole("button", { name: "キャンセル" })

@@ -168,7 +168,7 @@ describe("書き出しの作業者の窓口", () => {
     worker.respond({
       requestId: firstRequest.requestId,
       kind: "progress",
-      phase: "resolvingScope",
+      progress: { phase: "resolvingScope" },
     })
     worker.respond({
       requestId: firstRequest.requestId,
@@ -176,7 +176,7 @@ describe("書き出しの作業者の窓口", () => {
       result: exportResult("/out.sao.partial"),
     })
     await expect(first).resolves.toEqual(exportResult("/out.sao.partial"))
-    expect(firstProgress).toHaveBeenCalledWith("resolvingScope")
+    expect(firstProgress).toHaveBeenCalledWith({ phase: "resolvingScope" })
 
     expect(worker.requests).toHaveLength(2)
     const secondRequest = worker.requests[1]
@@ -184,12 +184,18 @@ describe("書き出しの作業者の窓口", () => {
     worker.respond({
       requestId: firstRequest.requestId,
       kind: "progress",
-      phase: "packing",
+      progress: {
+        phase: "packing",
+        packedFileCount: 0,
+        totalFileCount: 1,
+        packedBytes: 0,
+        totalBytes: 1,
+      },
     })
     worker.respond({
       requestId: secondRequest.requestId,
       kind: "progress",
-      phase: "writingDatabase",
+      progress: { phase: "writingDatabase" },
     })
     worker.respond({
       requestId: secondRequest.requestId,
@@ -198,7 +204,9 @@ describe("書き出しの作業者の窓口", () => {
     })
     await expect(second).resolves.toEqual(exportResult("/second.sao.partial"))
     expect(firstProgress).toHaveBeenCalledTimes(1)
-    expect(secondProgress).toHaveBeenCalledExactlyOnceWith("writingDatabase")
+    expect(secondProgress).toHaveBeenCalledExactlyOnceWith({
+      phase: "writingDatabase",
+    })
     expect(workers).toHaveLength(1)
   })
 

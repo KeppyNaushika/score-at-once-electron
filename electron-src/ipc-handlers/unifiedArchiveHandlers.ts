@@ -35,7 +35,7 @@ import {
 } from "../lib/export/unified-archive/archiveExportWorkerClient"
 import type { ArchiveSelection } from "../lib/export/unified-archive/archiveScopeResolver"
 import type {
-  UnifiedArchiveExportPhase,
+  UnifiedArchiveExportProgress,
   UnifiedArchiveExportResult,
 } from "../lib/export/unified-archive/unifiedArchiveCreator"
 import { archiveImportFileKindOf } from "../lib/import/archiveImportFileKind"
@@ -148,10 +148,12 @@ export function stopUnifiedArchiveExportWorker(): void {
 }
 
 /** 書き出しの進捗を開いている全部の窓へ送る。閉じかけの窓に送って失敗しても無視する */
-const broadcastExportProgress = (phase: UnifiedArchiveExportPhase): void => {
+const broadcastExportProgress = (
+  progress: UnifiedArchiveExportProgress
+): void => {
   for (const browserWindow of BrowserWindow.getAllWindows()) {
     try {
-      browserWindow.webContents.send("unifiedArchive:export-progress", phase)
+      browserWindow.webContents.send("unifiedArchive:export-progress", progress)
     } catch {
       // ウィンドウが既に閉じられている場合は無視
     }
