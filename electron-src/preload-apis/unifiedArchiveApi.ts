@@ -1,4 +1,4 @@
-import type { UnifiedArchiveExportPhase } from "../lib/export/unified-archive/unifiedArchiveCreator"
+import type { UnifiedArchiveExportProgress } from "../lib/export/unified-archive/unifiedArchiveCreator"
 import { bind } from "./invoke"
 import { subscribe } from "./subscribe"
 
@@ -16,9 +16,9 @@ export function createUnifiedArchiveApi() {
       import: bind("unifiedArchive:import"),
       close: bind("unifiedArchive:close"),
 
-      /** 書き出しの段（範囲を決める・DB を書く・詰める）が進んだら呼ばれる購読を張る */
+      /** 書き出しが進んだら呼ばれる購読を張る（段と、詰める段ではファイルの数・大きさ） */
       onExportProgress: (
-        callback: (phase: UnifiedArchiveExportPhase) => void
+        callback: (progress: UnifiedArchiveExportProgress) => void
       ) => subscribe("unifiedArchive:export-progress", callback),
     },
   }

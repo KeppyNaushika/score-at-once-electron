@@ -1,15 +1,16 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
-import type { UnifiedArchiveExportPhase } from "@/electron-src/lib/export/unified-archive/unifiedArchiveCreator"
+import type { UnifiedArchiveExportProgress } from "@/electron-src/lib/export/unified-archive/unifiedArchiveCreator"
 
 import { EXPORT_PHASE_LABELS } from "./exportLabels"
 
 interface ExportDialogFooterProps {
   isExporting: boolean
-  /** main から届いた書き出しの段。始めたばかりでまだ届いていなければ null */
-  exportPhase: UnifiedArchiveExportPhase | null
+  /** main から届いた書き出しの進み具合。始めたばかりでまだ届いていなければ null */
+  exportProgress: UnifiedArchiveExportProgress | null
   /** 下見を引き直している最中か */
   isCheckingScope: boolean
   canExport: boolean
@@ -17,10 +18,18 @@ interface ExportDialogFooterProps {
   onExport: () => void
 }
 
+/** 詰めた大きさの割合（0〜100）。中身が空なら詰め終わり扱い */
+const packingPercent = (
+  progress: Extract<UnifiedArchiveExportProgress, { phase: "packing" }>
+): number =>
+  progress.totalBytes === 0
+    ? 100
+    : Math.floor((progress.packedBytes / progress.totalBytes) * 100)
+
 /** 書き出しダイアログの下端: 進み具合と、キャンセル・書き出し */
 export function ExportDialogFooter({
   isExporting,
-  exportPhase,
+  exportProgress,
   isCheckingScope,
   canExport,
   onCancel,
@@ -28,25 +37,41 @@ export function ExportDialogFooter({
 }: ExportDialogFooterProps) {
   return (
     <div className="flex items-center justify-between gap-4 border-t bg-muted/30 px-6 py-4">
-      <p
-        aria-live="polite"
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-      >
-        {isExporting && (
-          <>
-            <Spinner />
-            {exportPhase
-              ? EXPORT_PHASE_LABELS[exportPhase]
-              : "書き出しています"}
-          </>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <p
+          aria-live="polite"
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          {isExporting && (
+            <>
+              <Spinner />
+              {exportProgress
+                ? EXPORT_PHASE_LABELS[exportProgress.phase]
+                : "書き出しています"}
+              {exportProgress?.phase === "packing" &&
+                exportProgress.totalFileCount > 0 && (
+                  <span className="tabular-nums">
+                    {exportProgress.packedFileCount.toLocaleString()} /{" "}
+                    {exportProgress.totalFileCount.toLocaleString()} 件
+                  </span>
+                )}
+            </>
+          )}
+          {!isExporting && isCheckingScope && (
+            <>
+              <Spinner />
+              書き出す範囲を確かめています
+            </>
+          )}
+        </p>
+        {isExporting && exportProgress?.phase === "packing" && (
+          <Progress
+            aria-label="書き出しの進み具合"
+            className="max-w-sm"
+            value={packingPercent(exportProgress)}
+          />
         )}
-        {!isExporting && isCheckingScope && (
-          <>
-            <Spinner />
-            書き出す範囲を確かめています
-          </>
-        )}
-      </p>
+      </div>
       <div className="flex gap-2">
         <Button variant="outline" onClick={onCancel} disabled={isExporting}>
           キャンセル

@@ -353,13 +353,22 @@ describe("統合アーカイブの IPC ハンドラー", () => {
     ).toEqual([])
     expect(exported.manifest.exportedByUserId).toBe(fixture.examA.user.id)
     expect(exported.manifest.files.missing).toEqual([])
-    expect(
-      electronMocks.send.mock.calls.map(([channel, phase]) => [channel, phase])
-    ).toEqual([
-      ["unifiedArchive:export-progress", "resolvingScope"],
-      ["unifiedArchive:export-progress", "writingDatabase"],
-      ["unifiedArchive:export-progress", "packing"],
+    const progressCalls = electronMocks.send.mock.calls.filter(
+      ([channel]) => channel === "unifiedArchive:export-progress"
+    )
+    expect(progressCalls).toHaveLength(electronMocks.send.mock.calls.length)
+    expect(progressCalls.slice(0, 3).map(([, progress]) => progress)).toEqual([
+      { phase: "resolvingScope" },
+      { phase: "writingDatabase" },
+      expect.objectContaining({ phase: "packing", packedFileCount: 0 }),
     ])
+    expect(progressCalls.at(-1)?.[1]).toEqual(
+      expect.objectContaining({
+        phase: "packing",
+        packedFileCount: exported.manifest.files.count,
+        totalFileCount: exported.manifest.files.count,
+      })
+    )
     const exportLog = await prisma.auditLog.findFirstOrThrow({
       where: { action: "archive.unified.export" },
     })

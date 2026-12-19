@@ -28,7 +28,7 @@ import {
 import {
   createUnifiedArchive,
   type CreateUnifiedArchiveOptions,
-  type UnifiedArchiveExportPhase,
+  type UnifiedArchiveExportProgress,
 } from "../../../electron-src/lib/export/unified-archive/unifiedArchiveCreator"
 import {
   UNIFIED_ARCHIVE_DATABASE_NAME,
@@ -734,14 +734,35 @@ describe("統合アーカイブの書き出し", () => {
     )
   })
 
-  it("進み具合が resolvingScope → writingDatabase → packing の順で知らされる", async () => {
-    const phases: UnifiedArchiveExportPhase[] = []
+  it("進み具合が resolvingScope → writingDatabase → packing の順で知らされ、詰める段はファイルの数と大きさを持つ", async () => {
+    const progresses: UnifiedArchiveExportProgress[] = []
 
-    await exportArchive(
+    const { manifest } = await exportArchive(
       { roots: { Exam: [fixture.examA.exam.id] } },
-      { onProgress: (phase) => phases.push(phase) }
+      { onProgress: (progress) => progresses.push(progress) }
     )
 
-    expect(phases).toEqual(["resolvingScope", "writingDatabase", "packing"])
+    expect(progresses.slice(0, 2)).toEqual([
+      { phase: "resolvingScope" },
+      { phase: "writingDatabase" },
+    ])
+    const packing = progresses
+      .slice(2)
+      .flatMap((progress) => (progress.phase === "packing" ? [progress] : []))
+    expect(packing).toHaveLength(progresses.length - 2)
+    const [first] = packing
+    const last = packing[packing.length - 1]
+    expect(manifest.files.count).toBeGreaterThan(0)
+    expect(first).toMatchObject({
+      packedFileCount: 0,
+      totalFileCount: manifest.files.count,
+      packedBytes: 0,
+    })
+    expect(last).toMatchObject({
+      packedFileCount: manifest.files.count,
+      totalFileCount: manifest.files.count,
+      packedBytes: first.totalBytes,
+      totalBytes: first.totalBytes,
+    })
   })
 })

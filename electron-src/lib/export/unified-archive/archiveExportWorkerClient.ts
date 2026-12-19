@@ -29,7 +29,7 @@ import type {
   UnifiedArchiveExportPreview,
 } from "./archiveExportPreview"
 import type {
-  UnifiedArchiveExportPhase,
+  UnifiedArchiveExportProgress,
   UnifiedArchiveExportResult,
 } from "./unifiedArchiveCreator"
 
@@ -54,7 +54,7 @@ interface ArchiveExportWorkerClientOptions {
 interface ArchiveExportWorkerClient {
   exportArchive: (
     options: ArchiveExportJobOptions,
-    onProgress: (phase: UnifiedArchiveExportPhase) => void
+    onProgress: (progress: UnifiedArchiveExportProgress) => void
   ) => Promise<UnifiedArchiveExportResult>
   previewExport: (
     options: PreviewUnifiedArchiveExportOptions
@@ -114,7 +114,7 @@ type ArchiveExportJobOutcome = Exclude<
 
 interface PendingJob {
   readonly request: ArchiveExportWorkerRequest
-  readonly onProgress: ((phase: UnifiedArchiveExportPhase) => void) | null
+  readonly onProgress: ((progress: UnifiedArchiveExportProgress) => void) | null
   readonly resolve: (outcome: ArchiveExportJobOutcome) => void
   readonly reject: (error: Error) => void
 }
@@ -220,7 +220,7 @@ export function createArchiveExportWorkerClient(
     armSilenceTimer(respondingWorker)
     if (response.kind === "heartbeat") return
     if (response.kind === "progress") {
-      current.onProgress?.(response.phase)
+      current.onProgress?.(response.progress)
       return
     }
     clearSilenceTimer()
@@ -284,7 +284,7 @@ export function createArchiveExportWorkerClient(
 
   const enqueue = (
     job: ArchiveExportJob,
-    onProgress: ((phase: UnifiedArchiveExportPhase) => void) | null
+    onProgress: ((progress: UnifiedArchiveExportProgress) => void) | null
   ): Promise<ArchiveExportJobOutcome> =>
     new Promise((resolve, reject) => {
       queue.push({
