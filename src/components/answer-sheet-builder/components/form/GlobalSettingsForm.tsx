@@ -91,7 +91,11 @@ export function GlobalSettingsForm({
             aria-label="大問番号"
             value={settings.numberDisplayMode}
             onChange={(key) => {
-              if (key === "multirow" || key === "boxed-top") {
+              if (
+                key === "multirow" ||
+                key === "boxed-top" ||
+                key === "outside"
+              ) {
                 onUpdate({ numberDisplayMode: key })
               }
             }}
@@ -102,6 +106,7 @@ export function GlobalSettingsForm({
             <SelectContent>
               <SelectItem id="multirow">結合</SelectItem>
               <SelectItem id="boxed-top">四角</SelectItem>
+              <SelectItem id="outside">枠の外</SelectItem>
             </SelectContent>
           </Select>
         </div>
