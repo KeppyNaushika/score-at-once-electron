@@ -18,10 +18,30 @@ export type PaperSize = "A4" | "B4" | "A3" | "B5"
 export type Orientation = "portrait" | "landscape"
 export type BorderLineStyle = "solid" | "dashed" | "dotted"
 /**
- * 大問番号の表示。結合（大問の高さいっぱいの列の中央）・四角（列の1行目）・
- * 枠の外（外枠の左上の外。枠は小問から始まる）。
+ * 大問番号の縦の揃え。上揃え（大問の1行目の中央）・中央揃え（大問の高さの中央）・
+ * 下揃え（大問の最後の行の中央）。並びは画面の選択肢の並びでもある。
+ *
+ * DB（`AsbDefinition.majorNumberVerticalAlign`）は String なので、値の集合を保証できるのは
+ * この定義だけ。
  */
-export type MajorNumberDisplayMode = "multirow" | "boxed-top" | "outside"
+export const MAJOR_NUMBER_VERTICAL_ALIGNS = ["top", "middle", "bottom"] as const
+export type MajorNumberVerticalAlign =
+  (typeof MAJOR_NUMBER_VERTICAL_ALIGNS)[number]
+/** 境界コンバータ。DB 由来の生 String を union へ絞る（想定外値は中央揃え＝列の既定） */
+export const {
+  is: isMajorNumberVerticalAlign,
+  to: toMajorNumberVerticalAlign,
+} = defineStringUnion(MAJOR_NUMBER_VERTICAL_ALIGNS, "middle")
+
+/**
+ * 大問番号の置き場所。枠の中（大問番号列を枠で囲む）・枠の外（外枠の左の外に書き、
+ * 枠は小問から始まる）。並びは画面の選択肢の並びでもある。
+ */
+export const MAJOR_NUMBER_PLACEMENTS = ["inside", "outside"] as const
+export type MajorNumberPlacement = (typeof MAJOR_NUMBER_PLACEMENTS)[number]
+/** 境界コンバータ。DB 由来の生 String を union へ絞る（想定外値は枠の中＝列の既定） */
+export const { is: isMajorNumberPlacement, to: toMajorNumberPlacement } =
+  defineStringUnion(MAJOR_NUMBER_PLACEMENTS, "inside")
 /**
  * 描き分け。**解答用紙1枚ごとの設定ではなく、見る人の作業の状態**。
  *
@@ -441,7 +461,10 @@ export interface GlobalSettings {
   borderConfig: BorderConfig
   omrMarkers: OMRMarkerConfig
   fonts: FontConfig
-  numberDisplayMode: MajorNumberDisplayMode
+  /** 大問番号の縦の揃え */
+  majorNumberVerticalAlign: MajorNumberVerticalAlign
+  /** 大問番号の置き場所（縦の揃えと組み合わせて使う） */
+  majorNumberPlacement: MajorNumberPlacement
   multiColumn: MultiColumnConfig
   headerFields: HeaderFieldDefinition[]
 }

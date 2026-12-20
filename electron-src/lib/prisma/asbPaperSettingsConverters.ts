@@ -7,12 +7,16 @@
 
 import type { AsbDefinition } from "@prisma/client"
 
-import type {
-  BorderConfig,
-  BorderLineStyle,
-  FontConfig,
-  GlobalSettings,
-  PaperSettings,
+import {
+  type BorderConfig,
+  type BorderLineStyle,
+  type FontConfig,
+  type GlobalSettings,
+  type MajorNumberPlacement,
+  type MajorNumberVerticalAlign,
+  type PaperSettings,
+  toMajorNumberPlacement,
+  toMajorNumberVerticalAlign,
 } from "../../../src/types/answerSheetDefinition.types"
 
 type FlatGlobalSettings = {
@@ -20,7 +24,8 @@ type FlatGlobalSettings = {
   orientation: string
   verticalLayout: boolean
   baseRowHeight: number
-  numberDisplayMode: string
+  majorNumberVerticalAlign: string
+  majorNumberPlacement: string
   marginTop: number
   marginBottom: number
   marginLeft: number
@@ -95,7 +100,8 @@ export function flattenGlobalSettings(
     orientation: settings.orientation,
     verticalLayout: settings.verticalLayout ?? false,
     baseRowHeight: settings.baseRowHeight,
-    numberDisplayMode: settings.numberDisplayMode,
+    majorNumberVerticalAlign: settings.majorNumberVerticalAlign,
+    majorNumberPlacement: settings.majorNumberPlacement,
     marginTop: settings.margins.top,
     marginBottom: settings.margins.bottom,
     marginLeft: settings.margins.left,
@@ -188,8 +194,10 @@ export function unflattenGlobalSettings(row: AsbDefinition): GlobalSettings {
     orientation: row.orientation as GlobalSettings["orientation"],
     verticalLayout: row.verticalLayout,
     baseRowHeight: row.baseRowHeight,
-    numberDisplayMode:
-      row.numberDisplayMode as GlobalSettings["numberDisplayMode"],
+    majorNumberVerticalAlign: toMajorNumberVerticalAlign(
+      row.majorNumberVerticalAlign
+    ),
+    majorNumberPlacement: toMajorNumberPlacement(row.majorNumberPlacement),
     margins: {
       top: row.marginTop,
       bottom: row.marginBottom,
@@ -278,5 +286,34 @@ export function unflattenGlobalSettings(row: AsbDefinition): GlobalSettings {
       dividerLineWidth: row.multiColumnDividerLineWidth,
     },
     headerFields: [],
+  }
+}
+
+/** 大問番号の縦の揃えと置き場所 */
+interface MajorNumberSettings {
+  majorNumberVerticalAlign: MajorNumberVerticalAlign
+  majorNumberPlacement: MajorNumberPlacement
+}
+
+/**
+ * 旧形式（`.asb`）の用紙設定から、大問番号の縦の揃えと置き場所を読み替える。
+ *
+ * 旧形式は1つの `numberDisplayMode` で持っていた（"multirow" 結合 / "boxed-top" 四角）。
+ * 四角は上揃え、それ以外（結合・値が無い・想定外の値）は中央揃えにし、置き場所はどちらも
+ * 枠の中にする。見た目は旧版で開いたときと変わらない（migration の読み替えと同じ）。
+ *
+ * @param legacySettings - アーカイブの JSON から読んだ用紙設定（形は保証されない）
+ */
+export function majorNumberSettingsFromLegacySettings(
+  legacySettings: object
+): MajorNumberSettings {
+  const legacyDisplayMode =
+    "numberDisplayMode" in legacySettings
+      ? legacySettings.numberDisplayMode
+      : undefined
+  return {
+    majorNumberVerticalAlign:
+      legacyDisplayMode === "boxed-top" ? "top" : "middle",
+    majorNumberPlacement: "inside",
   }
 }
