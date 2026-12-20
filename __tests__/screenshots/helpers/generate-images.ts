@@ -20,7 +20,11 @@ import type {
   ManuscriptPaper,
   SubQuestion,
 } from "@/types/answerSheetDefinition.types"
-import { toManuscriptGuidePosition } from "@/types/answerSheetDefinition.types"
+import {
+  toMajorNumberPlacement,
+  toMajorNumberVerticalAlign,
+  toManuscriptGuidePosition,
+} from "@/types/answerSheetDefinition.types"
 
 import { readScreenshotTemplate } from "./screenshotTemplate"
 
@@ -143,7 +147,12 @@ function templateToDefinition(
       paperSize: templateRecord.paperSize as "B4",
       orientation: templateRecord.orientation as "portrait",
       baseRowHeight: templateRecord.baseRowHeight as number,
-      numberDisplayMode: templateRecord.numberDisplayMode as "multirow",
+      majorNumberVerticalAlign: toMajorNumberVerticalAlign(
+        String(templateRecord.majorNumberVerticalAlign)
+      ),
+      majorNumberPlacement: toMajorNumberPlacement(
+        String(templateRecord.majorNumberPlacement)
+      ),
       margins: {
         top: templateRecord.marginTop as number,
         bottom: templateRecord.marginBottom as number,

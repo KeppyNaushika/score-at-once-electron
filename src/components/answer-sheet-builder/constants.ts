@@ -137,7 +137,8 @@ export const DEFAULT_SETTINGS: GlobalSettings = {
     subNumberSize: 6,
     branchNumberSize: 5,
   },
-  numberDisplayMode: "multirow",
+  majorNumberVerticalAlign: "middle",
+  majorNumberPlacement: "inside",
   multiColumn: {
     enabled: false,
     columnCount: 2,

@@ -9,6 +9,8 @@
 
 import * as fs from "fs"
 
+import { majorNumberSettingsFromLegacySettings } from "../../../electron-src/lib/prisma/asbPaperSettingsConverters"
+
 /**
  * 雛形の設定に重ねる、撮影で見せたい設定
  *
@@ -24,10 +26,22 @@ const SCREENSHOT_TEMPLATE_OVERRIDES = {
  *
  * 型は `JSON.parse` の結果のまま返す。雛形は書き出した当時の形で、読む側がそれぞれ
  * 必要な形へ当てはめている（`templateToDefinition` など）。
+ *
+ * 当時の大問番号の表示（`numberDisplayMode`）だけは、いまの縦の揃えと置き場所の列へ
+ * ここで読み替える。種蒔きは今ある列だけを通すので、読み替えないと黙って既定値になり、
+ * 答えを書き込む位置の計算と食い違いうる。
  */
 export function readScreenshotTemplate(
   templatePath: string
 ): ReturnType<typeof JSON.parse> {
   const template = JSON.parse(fs.readFileSync(templatePath, "utf-8"))
-  return { ...template, ...SCREENSHOT_TEMPLATE_OVERRIDES }
+  const majorNumberSettings =
+    "numberDisplayMode" in template
+      ? majorNumberSettingsFromLegacySettings(template)
+      : {}
+  return {
+    ...template,
+    ...majorNumberSettings,
+    ...SCREENSHOT_TEMPLATE_OVERRIDES,
+  }
 }

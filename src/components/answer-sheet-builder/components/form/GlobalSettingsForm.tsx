@@ -8,9 +8,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type {
-  GlobalSettings,
-  PaperSettings,
+import {
+  type GlobalSettings,
+  isMajorNumberPlacement,
+  isMajorNumberVerticalAlign,
+  type PaperSettings,
 } from "@/types/answerSheetDefinition.types"
 
 import {
@@ -38,7 +40,7 @@ export function GlobalSettingsForm({
     <div className="space-y-4">
       <h3 className="text-sm font-semibold text-muted-foreground">用紙設定</h3>
 
-      {/* 用紙サイズ・向き・大問番号・組み方向（2×2で等幅に統一） */}
+      {/* 用紙サイズ・向き・大問番号の揃えと置き場所・組み方向（2列で等幅に統一） */}
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label className="text-xs">用紙サイズ</Label>
@@ -86,17 +88,13 @@ export function GlobalSettingsForm({
           </Select>
         </div>
         <div>
-          <Label className="text-xs">大問番号</Label>
+          <Label className="text-xs">大問番号の揃え</Label>
           <Select
-            aria-label="大問番号"
-            value={settings.numberDisplayMode}
+            aria-label="大問番号の揃え"
+            value={settings.majorNumberVerticalAlign}
             onChange={(key) => {
-              if (
-                key === "multirow" ||
-                key === "boxed-top" ||
-                key === "outside"
-              ) {
-                onUpdate({ numberDisplayMode: key })
+              if (isMajorNumberVerticalAlign(key)) {
+                onUpdate({ majorNumberVerticalAlign: key })
               }
             }}
           >
@@ -104,8 +102,28 @@ export function GlobalSettingsForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem id="multirow">結合</SelectItem>
-              <SelectItem id="boxed-top">四角</SelectItem>
+              <SelectItem id="top">上揃え</SelectItem>
+              <SelectItem id="middle">中央揃え</SelectItem>
+              <SelectItem id="bottom">下揃え</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-xs">大問番号の置き場所</Label>
+          <Select
+            aria-label="大問番号の置き場所"
+            value={settings.majorNumberPlacement}
+            onChange={(key) => {
+              if (isMajorNumberPlacement(key)) {
+                onUpdate({ majorNumberPlacement: key })
+              }
+            }}
+          >
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem id="inside">枠の中</SelectItem>
               <SelectItem id="outside">枠の外</SelectItem>
             </SelectContent>
           </Select>

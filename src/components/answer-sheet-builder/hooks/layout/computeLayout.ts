@@ -206,7 +206,7 @@ export function computeLayoutFromDefinition(
   })
 
   // 大問番号を枠の外に置く表示: 番号列の中の罫線を取り除き、外枠の左辺を寄せる
-  if (settings.numberDisplayMode === "outside") {
+  if (settings.majorNumberPlacement === "outside") {
     const relocatedLines = placeMajorNumbersOutside(lines, {
       left: bounds.majorNumX,
       right: bounds.majorNumX + majorNumWidth,

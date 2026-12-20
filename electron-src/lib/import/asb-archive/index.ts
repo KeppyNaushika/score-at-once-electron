@@ -7,6 +7,7 @@
  * 名前は付け替えない（同じ名前の解答用紙が並ぶのは正常で、id で区別する）。
  */
 
+import { majorNumberSettingsFromLegacySettings } from "../../prisma/asbPaperSettingsConverters"
 import { recordAuditLog } from "../../prisma/auditLog"
 import prisma from "../../prisma/client"
 import { transformAsbToLatest } from "../asb-transformers"
@@ -54,7 +55,16 @@ export async function importAsbDefinition(
       asbDefinitionTags,
     })
     const warnings = [...transformResult.warnings]
-    const transformedDefinition = transformResult.data.definition
+    // 旧形式は大問番号の表示を numberDisplayMode 1つで持っていた。縦の揃えと置き場所へ読み替える
+    // （凍結した形式なので変換器は足さない）
+    const archiveDefinition = transformResult.data.definition
+    const transformedDefinition = {
+      ...archiveDefinition,
+      settings: {
+        ...archiveDefinition.settings,
+        ...majorNumberSettingsFromLegacySettings(archiveDefinition.settings),
+      },
+    }
     const transformedTagsData = transformResult.data.tagsData ?? []
     const transformedTags = transformResult.data.asbDefinitionTags ?? []
 

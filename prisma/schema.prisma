@@ -2152,7 +2152,10 @@ model AsbDefinition {
   orientation                          String  @default("portrait")
   verticalLayout                       Boolean @default(false)
   baseRowHeight                        Float   @default(12)
-  numberDisplayMode                    String  @default("multirow")
+  /// 大問番号の縦の揃え（"top" 上揃え / "middle" 中央揃え / "bottom" 下揃え）
+  majorNumberVerticalAlign             String  @default("middle")
+  /// 大問番号の置き場所（"inside" 枠の中 / "outside" 枠の外）
+  majorNumberPlacement                 String  @default("inside")
   marginTop                            Float   @default(15)
   marginBottom                         Float   @default(15)
   marginLeft                           Float   @default(10)

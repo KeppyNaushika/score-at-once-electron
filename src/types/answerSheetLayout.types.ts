@@ -11,7 +11,6 @@ import type {
   BranchQuestion,
   CellImageElement,
   CellTextElement,
-  MajorNumberDisplayMode,
   ManuscriptCharGuide,
   ManuscriptGuidePosition,
   SubQuestion,
@@ -142,12 +141,9 @@ export interface ComputedNumberLabel {
   width: number
   height: number
   fontSize: number
+  /** どの番号か。大問番号の揃え・置き場所は高さと位置に焼き込み済み */
   displayMode:
-    | MajorNumberDisplayMode
-    | "sub"
-    | "sub-horizontal"
-    | "branch"
-    | "branch-horizontal"
+    "major" | "sub" | "sub-horizontal" | "branch" | "branch-horizontal"
 }
 
 export interface ComputedOMRMarker {
