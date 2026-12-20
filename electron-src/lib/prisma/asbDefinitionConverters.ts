@@ -16,6 +16,7 @@ import type {
 import type {
   AnswerSheetDefinition,
   BorderLineStyle,
+  BorderStyles,
   BranchQuestion,
   CellImageElement,
   CellTextElement,
@@ -26,13 +27,44 @@ import type {
   ManuscriptPaper,
   SubQuestion,
 } from "../../../src/types/answerSheetDefinition.types"
-import { toManuscriptGuidePosition } from "../../../src/types/answerSheetDefinition.types"
+import {
+  isCellBorderStyle,
+  toManuscriptGuidePosition,
+} from "../../../src/types/answerSheetDefinition.types"
 import type {
   OMRCellConfig,
   OMRChoiceConfig,
 } from "../../../src/types/omr.types"
 import type { DbDefinitionFull } from "./asbDefinition"
 import { unflattenGlobalSettings } from "./asbPaperSettingsConverters"
+
+// =============================================================================
+// 解答欄の辺ごとの罫線
+// =============================================================================
+
+interface DbBorderStyleColumns {
+  borderStyleTop: string | null
+  borderStyleBottom: string | null
+  borderStyleLeft: string | null
+  borderStyleRight: string | null
+}
+
+/**
+ * 小問・枝問の辺ごとの罫線の列を、木の `borderStyles` に直す。
+ * 指定の無い辺（null・想定外の値）は持たせず、4辺とも無ければ `undefined`。
+ */
+function dbBorderStyles(row: DbBorderStyleColumns): BorderStyles | undefined {
+  const borderStyles: BorderStyles = {}
+  if (isCellBorderStyle(row.borderStyleTop))
+    borderStyles.top = row.borderStyleTop
+  if (isCellBorderStyle(row.borderStyleBottom))
+    borderStyles.bottom = row.borderStyleBottom
+  if (isCellBorderStyle(row.borderStyleLeft))
+    borderStyles.left = row.borderStyleLeft
+  if (isCellBorderStyle(row.borderStyleRight))
+    borderStyles.right = row.borderStyleRight
+  return Object.keys(borderStyles).length > 0 ? borderStyles : undefined
+}
 
 // =============================================================================
 // 原稿用紙
@@ -177,73 +209,11 @@ export function dbToDefinition(row: DbDefinitionFull): AnswerSheetDefinition {
           const manuscriptPaper = subQuestion.manuscriptPaper
             ? dbManuscriptPaper(subQuestion.manuscriptPaper)
             : undefined
-          const borderStyles =
-            subQuestion.borderStyleTop ||
-            subQuestion.borderStyleBottom ||
-            subQuestion.borderStyleLeft ||
-            subQuestion.borderStyleRight
-              ? {
-                  top: subQuestion.borderStyleTop as SubQuestion["borderStyles"] extends infer T
-                    ? T extends { top?: infer U }
-                      ? U
-                      : undefined
-                    : undefined,
-                  bottom:
-                    subQuestion.borderStyleBottom as SubQuestion["borderStyles"] extends infer T
-                      ? T extends { bottom?: infer U }
-                        ? U
-                        : undefined
-                      : undefined,
-                  left: subQuestion.borderStyleLeft as SubQuestion["borderStyles"] extends infer T
-                    ? T extends { left?: infer U }
-                      ? U
-                      : undefined
-                    : undefined,
-                  right:
-                    subQuestion.borderStyleRight as SubQuestion["borderStyles"] extends infer T
-                      ? T extends { right?: infer U }
-                        ? U
-                        : undefined
-                      : undefined,
-                }
-              : undefined
-
           return {
             id: subQuestion.id,
             label: subQuestion.label,
             branchQuestions: subQuestion.branchQuestions.map(
               (branchQuestion): BranchQuestion => {
-                const bqBorderStyles =
-                  branchQuestion.borderStyleTop ||
-                  branchQuestion.borderStyleBottom ||
-                  branchQuestion.borderStyleLeft ||
-                  branchQuestion.borderStyleRight
-                    ? {
-                        top: branchQuestion.borderStyleTop as BranchQuestion["borderStyles"] extends infer T
-                          ? T extends { top?: infer U }
-                            ? U
-                            : undefined
-                          : undefined,
-                        bottom:
-                          branchQuestion.borderStyleBottom as BranchQuestion["borderStyles"] extends infer T
-                            ? T extends { bottom?: infer U }
-                              ? U
-                              : undefined
-                            : undefined,
-                        left: branchQuestion.borderStyleLeft as BranchQuestion["borderStyles"] extends infer T
-                          ? T extends { left?: infer U }
-                            ? U
-                            : undefined
-                          : undefined,
-                        right:
-                          branchQuestion.borderStyleRight as BranchQuestion["borderStyles"] extends infer T
-                            ? T extends { right?: infer U }
-                              ? U
-                              : undefined
-                            : undefined,
-                      }
-                    : undefined
-
                 return {
                   id: branchQuestion.id,
                   label: branchQuestion.label,
@@ -251,8 +221,7 @@ export function dbToDefinition(row: DbDefinitionFull): AnswerSheetDefinition {
                   points: branchQuestion.points,
                   textElements: dbTextElements(branchQuestion.textElements),
                   imageElements: dbImageElements(branchQuestion.imageElements),
-                  borderStyles:
-                    bqBorderStyles as BranchQuestion["borderStyles"],
+                  borderStyles: dbBorderStyles(branchQuestion),
                   layoutWidth: branchQuestion.layoutWidth ?? undefined,
                   nextPlacement:
                     branchQuestion.nextPlacement as BranchQuestion["nextPlacement"],
@@ -271,7 +240,7 @@ export function dbToDefinition(row: DbDefinitionFull): AnswerSheetDefinition {
             textElements: dbTextElements(subQuestion.textElements),
             imageElements: dbImageElements(subQuestion.imageElements),
             manuscriptPaper,
-            borderStyles: borderStyles as SubQuestion["borderStyles"],
+            borderStyles: dbBorderStyles(subQuestion),
             layoutWidth: subQuestion.layoutWidth ?? undefined,
             nextPlacement:
               subQuestion.nextPlacement as SubQuestion["nextPlacement"],

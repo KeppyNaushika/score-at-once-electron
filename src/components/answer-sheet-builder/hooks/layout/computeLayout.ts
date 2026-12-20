@@ -8,6 +8,7 @@
 import type { AnswerSheetDefinition } from "@/types/answerSheetDefinition.types"
 import type { ComputedLayout } from "@/types/answerSheetLayout.types"
 
+import { applyCellBorderStyles } from "./cellBorderOverrides"
 import { computeMultiPageLayoutFromDefinition } from "./computeMultiPageLayout"
 import { getLineWidth } from "./layoutUtils"
 import { layoutMajorQuestion } from "./majorLayout"
@@ -248,7 +249,16 @@ export function computeLayoutFromDefinition(
     contentHeightMm: contentBottom - margins.top,
   }
 
-  return vertical
+  const orientedLayout = vertical
     ? transformLayoutToVertical(layout, realPaper.width, realPaper.height)
     : layout
+  // 解答欄ごとの辺の指定は、紙の上の向きで当てる（縦組みへの変換の後）
+  return {
+    ...orientedLayout,
+    lines: applyCellBorderStyles(
+      orientedLayout.lines,
+      orientedLayout.cells,
+      definition.majorQuestions
+    ),
+  }
 }

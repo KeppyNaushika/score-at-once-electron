@@ -11,6 +11,7 @@ import type {
   ComputedPageLayout,
 } from "@/types/answerSheetLayout.types"
 
+import { applyCellBorderStyles } from "./cellBorderOverrides"
 import { computeMajorHeight } from "./cellBuilder"
 import { getLineWidth } from "./layoutUtils"
 import { layoutMajorQuestion } from "./majorLayout"
@@ -350,21 +351,22 @@ export function computeMultiPageLayoutFromDefinition(
     }
   })
 
-  if (vertical) {
-    return {
-      pages: pages.map((page) =>
-        transformPageToVertical(page, realPaper.width, realPaper.height)
-      ),
-      totalPages: pages.length,
-      pageWidthMm: realPaper.width,
-      pageHeightMm: realPaper.height,
-    }
-  }
+  // 解答欄ごとの辺の指定は、紙の上の向きで当てる（縦組みへの変換の後）
+  const orientedPages = (
+    vertical
+      ? pages.map((page) =>
+          transformPageToVertical(page, realPaper.width, realPaper.height)
+        )
+      : pages
+  ).map((page) => ({
+    ...page,
+    lines: applyCellBorderStyles(page.lines, page.cells, majorQuestions),
+  }))
 
   return {
-    pages,
+    pages: orientedPages,
     totalPages: pages.length,
-    pageWidthMm: paper.width,
-    pageHeightMm: paper.height,
+    pageWidthMm: vertical ? realPaper.width : paper.width,
+    pageHeightMm: vertical ? realPaper.height : paper.height,
   }
 }

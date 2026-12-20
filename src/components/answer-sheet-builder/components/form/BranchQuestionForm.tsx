@@ -11,6 +11,7 @@ import type {
 } from "@/types/answerSheetDefinition.types"
 
 import type { AsbEditorActions } from "../../types"
+import { CellBorderStylesEditor } from "./CellBorderStylesEditor"
 import { ImageElementEditor } from "./ImageElementEditor"
 import { ManuscriptPaperSettings } from "./ManuscriptPaperSettings"
 import { OMRCellConfigForm } from "./OMRCellConfigForm"
@@ -60,7 +61,8 @@ export function BranchQuestionForm({
   const hasDetailContent =
     branchQuestion.textElements.length > 0 ||
     (branchQuestion.imageElements?.length ?? 0) > 0 ||
-    !!branchQuestion.manuscriptPaper?.enabled
+    !!branchQuestion.manuscriptPaper?.enabled ||
+    !!branchQuestion.borderStyles
 
   const hasVisibilityRestricted =
     branchQuestion.imageElements?.some(
@@ -166,6 +168,10 @@ export function BranchQuestionForm({
             onAddCharGuide={actions.addCharGuide}
             onUpdateCharGuide={actions.updateCharGuide}
             onDeleteCharGuide={actions.deleteCharGuide}
+          />
+          <CellBorderStylesEditor
+            borderStyles={branchQuestion.borderStyles}
+            onChange={(borderStyles) => onUpdate({ borderStyles })}
           />
           <OMRCellConfigForm
             config={branchQuestion.omrConfig}
