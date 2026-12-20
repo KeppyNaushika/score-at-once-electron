@@ -10,6 +10,8 @@ interface SvgOmrBubblesProps {
   renderMode: RenderMode
   pageWidthMm: number
   pageHeightMm: number
+  /** 文字の書体（SVG の font-family の値） */
+  fontFamilyCss: string
 }
 
 /** OMRバブル（共通テスト準拠：楕円＋内部ラベル）を描く */
@@ -18,6 +20,7 @@ export function SvgOmrBubbles({
   renderMode,
   pageWidthMm,
   pageHeightMm,
+  fontFamilyCss,
 }: SvgOmrBubblesProps) {
   return (
     <>
@@ -49,7 +52,7 @@ export function SvgOmrBubbles({
                   x={cx}
                   y={cy}
                   fontSize={ry * 1.1}
-                  fontFamily="'Noto Sans JP', sans-serif"
+                  fontFamily={fontFamilyCss}
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill={filled ? "white" : "#333"}

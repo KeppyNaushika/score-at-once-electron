@@ -438,6 +438,7 @@ export function AnswerSheetBuilderMainView({
             }
             baseRowHeight={definition.settings.baseRowHeight}
             borderConfig={definition.settings.borderConfig}
+            fontFamily={definition.settings.fonts.family}
           />
         </div>
       </div>

@@ -18,6 +18,8 @@ interface SvgManuscriptGridsProps {
   cells: ComputedCell[]
   /** 原稿用紙の字間・行間罫線の破線倍率の解決に使う。未指定時は既定倍率 */
   borderConfig?: BorderConfig
+  /** 文字の書体（SVG の font-family の値） */
+  fontFamilyCss: string
 }
 
 /**
@@ -27,6 +29,7 @@ interface SvgManuscriptGridsProps {
 export function SvgManuscriptGrids({
   cells,
   borderConfig,
+  fontFamilyCss,
 }: SvgManuscriptGridsProps) {
   return (
     <>
@@ -236,7 +239,7 @@ export function SvgManuscriptGrids({
                 x={px}
                 y={py}
                 fontSize={fs}
-                fontFamily="'Noto Sans JP', sans-serif"
+                fontFamily={fontFamilyCss}
                 textAnchor={left ? "start" : "end"}
                 dominantBaseline={top ? "text-before-edge" : "text-after-edge"}
                 fill="#000"

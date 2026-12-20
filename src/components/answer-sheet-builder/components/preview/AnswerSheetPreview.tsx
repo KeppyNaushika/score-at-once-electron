@@ -31,6 +31,8 @@ interface AnswerSheetPreviewProps {
   baseRowHeight: number
   /** 罫線種別ごとの破線ダッシュ長/間隔の解決に使う */
   borderConfig: BorderConfig
+  /** 文字の書体（用紙設定の `fonts.family` の値） */
+  fontFamily: string
 }
 
 /**
@@ -47,6 +49,7 @@ export function AnswerSheetPreview({
   onResizeColumn,
   baseRowHeight,
   borderConfig,
+  fontFamily,
 }: AnswerSheetPreviewProps) {
   const [zoom, setZoom] = useState(100)
   const [interactive, setInteractive] = useState(false)
@@ -129,6 +132,7 @@ export function AnswerSheetPreview({
               interactive={interactive}
               hoveredDragInfo={hoveredDragInfo}
               borderConfig={borderConfig}
+              fontFamily={fontFamily}
             />
           </svg>
         </div>

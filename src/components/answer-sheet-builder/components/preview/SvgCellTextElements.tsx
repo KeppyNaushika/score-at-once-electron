@@ -21,6 +21,8 @@ interface SvgCellTextElementsProps {
   renderMode: RenderMode
   /** 印刷用モード: MathJaxデリミタ出力 */
   forPrint?: boolean
+  /** 文字の書体（SVG の font-family の値） */
+  fontFamilyCss: string
 }
 
 /**
@@ -32,6 +34,7 @@ export function SvgCellTextElements({
   vertical,
   renderMode,
   forPrint,
+  fontFamilyCss,
 }: SvgCellTextElementsProps) {
   return (
     <>
@@ -92,7 +95,7 @@ export function SvgCellTextElements({
                         : undefined
                     }
                     fontSize={fontSize}
-                    fontFamily="'Noto Sans JP', sans-serif"
+                    fontFamily={fontFamilyCss}
                     textAnchor="middle"
                     dominantBaseline="central"
                     fill={
@@ -148,7 +151,7 @@ export function SvgCellTextElements({
                       justifyContent: "center",
                       writingMode: "vertical-rl",
                       fontSize: `${textElement.fontSize}px`,
-                      fontFamily: "'Noto Sans JP', sans-serif",
+                      fontFamily: fontFamilyCss,
                       color: "#000",
                       lineHeight: 1,
                       whiteSpace: "pre-wrap",
@@ -181,7 +184,7 @@ export function SvgCellTextElements({
                   <div
                     style={{
                       fontSize: `${textElement.fontSize}px`,
-                      fontFamily: "'Noto Sans JP', sans-serif",
+                      fontFamily: fontFamilyCss,
                       textAlign:
                         textElement.horizontalAlign === "left"
                           ? "left"
@@ -244,7 +247,7 @@ export function SvgCellTextElements({
                 x={tx}
                 y={ty}
                 fontSize={textElement.fontSize}
-                fontFamily="'Noto Sans JP', sans-serif"
+                fontFamily={fontFamilyCss}
                 textAnchor={anchor}
                 dominantBaseline="central"
                 fill="#000"
