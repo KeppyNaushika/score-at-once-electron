@@ -55,9 +55,9 @@ export function AnonymousScoringSection({
           </div>
         </div>
         <Switch
-          checked={isEnforced}
-          onCheckedChange={(checked) => setEnforced.mutate(checked)}
-          disabled={!canManage || !exam || setEnforced.isPending}
+          isSelected={isEnforced}
+          onChange={(checked) => setEnforced.mutate(checked)}
+          isDisabled={!canManage || !exam || setEnforced.isPending}
           aria-label="匿名採点を固定する"
         />
       </div>

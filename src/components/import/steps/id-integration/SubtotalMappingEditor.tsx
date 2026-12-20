@@ -124,9 +124,12 @@ export function SubtotalMappingEditor({
               <div className="flex-1">
                 <Select
                   value={currentValue}
-                  onValueChange={(value) => {
-                    updateSubtotalMapping(importSub.id, value)
+                  onChange={(key) => {
+                    if (key !== null) {
+                      updateSubtotalMapping(importSub.id, String(key))
+                    }
                   }}
+                  aria-label={`${importSub.name}の対応先`}
                 >
                   <SelectTrigger
                     className={cn(
@@ -146,8 +149,9 @@ export function SubtotalMappingEditor({
                       return (
                         <SelectItem
                           key={existingSub.id}
-                          value={existingSub.id}
-                          disabled={isUsedByOther}
+                          id={existingSub.id}
+                          textValue={existingLabelOf(existingSub)}
+                          isDisabled={isUsedByOther}
                         >
                           {existingLabelOf(existingSub)}
                           {isAutoTarget && " (自動一致)"}
@@ -155,7 +159,7 @@ export function SubtotalMappingEditor({
                         </SelectItem>
                       )
                     })}
-                    <SelectItem value={NEW_MARKER}>+ 新規作成</SelectItem>
+                    <SelectItem id={NEW_MARKER}>+ 新規作成</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

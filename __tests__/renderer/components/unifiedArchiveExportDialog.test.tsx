@@ -33,7 +33,7 @@ vi.mock("@/contexts/CurrentUserContext", () => ({
 }))
 
 beforeAll(() => {
-  // cmdk は選択中の項目を scrollIntoView する。jsdom は持たない
+  // 一覧は今いる項目を scrollIntoView する。jsdom は持たない
   Element.prototype.scrollIntoView = () => {}
 })
 
@@ -229,7 +229,7 @@ describe("統合アーカイブの書き出しダイアログ", () => {
     // キーボードでも: 生徒の一覧の検索欄で絞って Enter
     const studentList = await findKindList(dialog, "生徒")
     await user.click(
-      within(dialog).getByRole("combobox", { name: "生徒の一覧" })
+      within(dialog).getByRole("textbox", { name: "生徒を探す" })
     )
     await user.keyboard("はなこ{Enter}")
     await waitFor(() =>
@@ -599,10 +599,7 @@ describe("統合アーカイブの書き出しダイアログ", () => {
       await findKindList(dialog, "試験")
 
       await waitFor(() =>
-        expect(selectAllOf(dialog, "試験")).toHaveAttribute(
-          "aria-checked",
-          "mixed"
-        )
+        expect(selectAllOf(dialog, "試験")).toBePartiallyChecked()
       )
       await user.click(selectAllOf(dialog, "試験"))
       await waitFor(() =>
@@ -610,10 +607,7 @@ describe("統合アーカイブの書き出しダイアログ", () => {
           roots: { Exam: ["exam-1", "exam-2"] },
         })
       )
-      expect(selectAllOf(dialog, "試験")).toHaveAttribute(
-        "aria-checked",
-        "true"
-      )
+      expect(selectAllOf(dialog, "試験")).toBeChecked()
     })
 
     it("全部外すと関連の行は「含めない」へ、もう一度で戻る。検索で絞れば見えている行だけ", async () => {
@@ -645,7 +639,7 @@ describe("統合アーカイブの書き出しダイアログ", () => {
       )
 
       await user.type(
-        within(dialog).getByRole("combobox", { name: "生徒の一覧" }),
+        within(dialog).getByRole("textbox", { name: "生徒を探す" }),
         "やまだ"
       )
       await user.click(selectAllOf(dialog, "生徒"))

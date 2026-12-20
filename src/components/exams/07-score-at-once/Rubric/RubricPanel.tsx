@@ -267,7 +267,7 @@ export function RubricPanel({
                 variant="outline"
                 size="sm"
                 className="h-6 shrink-0 px-2 text-[11px]"
-                onClick={clearOverrides}
+                onPress={clearOverrides}
               >
                 <Undo2 className="h-3 w-3" />
                 項目の点に戻す
@@ -320,7 +320,7 @@ export function RubricPanel({
               variant="outline"
               size="sm"
               className="w-full"
-              onClick={() =>
+              onPress={() =>
                 setEditorTarget({ kind: "create", appliesAfterCreate: false })
               }
             >

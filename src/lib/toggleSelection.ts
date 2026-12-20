@@ -1,17 +1,22 @@
+import type { Key } from "react-aria-components"
+
 import { isOneOf } from "@/types/stringUnion"
 
 /**
- * 単一選択の ToggleGroup の `onValueChange` に渡す、選択を外させない受け口。
+ * 単一選択の ToggleGroup の `onSelectionChange` に渡す受け口。
  *
- * Radix は選択中のものをもう一度押すと空文字を渡す（選択を外す）。選択肢のどれかが
- * 必ず選ばれている画面では外させないので、選択肢に無い値（空文字）は捨て、選択肢の
- * 値だけを型を保って `onSelect` へ渡す。
+ * react-aria の ToggleButtonGroup は選ばれた key を Set で渡す。選択を外させない画面では
+ * `disallowEmptySelection` を付けるので空の Set は来ないが、key は `Key`（string | number）
+ * なので、選択肢の値だけを型を保って `onSelect` へ渡す（選択肢に無い key・空の Set は捨てる）。
  */
-export const ignoreDeselect =
+export const selectSingleOption =
   <TValue extends string>(
     values: readonly TValue[],
     onSelect: (value: TValue) => void
   ) =>
-  (value: string): void => {
-    if (isOneOf(values, value)) onSelect(value)
+  (selectedKeys: Set<Key>): void => {
+    const [selectedKey] = selectedKeys
+    if (selectedKey === undefined) return
+    const selectedValue = String(selectedKey)
+    if (isOneOf(values, selectedValue)) onSelect(selectedValue)
   }

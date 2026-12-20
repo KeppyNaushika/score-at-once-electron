@@ -1,5 +1,7 @@
 "use client"
 
+import type { Key } from "react-aria-components"
+
 import {
   Select,
   SelectContent,
@@ -22,19 +24,25 @@ export function IdChoiceSelect({
   idChoice,
   onIdChoiceChange,
 }: IdChoiceSelectProps) {
-  const handleValueChange = (value: string) => {
-    if (!isIdChoice(value)) return
-    onIdChoiceChange(value)
+  const handleSelectionChange = (key: Key | null) => {
+    if (key === null) return
+    const selectedIdChoice = String(key)
+    if (!isIdChoice(selectedIdChoice)) return
+    onIdChoiceChange(selectedIdChoice)
   }
 
   return (
-    <Select value={idChoice} onValueChange={handleValueChange}>
+    <Select
+      value={idChoice}
+      onChange={handleSelectionChange}
+      aria-label="使う ID"
+    >
       <SelectTrigger className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="use_existing_id">このPCのIDを使う</SelectItem>
-        <SelectItem value="use_import_id">ファイルのIDを使う</SelectItem>
+        <SelectItem id="use_existing_id">このPCのIDを使う</SelectItem>
+        <SelectItem id="use_import_id">ファイルのIDを使う</SelectItem>
       </SelectContent>
     </Select>
   )

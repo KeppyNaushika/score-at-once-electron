@@ -1,13 +1,13 @@
 "use client"
 
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import {
   formatUsd,
   MISSING_PRICE_LABELS,
@@ -25,7 +25,7 @@ import type {
 function CostCell({ summary }: { summary: RunCostSummary }) {
   const hasPriced = summary.unpriced.length === 0 || summary.pricedUsd > 0
   return (
-    <TableCell className="text-right tabular-nums">
+    <VegaNonReactAriaTableCell className="text-right tabular-nums">
       {hasPriced ? formatUsd(summary.pricedUsd) : "—"}
       {summary.unpriced.length > 0 && (
         <div className="text-[10px] text-muted-foreground">
@@ -39,7 +39,7 @@ function CostCell({ summary }: { summary: RunCostSummary }) {
           の分を除く
         </div>
       )}
-    </TableCell>
+    </VegaNonReactAriaTableCell>
   )
 }
 
@@ -47,21 +47,21 @@ function CostCell({ summary }: { summary: RunCostSummary }) {
 function TokenCells({ summary }: { summary: RunCostSummary }) {
   return (
     <>
-      <TableCell className="text-right tabular-nums">
+      <VegaNonReactAriaTableCell className="text-right tabular-nums">
         {summary.usage.inputTokens.toLocaleString()}
-      </TableCell>
-      <TableCell className="text-right tabular-nums">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-right tabular-nums">
         {summary.usage.outputTokens.toLocaleString()}
-      </TableCell>
-      <TableCell className="text-right tabular-nums">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-right tabular-nums">
         {summary.usage.cacheReadTokens.toLocaleString()}
-      </TableCell>
-      <TableCell className="text-right tabular-nums">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-right tabular-nums">
         {summary.usage.cacheWriteTokens.toLocaleString()}
-      </TableCell>
-      <TableCell className="text-right font-medium tabular-nums">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-right font-medium tabular-nums">
         {totalTokenCount(summary.usage).toLocaleString()}
-      </TableCell>
+      </VegaNonReactAriaTableCell>
     </>
   )
 }
@@ -69,12 +69,24 @@ function TokenCells({ summary }: { summary: RunCostSummary }) {
 function TokenHeads() {
   return (
     <>
-      <TableHead className="text-right">入力</TableHead>
-      <TableHead className="text-right">出力</TableHead>
-      <TableHead className="text-right">キャッシュ読み</TableHead>
-      <TableHead className="text-right">キャッシュ書き</TableHead>
-      <TableHead className="text-right">合計</TableHead>
-      <TableHead className="text-right">金額（概算）</TableHead>
+      <VegaNonReactAriaTableHead className="text-right">
+        入力
+      </VegaNonReactAriaTableHead>
+      <VegaNonReactAriaTableHead className="text-right">
+        出力
+      </VegaNonReactAriaTableHead>
+      <VegaNonReactAriaTableHead className="text-right">
+        キャッシュ読み
+      </VegaNonReactAriaTableHead>
+      <VegaNonReactAriaTableHead className="text-right">
+        キャッシュ書き
+      </VegaNonReactAriaTableHead>
+      <VegaNonReactAriaTableHead className="text-right">
+        合計
+      </VegaNonReactAriaTableHead>
+      <VegaNonReactAriaTableHead className="text-right">
+        金額（概算）
+      </VegaNonReactAriaTableHead>
     </>
   )
 }
@@ -86,29 +98,31 @@ export function MonthlyUsageTable({
   monthlyUsages: readonly MonthlyUsage[]
 }) {
   return (
-    <Table aria-label="月ごとの使用トークン">
-      <TableHeader>
-        <TableRow>
-          <TableHead>月</TableHead>
-          <TableHead className="text-right">実行</TableHead>
+    <VegaNonReactAriaTable aria-label="月ごとの使用トークン">
+      <VegaNonReactAriaTableHeader>
+        <VegaNonReactAriaTableRow>
+          <VegaNonReactAriaTableHead>月</VegaNonReactAriaTableHead>
+          <VegaNonReactAriaTableHead className="text-right">
+            実行
+          </VegaNonReactAriaTableHead>
           <TokenHeads />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+        </VegaNonReactAriaTableRow>
+      </VegaNonReactAriaTableHeader>
+      <VegaNonReactAriaTableBody>
         {[...monthlyUsages].reverse().map((monthlyUsage) => (
-          <TableRow key={monthlyUsage.monthKey}>
-            <TableCell className="tabular-nums">
+          <VegaNonReactAriaTableRow key={monthlyUsage.monthKey}>
+            <VegaNonReactAriaTableCell className="tabular-nums">
               {monthlyUsage.monthKey.replace("-", "/")}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
+            </VegaNonReactAriaTableCell>
+            <VegaNonReactAriaTableCell className="text-right tabular-nums">
               {monthlyUsage.runCount}
-            </TableCell>
+            </VegaNonReactAriaTableCell>
             <TokenCells summary={monthlyUsage} />
             <CostCell summary={monthlyUsage} />
-          </TableRow>
+          </VegaNonReactAriaTableRow>
         ))}
-      </TableBody>
-    </Table>
+      </VegaNonReactAriaTableBody>
+    </VegaNonReactAriaTable>
   )
 }
 
@@ -119,27 +133,31 @@ export function ExamUsageTable({
   examUsages: readonly ExamUsage[]
 }) {
   return (
-    <Table aria-label="試験ごとの使用トークン">
-      <TableHeader>
-        <TableRow>
-          <TableHead>試験</TableHead>
-          <TableHead className="text-right">実行</TableHead>
+    <VegaNonReactAriaTable aria-label="試験ごとの使用トークン">
+      <VegaNonReactAriaTableHeader>
+        <VegaNonReactAriaTableRow>
+          <VegaNonReactAriaTableHead>試験</VegaNonReactAriaTableHead>
+          <VegaNonReactAriaTableHead className="text-right">
+            実行
+          </VegaNonReactAriaTableHead>
           <TokenHeads />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+        </VegaNonReactAriaTableRow>
+      </VegaNonReactAriaTableHeader>
+      <VegaNonReactAriaTableBody>
         {examUsages.map((examUsage) => (
-          <TableRow key={examUsage.exam.id}>
-            <TableCell>{examUsage.exam.examName}</TableCell>
-            <TableCell className="text-right tabular-nums">
+          <VegaNonReactAriaTableRow key={examUsage.exam.id}>
+            <VegaNonReactAriaTableCell>
+              {examUsage.exam.examName}
+            </VegaNonReactAriaTableCell>
+            <VegaNonReactAriaTableCell className="text-right tabular-nums">
               {examUsage.runCount}
-            </TableCell>
+            </VegaNonReactAriaTableCell>
             <TokenCells summary={examUsage} />
             <CostCell summary={examUsage} />
-          </TableRow>
+          </VegaNonReactAriaTableRow>
         ))}
-      </TableBody>
-    </Table>
+      </VegaNonReactAriaTableBody>
+    </VegaNonReactAriaTable>
   )
 }
 
@@ -150,31 +168,35 @@ export function ModelUsageTable({
   modelUsages: readonly ModelUsage[]
 }) {
   return (
-    <Table aria-label="モデルごとの使用トークン">
-      <TableHeader>
-        <TableRow>
-          <TableHead>モデル</TableHead>
-          <TableHead className="text-right">実行</TableHead>
+    <VegaNonReactAriaTable aria-label="モデルごとの使用トークン">
+      <VegaNonReactAriaTableHeader>
+        <VegaNonReactAriaTableRow>
+          <VegaNonReactAriaTableHead>モデル</VegaNonReactAriaTableHead>
+          <VegaNonReactAriaTableHead className="text-right">
+            実行
+          </VegaNonReactAriaTableHead>
           <TokenHeads />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+        </VegaNonReactAriaTableRow>
+      </VegaNonReactAriaTableHeader>
+      <VegaNonReactAriaTableBody>
         {modelUsages.map((modelUsage) => (
-          <TableRow key={`${modelUsage.provider}/${modelUsage.model}`}>
-            <TableCell>
+          <VegaNonReactAriaTableRow
+            key={`${modelUsage.provider}/${modelUsage.model}`}
+          >
+            <VegaNonReactAriaTableCell>
               <div className="font-mono text-xs">{modelUsage.model}</div>
               <div className="text-[10px] text-muted-foreground">
                 {modelUsage.provider}
               </div>
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
+            </VegaNonReactAriaTableCell>
+            <VegaNonReactAriaTableCell className="text-right tabular-nums">
               {modelUsage.runCount}
-            </TableCell>
+            </VegaNonReactAriaTableCell>
             <TokenCells summary={modelUsage} />
             <CostCell summary={modelUsage} />
-          </TableRow>
+          </VegaNonReactAriaTableRow>
         ))}
-      </TableBody>
-    </Table>
+      </VegaNonReactAriaTableBody>
+    </VegaNonReactAriaTable>
   )
 }

@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import { useSlidingValue } from "@/hooks/useSlidingValue"
 import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
 
@@ -69,106 +68,108 @@ export function MasterAnswerControls({
   // つまみを動かしている間は書かず、離したときに1回だけ書く
   const opacitySlider = useSlidingValue(opacity, onOpacityChange)
 
-  // hold-to-show: mousedown で表示、mouseup/mouseleave で非表示
-  const handlePointerDown = useCallback(() => {
+  // hold-to-show: 押し始めで表示、離す（またはボタンの外へ外れる）と非表示
+  const handlePressStart = useCallback(() => {
     if (keyBehavior === "hold-to-show") {
       onMasterAnswerShow?.()
     }
   }, [keyBehavior, onMasterAnswerShow])
 
-  const handlePointerUp = useCallback(() => {
+  const handlePressEnd = useCallback(() => {
     if (keyBehavior === "hold-to-show") {
       onMasterAnswerHide?.()
     }
   }, [keyBehavior, onMasterAnswerHide])
 
-  const handleClick = useCallback(() => {
+  const handlePress = useCallback(() => {
     if (keyBehavior === "toggle") {
       onToggleMasterAnswer()
     }
   }, [keyBehavior, onToggleMasterAnswer])
 
   return (
-    <TooltipProvider delayDuration={300}>
-      <SidePanelSection icon={Eye} title="模範解答">
-        <div className="space-y-3">
-          {/* 表示モード + 表示ボタン（横並び） */}
-          <div className="flex items-end gap-2">
-            <div className="min-w-0 flex-1 space-y-1">
-              <Label className="text-xs">表示モード</Label>
-              <Select
-                value={displayMode}
-                onValueChange={(v) =>
-                  onDisplayModeChange(v as MasterAnswerDisplayMode)
-                }
-              >
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DISPLAY_MODE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {displayMode !== "off" && (
-              <ShortcutTooltip
-                description="模範解答の表示切替"
-                keys={[toggleKey]}
-              >
-                <Button
-                  variant={masterAnswerVisible ? "default" : "outline"}
-                  size="sm"
-                  className="h-8 shrink-0 px-3"
-                  onClick={handleClick}
-                  onPointerDown={handlePointerDown}
-                  onPointerUp={handlePointerUp}
-                  onPointerLeave={handlePointerUp}
-                >
-                  {masterAnswerVisible ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </Button>
-              </ShortcutTooltip>
-            )}
+    <SidePanelSection icon={Eye} title="模範解答">
+      <div className="space-y-3">
+        {/* 表示モード + 表示ボタン（横並び） */}
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <Label className="text-xs">表示モード</Label>
+            <Select
+              aria-label="表示モード"
+              value={displayMode}
+              onChange={(key) => {
+                const selectedOption = DISPLAY_MODE_OPTIONS.find(
+                  (option) => option.value === key
+                )
+                if (selectedOption) onDisplayModeChange(selectedOption.value)
+              }}
+            >
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DISPLAY_MODE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          {/* 不透明度スライダー（overlay時のみ） */}
-          {displayMode === "overlay" && (
-            <div className="space-y-1">
-              <Label className="text-xs">
-                不透明度: {opacitySlider.shown}%
-              </Label>
-              <Slider
-                {...opacitySlider.sliderProps}
-                min={5}
-                max={100}
-                step={5}
-                className="py-1"
-              />
-            </div>
-          )}
-
-          {/* キー動作 */}
           {displayMode !== "off" && (
-            <div className="flex items-center justify-between">
-              <Label className="text-xs">押し続けて表示</Label>
-              <Switch
-                checked={keyBehavior === "hold-to-show"}
-                onCheckedChange={(checked) =>
-                  onKeyBehaviorChange(checked ? "hold-to-show" : "toggle")
-                }
-              />
-            </div>
+            <ShortcutTooltip
+              description="模範解答の表示切替"
+              keys={[toggleKey]}
+            >
+              <Button
+                variant={masterAnswerVisible ? "default" : "outline"}
+                size="sm"
+                className="h-8 shrink-0 px-3"
+                aria-label="模範解答の表示切替"
+                onPress={handlePress}
+                onPressStart={handlePressStart}
+                onPressEnd={handlePressEnd}
+              >
+                {masterAnswerVisible ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </Button>
+            </ShortcutTooltip>
           )}
         </div>
-      </SidePanelSection>
-    </TooltipProvider>
+
+        {/* 不透明度スライダー（overlay時のみ） */}
+        {displayMode === "overlay" && (
+          <div className="space-y-1">
+            <Label className="text-xs">不透明度: {opacitySlider.shown}%</Label>
+            <Slider
+              aria-label="不透明度"
+              {...opacitySlider.sliderProps}
+              minValue={5}
+              maxValue={100}
+              step={5}
+              className="py-1"
+            />
+          </div>
+        )}
+
+        {/* キー動作 */}
+        {displayMode !== "off" && (
+          <div className="flex items-center justify-between">
+            <Label className="text-xs">押し続けて表示</Label>
+            <Switch
+              aria-label="押し続けて表示"
+              isSelected={keyBehavior === "hold-to-show"}
+              onChange={(checked) =>
+                onKeyBehaviorChange(checked ? "hold-to-show" : "toggle")
+              }
+            />
+          </div>
+        )}
+      </div>
+    </SidePanelSection>
   )
 }

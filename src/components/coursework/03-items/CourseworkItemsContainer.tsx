@@ -9,13 +9,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
-import Link from "next/link"
 import { useCallback, useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import ConfirmationModal from "@/components/common/ConfirmationModal"
 import { SortableTableProvider } from "@/components/common/sortable-table"
-import { Button } from "@/components/ui/button"
+import { Button, LinkButton } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
 import {
@@ -324,8 +323,8 @@ export function CourseworkItemsContainer({
         />
         <Button
           variant="outline"
-          onClick={handleAddItem}
-          disabled={!newItemName.trim()}
+          onPress={handleAddItem}
+          isDisabled={!newItemName.trim()}
         >
           <Plus className="mr-2 h-4 w-4" />
           資料評価項目追加
@@ -385,17 +384,15 @@ export function CourseworkItemsContainer({
       />
 
       <div className="mt-8 flex justify-end">
-        <Button asChild>
-          <Link
-            href={workflowStepHref(
-              `/coursework/${courseworkId}`,
-              courseworkWorkflowSteps,
-              "04-scores"
-            )}
-          >
-            {nextStepLabel(courseworkWorkflowSteps, "04-scores")}
-          </Link>
-        </Button>
+        <LinkButton
+          href={workflowStepHref(
+            `/coursework/${courseworkId}`,
+            courseworkWorkflowSteps,
+            "04-scores"
+          )}
+        >
+          {nextStepLabel(courseworkWorkflowSteps, "04-scores")}
+        </LinkButton>
       </div>
     </div>
   )

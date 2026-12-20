@@ -83,8 +83,8 @@ export default function DataImportPage() {
             </CardHeader>
             <CardContent>
               <Button
-                onClick={() => void launcher.start()}
-                disabled={launcher.isOpening}
+                onPress={() => void launcher.start()}
+                isDisabled={launcher.isOpening}
                 className="gap-2"
               >
                 {launcher.isOpening ? (

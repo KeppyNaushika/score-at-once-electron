@@ -84,16 +84,21 @@ export function FiscalYearSection() {
           <Label className="w-36 shrink-0 text-sm">開始日</Label>
           <Select
             value={String(fiscalYearStart.month)}
-            onValueChange={(value) =>
-              change({ ...fiscalYearStart, month: Number(value) })
+            onChange={(selectedKey) =>
+              change({ ...fiscalYearStart, month: Number(selectedKey) })
             }
+            aria-label="年度開始の月"
           >
-            <SelectTrigger className="w-24" aria-label="年度開始の月">
+            <SelectTrigger className="w-24">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {MONTHS.map((month) => (
-                <SelectItem key={month} value={String(month)}>
+                <SelectItem
+                  key={month}
+                  id={String(month)}
+                  textValue={`${month}月`}
+                >
                   {month}月
                 </SelectItem>
               ))}
@@ -101,16 +106,17 @@ export function FiscalYearSection() {
           </Select>
           <Select
             value={String(fiscalYearStart.day)}
-            onValueChange={(value) =>
-              change({ ...fiscalYearStart, day: Number(value) })
+            onChange={(selectedKey) =>
+              change({ ...fiscalYearStart, day: Number(selectedKey) })
             }
+            aria-label="年度開始の日"
           >
-            <SelectTrigger className="w-24" aria-label="年度開始の日">
+            <SelectTrigger className="w-24">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {daysOf(fiscalYearStart.month).map((day) => (
-                <SelectItem key={day} value={String(day)}>
+                <SelectItem key={day} id={String(day)} textValue={`${day}日`}>
                   {day}日
                 </SelectItem>
               ))}

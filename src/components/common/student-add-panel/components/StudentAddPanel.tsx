@@ -1,7 +1,7 @@
 "use client"
 
 import { Plus, Search, UserPlus } from "lucide-react"
-import { useMemo } from "react"
+import { useId, useMemo } from "react"
 
 import { Combobox } from "@/components/common/Combobox"
 import { SortableClassroomList } from "@/components/common/student-add-panel/components/SortableClassroomList"
@@ -19,14 +19,10 @@ import {
 } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { classroomFilterOptions } from "@/lib/searchKeywords"
 
 /**
@@ -42,6 +38,12 @@ export function StudentAddPanel({
   studentActiveOnlyDefault = true,
   fillHeight = false,
 }: StudentAddPanelProps) {
+  // Switch はそれ自体が <label> なので外側を <label> で包まず、文字は htmlFor で結ぶ
+  const classroomActiveOnlySwitchId = useId()
+  const studentActiveOnlySwitchId = useId()
+  const classroomActiveOnlyLabelId = useId()
+  const studentActiveOnlyLabelId = useId()
+  const classroomLabelIdPrefix = useId()
   const {
     activeTab,
     setActiveTab,
@@ -141,24 +143,36 @@ export function StudentAddPanel({
     : "max-h-96 overflow-auto"
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab} className={tabsClass}>
+    <Tabs
+      selectedKey={activeTab}
+      onSelectionChange={(key) => setActiveTab(String(key))}
+      className={tabsClass}
+    >
       <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="classrooms">学級で登録</TabsTrigger>
-        <TabsTrigger value="individuals">個別に登録</TabsTrigger>
+        <TabsTrigger id="classrooms">学級で登録</TabsTrigger>
+        <TabsTrigger id="individuals">個別に登録</TabsTrigger>
       </TabsList>
 
       {/* 学級で追加 */}
-      <TabsContent value="classrooms" className={tabsContentClass}>
-        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+      <TabsContent id="classrooms" className={tabsContentClass}>
+        <div className="flex w-fit items-center gap-2 text-sm">
           <Switch
-            checked={classroomActiveOnly}
-            onCheckedChange={setClassroomActiveOnly}
+            id={classroomActiveOnlySwitchId}
+            aria-labelledby={classroomActiveOnlyLabelId}
+            isSelected={classroomActiveOnly}
+            onChange={setClassroomActiveOnly}
           />
-          <span>在籍中の生徒のみ表示</span>
-          <span className="text-xs text-muted-foreground">
-            （オフにすると現在在籍していない生徒も表示します）
-          </span>
-        </label>
+          <Label
+            id={classroomActiveOnlyLabelId}
+            htmlFor={classroomActiveOnlySwitchId}
+            className="cursor-pointer leading-normal font-normal"
+          >
+            <span>在籍中の生徒のみ表示</span>
+            <span className="text-xs text-muted-foreground">
+              （オフにすると現在在籍していない生徒も表示します）
+            </span>
+          </Label>
+        </div>
 
         <div
           className={`grid grid-cols-1 gap-4 lg:grid-cols-2 ${
@@ -182,55 +196,56 @@ export function StudentAddPanel({
                 </div>
               ) : (
                 classrooms.map((candidate) => {
-                  const addableCountBadge = (
-                    <Badge variant="outline">
-                      {candidate.addableStudents.length}名
-                    </Badge>
-                  )
                   return (
                     <Card key={candidate.classroom.id} className="p-3">
                       <div className="flex items-center space-x-3">
                         <Checkbox
                           id={`add-class-${candidate.classroom.id}`}
-                          checked={candidate.isSelected}
-                          onCheckedChange={(checked) =>
+                          aria-labelledby={`${classroomLabelIdPrefix}-${candidate.classroom.id}`}
+                          isSelected={candidate.isSelected}
+                          onChange={(isSelected) =>
                             handleClassroomSelection(
                               candidate.classroom.id,
-                              checked === true
+                              isSelected
                             )
                           }
                         />
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
                             <label
+                              id={`${classroomLabelIdPrefix}-${candidate.classroom.id}`}
                               htmlFor={`add-class-${candidate.classroom.id}`}
                               className="cursor-pointer font-medium"
                             >
                               {candidate.classroom.name}
                             </label>
                             {/* 0名（在籍スイッチで候補から消えたが選択は残っている学級）は
-                                並べる氏名が無いので、空のツールチップを出さない */}
+                                並べる氏名が無いので、押せる形にしない */}
                             {candidate.addableStudents.length === 0 ? (
-                              addableCountBadge
+                              <Badge variant="outline">0名</Badge>
                             ) : (
-                              <TooltipProvider delayDuration={150}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    {addableCountBadge}
-                                  </TooltipTrigger>
-                                  <TooltipContent
-                                    side="left"
-                                    className="max-h-64 max-w-xs overflow-auto whitespace-pre-line"
-                                  >
-                                    {candidate.addableStudents
-                                      .map(
-                                        (student) =>
-                                          `${student.lastName} ${student.firstName}`
-                                      )
-                                      .join("\n")}
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
+                              // 氏名の一覧はタッチでも読めるよう、押して開く小窓に出す
+                              <PopoverTrigger>
+                                <Button
+                                  variant="outline"
+                                  size="xs"
+                                  className="rounded-4xl"
+                                  aria-label={`${candidate.classroom.name}の登録される生徒 ${candidate.addableStudents.length}名`}
+                                >
+                                  {candidate.addableStudents.length}名
+                                </Button>
+                                <Popover
+                                  placement="left"
+                                  className="max-h-64 w-auto max-w-xs gap-0 overflow-auto p-3 whitespace-pre-line"
+                                >
+                                  {candidate.addableStudents
+                                    .map(
+                                      (student) =>
+                                        `${student.lastName} ${student.firstName}`
+                                    )
+                                    .join("\n")}
+                                </Popover>
+                              </PopoverTrigger>
                             )}
                           </div>
                         </div>
@@ -261,8 +276,8 @@ export function StudentAddPanel({
 
         <div className="flex justify-end">
           <Button
-            onClick={handleAddClassrooms}
-            disabled={selectedClassroomCount === 0 || isAdding}
+            onPress={handleAddClassrooms}
+            isDisabled={selectedClassroomCount === 0 || isAdding}
           >
             <Plus className="mr-2 h-4 w-4" />
             {isAdding
@@ -273,17 +288,25 @@ export function StudentAddPanel({
       </TabsContent>
 
       {/* 個別で追加 */}
-      <TabsContent value="individuals" className="mt-4 space-y-4">
-        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+      <TabsContent id="individuals" className="mt-4 space-y-4">
+        <div className="flex w-fit items-center gap-2 text-sm">
           <Switch
-            checked={studentActiveOnly}
-            onCheckedChange={setStudentActiveOnly}
+            id={studentActiveOnlySwitchId}
+            aria-labelledby={studentActiveOnlyLabelId}
+            isSelected={studentActiveOnly}
+            onChange={setStudentActiveOnly}
           />
-          <span>未在籍・在籍中の生徒のみ表示</span>
-          <span className="text-xs text-muted-foreground">
-            （オフにすると過去に在籍した生徒も表示します）
-          </span>
-        </label>
+          <Label
+            id={studentActiveOnlyLabelId}
+            htmlFor={studentActiveOnlySwitchId}
+            className="cursor-pointer leading-normal font-normal"
+          >
+            <span>未在籍・在籍中の生徒のみ表示</span>
+            <span className="text-xs text-muted-foreground">
+              （オフにすると過去に在籍した生徒も表示します）
+            </span>
+          </Label>
+        </div>
 
         <Card className={fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}>
           <CardHeader>
@@ -363,8 +386,8 @@ export function StudentAddPanel({
 
         <div className="flex justify-end">
           <Button
-            onClick={handleAddStudents}
-            disabled={selectedStudentCount === 0 || isAdding}
+            onPress={handleAddStudents}
+            isDisabled={selectedStudentCount === 0 || isAdding}
           >
             <UserPlus className="mr-2 h-4 w-4" />
             {isAdding

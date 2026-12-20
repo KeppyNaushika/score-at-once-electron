@@ -72,7 +72,7 @@ export function ArchiveMatchStep({
 
   const nextButton = (
     <StepNextButton
-      onClick={() => void goNext()}
+      onPress={() => void goNext()}
       isProcessing={wizard.isProcessing}
     />
   )
@@ -108,9 +108,10 @@ export function ArchiveMatchStep({
       </div>
 
       <Tabs
-        value={activeTable}
-        onValueChange={(value) => {
-          if (isMatchTable(value)) setActiveTable(value)
+        selectedKey={activeTable}
+        onSelectionChange={(key) => {
+          const table = String(key)
+          if (isMatchTable(table)) setActiveTable(table)
         }}
         className="flex-1"
       >
@@ -120,7 +121,7 @@ export function ArchiveMatchStep({
             return (
               <TabsTrigger
                 key={matchTab.table}
-                value={matchTab.table}
+                id={matchTab.table}
                 className="gap-2"
               >
                 {matchTab.icon}
@@ -158,7 +159,7 @@ export function ArchiveMatchStep({
           return (
             <TabsContent
               key={matchTab.table}
-              value={matchTab.table}
+              id={matchTab.table}
               className="mt-0 space-y-4"
             >
               {tableCandidates.length === 0 && (

@@ -8,10 +8,13 @@ import {
   type SetStateAction,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react"
+import { Input, TextField } from "react-aria-components"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Command,
   CommandEmpty,
@@ -57,7 +60,7 @@ interface AuditLogFilterBarProps {
  *
  * - 欄の定義（候補の出し方・条件への写し方）は `filterFields.ts` の1か所にある
  * - 日本語入力の変換中は、Tab / Backspace / Esc を欄の操作に使わない
- * - ↑↓ と Enter は cmdk が受け持つ（入力欄が `Command` の中にあるので届く）
+ * - ↑↓ と Enter は Autocomplete が受け持つ（入力欄が `Command` の中にあるので届く）
  */
 export function AuditLogFilterBar({
   filter,
@@ -67,6 +70,8 @@ export function AuditLogFilterBar({
   const [inputText, setInputText] = useState("")
   const [isOpen, setIsOpen] = useState(false)
   const [highlightedKey, setHighlightedKey] = useState("")
+  // 候補の一覧を包む箱。仮想フォーカスが候補へ移ったときの blur を見分けるのに使う
+  const suggestionListRef = useRef<HTMLDivElement>(null)
 
   const { data: facets } = useQuery(auditLogScopesQuery())
 
@@ -103,7 +108,7 @@ export function AuditLogFilterBar({
   }, [activeField, facets, users, filter.tokens, query])
 
   // いま選ばれている候補。候補が入れ替わって選んでいたものが消えたら先頭にする
-  // （Enter は cmdk が、Tab はここが、この候補を確定する）
+  // （Enter は Autocomplete が、Tab はここが、この候補を確定する）
   const highlighted =
     suggestions.find((suggestion) => suggestion.key === highlightedKey) ??
     suggestions[0]
@@ -169,11 +174,14 @@ export function AuditLogFilterBar({
 
   return (
     <Command
-      shouldFilter={false}
-      loop
-      value={highlighted?.key ?? ""}
-      onValueChange={setHighlightedKey}
-      className="relative overflow-visible bg-transparent"
+      // 候補は suggestions で絞り込み済み。ここでは絞らない
+      filter={() => true}
+      inputValue={inputText}
+      onInputChange={(text) => {
+        setInputText(text)
+        setIsOpen(true)
+      }}
+      className="relative h-auto overflow-visible bg-transparent p-0"
     >
       <div className="flex min-h-9 flex-wrap items-center gap-1 rounded-md border bg-background px-2 py-1 focus-within:ring-2 focus-within:ring-ring/50">
         {filter.tokens.map((token) => {
@@ -186,74 +194,99 @@ export function AuditLogFilterBar({
             >
               <span className="text-muted-foreground">{fieldLabel}:</span>
               <span className="max-w-48 truncate">{token.label}</span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 aria-label={`${fieldLabel}「${token.label}」を外す`}
-                className="rounded-sm opacity-60 hover:opacity-100"
-                onClick={() => removeToken(token)}
+                className="size-auto rounded-sm border-0 opacity-60 hover:bg-transparent hover:opacity-100"
+                onPress={() => removeToken(token)}
               >
                 <XIcon className="size-3" />
-              </button>
+              </Button>
             </Badge>
           )
         })}
-        <input
+        <TextField
           aria-label="絞り込み・内容で検索"
-          value={inputText}
-          onChange={(e) => {
-            setInputText(e.target.value)
-            setIsOpen(true)
-          }}
-          onFocus={() => setIsOpen(true)}
-          onBlur={() => setIsOpen(false)}
-          onKeyDown={handleKeyDown}
-          placeholder={
-            filter.tokens.length === 0
-              ? "内容で検索（student: で生徒、scope: で試験などに絞り込み）"
-              : ""
-          }
-          className="min-w-40 flex-1 bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
-        />
+          className="flex min-w-40 flex-1"
+        >
+          <Input
+            onFocus={() => setIsOpen(true)}
+            onBlur={(e) => {
+              // Autocomplete は候補へ仮想フォーカスを移すとき、入力欄に blur を送る
+              // （行き先は候補）。実際のフォーカスは入力欄に残っているので閉じない
+              if (
+                e.relatedTarget instanceof Node &&
+                suggestionListRef.current?.contains(e.relatedTarget)
+              ) {
+                return
+              }
+              setIsOpen(false)
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              filter.tokens.length === 0
+                ? "内容で検索（student: で生徒、scope: で試験などに絞り込み）"
+                : ""
+            }
+            className="w-full bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </TextField>
       </div>
       {showList && (
-        <CommandList
-          // 一覧を押してもフォーカスを入力欄に残す（onBlur で閉じないように）
-          onMouseDown={(e) => e.preventDefault()}
-          className="absolute top-full right-0 left-0 z-50 mt-1 rounded-md border bg-popover shadow-md"
-        >
-          <CommandEmpty>
-            {activeField
-              ? activeField.key === "since" || activeField.key === "until"
-                ? "日付を YYYY-MM-DD の形で打ってください"
-                : "該当する候補がありません"
-              : "該当する欄がありません"}
-          </CommandEmpty>
-          {suggestions.map((suggestion) => (
-            <CommandItem
-              key={suggestion.key}
-              value={suggestion.key}
-              onSelect={() => selectSuggestion(suggestion)}
-            >
-              {suggestion.kind === "field" ? (
-                <>
-                  <span className="font-mono text-xs">
-                    {suggestion.keyword}:
-                  </span>
-                  <span>{suggestion.label}</span>
-                </>
-              ) : (
-                <>
-                  <span className="truncate">{suggestion.candidate.label}</span>
-                  {suggestion.candidate.description && (
-                    <span className="ml-auto truncate text-xs text-muted-foreground">
-                      {suggestion.candidate.description}
+        <div ref={suggestionListRef}>
+          <CommandList
+            aria-label="絞り込みの候補"
+            shouldFocusWrap
+            // 一覧を押してもフォーカスを入力欄に残す（onBlur で閉じないように）
+            onMouseDown={(e) => e.preventDefault()}
+            className="absolute top-full right-0 left-0 z-50 mt-1 rounded-md border bg-popover shadow-md"
+            renderEmptyState={() => (
+              <CommandEmpty>
+                {activeField
+                  ? activeField.key === "since" || activeField.key === "until"
+                    ? "日付を YYYY-MM-DD の形で打ってください"
+                    : "該当する候補がありません"
+                  : "該当する欄がありません"}
+              </CommandEmpty>
+            )}
+          >
+            {suggestions.map((suggestion) => (
+              <CommandItem
+                key={suggestion.key}
+                id={suggestion.key}
+                textValue={
+                  suggestion.kind === "field"
+                    ? `${suggestion.keyword}: ${suggestion.label}`
+                    : suggestion.candidate.label
+                }
+                // 仮想フォーカスが当たった候補を覚えておく（Tab で確定する先）
+                onFocus={() => setHighlightedKey(suggestion.key)}
+                onAction={() => selectSuggestion(suggestion)}
+              >
+                {suggestion.kind === "field" ? (
+                  <>
+                    <span className="font-mono text-xs">
+                      {suggestion.keyword}:
                     </span>
-                  )}
-                </>
-              )}
-            </CommandItem>
-          ))}
-        </CommandList>
+                    <span>{suggestion.label}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="truncate">
+                      {suggestion.candidate.label}
+                    </span>
+                    {suggestion.candidate.description && (
+                      <span className="ml-auto truncate text-xs text-muted-foreground">
+                        {suggestion.candidate.description}
+                      </span>
+                    )}
+                  </>
+                )}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </div>
       )}
     </Command>
   )

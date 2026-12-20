@@ -50,26 +50,23 @@ export default function NUpSelects({
   return (
     <>
       <Select
+        aria-label={accessibleNames.pagesPerSheet}
         value={String(nUp.pagesPerSheet)}
-        onValueChange={(value) => {
+        onChange={(key) => {
           const pagesPerSheet = PAGES_PER_SHEET_OPTIONS.find(
-            (option) => String(option) === value
+            (option) => String(option) === String(key)
           )
           if (pagesPerSheet === undefined) return
           onNUpChange({ ...nUp, pagesPerSheet })
         }}
-        disabled={disabled}
+        isDisabled={disabled}
       >
-        <SelectTrigger
-          size="sm"
-          className="w-20 px-2"
-          aria-label={accessibleNames.pagesPerSheet}
-        >
+        <SelectTrigger size="sm" className="w-20 px-2">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {PAGES_PER_SHEET_OPTIONS.map((option) => (
-            <SelectItem key={option} value={String(option)}>
+            <SelectItem key={option} id={String(option)}>
               {option}in1
             </SelectItem>
           ))}
@@ -77,14 +74,15 @@ export default function NUpSelects({
       </Select>
 
       <Select
+        aria-label={accessibleNames.slotOrder}
         value={nUp.slotOrder}
-        onValueChange={(value) => {
-          const slotOrder = SLOT_ORDERS.find((option) => option === value)
+        onChange={(key) => {
+          const slotOrder = SLOT_ORDERS.find((option) => option === key)
           if (slotOrder === undefined) return
           onNUpChange({ ...nUp, slotOrder })
         }}
         // 1in1 には並べる順が無い
-        disabled={disabled || nUp.pagesPerSheet === 1}
+        isDisabled={disabled || nUp.pagesPerSheet === 1}
       >
         {/*
           並べ方は幅を決め打ちせず、表示中の名前に合わせる（既定の w-fit）。
@@ -93,16 +91,12 @@ export default function NUpSelects({
           左右の余白は既定（px-3）より詰める。出力パネルの「全体」の行（幅800 で約232px）に
           見出し・Nin1・並べ方を1行で収めるため（28 + 8 + 80 + 8 + 104 = 228px）
         */}
-        <SelectTrigger
-          size="sm"
-          className="max-w-full min-w-26 px-2"
-          aria-label={accessibleNames.slotOrder}
-        >
+        <SelectTrigger size="sm" className="max-w-full min-w-26 px-2">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {SLOT_ORDERS.map((slotOrder) => (
-            <SelectItem key={slotOrder} value={slotOrder}>
+            <SelectItem key={slotOrder} id={slotOrder}>
               {SLOT_ORDER_LABELS[slotOrder]}
             </SelectItem>
           ))}

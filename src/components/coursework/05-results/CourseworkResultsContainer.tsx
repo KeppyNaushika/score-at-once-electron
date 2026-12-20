@@ -5,13 +5,13 @@ import { TriangleAlert } from "lucide-react"
 import { useMemo } from "react"
 
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import {
   duplicateLetterLabels,
   findLetterScale,
@@ -172,26 +172,37 @@ export function CourseworkResultsContainer({
       )}
 
       <div className="overflow-x-auto rounded-xl border border-border/50 shadow-sm">
-        <Table>
-          <TableHeader className="sticky top-0 z-10 bg-card">
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-16 text-center">出席番号</TableHead>
-              <TableHead className="w-20">学級</TableHead>
-              <TableHead className="w-32">氏名</TableHead>
+        <VegaNonReactAriaTable>
+          <VegaNonReactAriaTableHeader className="sticky top-0 z-10 bg-card">
+            <VegaNonReactAriaTableRow className="hover:bg-transparent">
+              <VegaNonReactAriaTableHead className="w-16 text-center">
+                出席番号
+              </VegaNonReactAriaTableHead>
+              <VegaNonReactAriaTableHead className="w-20">
+                学級
+              </VegaNonReactAriaTableHead>
+              <VegaNonReactAriaTableHead className="w-32">
+                氏名
+              </VegaNonReactAriaTableHead>
               {items.map((item) => (
-                <TableHead key={item.id} className="text-center">
+                <VegaNonReactAriaTableHead
+                  key={item.id}
+                  className="text-center"
+                >
                   {item.name}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">
                     {item.inputMode === "letter"
                       ? "(評価記号)"
                       : `(/${item.maxScore})`}
                   </span>
-                </TableHead>
+                </VegaNonReactAriaTableHead>
               ))}
-              {hasComments && <TableHead>コメント</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+              {hasComments && (
+                <VegaNonReactAriaTableHead>コメント</VegaNonReactAriaTableHead>
+              )}
+            </VegaNonReactAriaTableRow>
+          </VegaNonReactAriaTableHeader>
+          <VegaNonReactAriaTableBody>
             {studentRows.map((row) => {
               const comments = items
                 .map((item) => {
@@ -201,16 +212,16 @@ export function CourseworkResultsContainer({
                 .filter((comment): comment is string => comment != null)
 
               return (
-                <TableRow key={row.courseworkStudentId}>
-                  <TableCell className="text-center text-sm">
+                <VegaNonReactAriaTableRow key={row.courseworkStudentId}>
+                  <VegaNonReactAriaTableCell className="text-center text-sm">
                     {row.attendanceNumber != null ? row.attendanceNumber : "-"}
-                  </TableCell>
-                  <TableCell className="text-sm">
+                  </VegaNonReactAriaTableCell>
+                  <VegaNonReactAriaTableCell className="text-sm">
                     {row.className ?? "-"}
-                  </TableCell>
-                  <TableCell className="text-sm">
+                  </VegaNonReactAriaTableCell>
+                  <VegaNonReactAriaTableCell className="text-sm">
                     {row.lastName} {row.firstName}
-                  </TableCell>
+                  </VegaNonReactAriaTableCell>
                   {items.map((item) => {
                     const cell = row.cells[item.id]
                     const adjustment = cell?.adjustment ?? null
@@ -229,7 +240,10 @@ export function CourseworkResultsContainer({
                       display = cell?.score != null ? String(cell.score) : "-"
                     }
                     return (
-                      <TableCell key={item.id} className="text-center text-sm">
+                      <VegaNonReactAriaTableCell
+                        key={item.id}
+                        className="text-center text-sm"
+                      >
                         {display}
                         {adjustment != null && adjustment !== 0 && (
                           <span
@@ -243,29 +257,29 @@ export function CourseworkResultsContainer({
                             {adjustment > 0 ? `+${adjustment}` : adjustment}
                           </span>
                         )}
-                      </TableCell>
+                      </VegaNonReactAriaTableCell>
                     )
                   })}
                   {hasComments && (
-                    <TableCell className="text-xs text-muted-foreground">
+                    <VegaNonReactAriaTableCell className="text-xs text-muted-foreground">
                       {comments.length > 0 ? comments.join(" / ") : "-"}
-                    </TableCell>
+                    </VegaNonReactAriaTableCell>
                   )}
-                </TableRow>
+                </VegaNonReactAriaTableRow>
               )
             })}
             {studentRows.length === 0 && (
-              <TableRow>
-                <TableCell
+              <VegaNonReactAriaTableRow>
+                <VegaNonReactAriaTableCell
                   colSpan={items.length + (hasComments ? 4 : 3)}
                   className="py-8 text-center text-sm text-muted-foreground"
                 >
                   対象生徒がいません
-                </TableCell>
-              </TableRow>
+                </VegaNonReactAriaTableCell>
+              </VegaNonReactAriaTableRow>
             )}
-          </TableBody>
-        </Table>
+          </VegaNonReactAriaTableBody>
+        </VegaNonReactAriaTable>
       </div>
     </div>
   )

@@ -86,13 +86,13 @@ export function GradeItemSection({
                 }
                 autoFocus
               />
-              <Button variant="ghost" size="sm" onClick={handleSaveName}>
+              <Button variant="ghost" size="sm" onPress={handleSaveName}>
                 保存
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setEditingName(null)}
+                onPress={() => setEditingName(null)}
               >
                 取消
               </Button>
@@ -108,7 +108,7 @@ export function GradeItemSection({
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
-                onClick={() => setEditingName(gradeItem.name)}
+                onPress={() => setEditingName(gradeItem.name)}
               >
                 <Pencil className="h-3 w-3" />
               </TooltipButton>
@@ -118,7 +118,7 @@ export function GradeItemSection({
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-destructive"
-            onClick={() => setIsDeleteConfirmOpen(true)}
+            onPress={() => setIsDeleteConfirmOpen(true)}
             aria-label={`成績評価項目「${gradeItem.name}」を削除`}
           >
             <Trash className="h-4 w-4" />

@@ -995,13 +995,49 @@ function UserProfile() {
 | Presentational | UI表示のみ           | `UserProfileView.tsx`      |
 | Hook           | ロジックの再利用     | `useUser.ts`               |
 
+### shadcn の部品に足りないものは外の部品で足す（厳守）
+
+`src/components/ui/` は shadcn の CLI で入れたまま置く（手で直すと、入れ直したときに黙って消える）。
+足りないものは `src/components/common/` の部品で外から足し、ui の部品を直接使うことは eslint で止める。
+
+| 足りないもの                                                                                                                             | 使う部品                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 一部だけ選んでいる（indeterminate）チェックボックスに横棒（−）を描く。shadcn はどの型でも色の無い ✓ を描き、全部選んだときと見分けにくい | `CheckboxWithIndeterminateMinus`      |
+| 窓（Dialog・Popover など）を閉じて戻ったフォーカスで、ツールチップを開かない                                                             | `TooltipTriggerIgnoringRestoredFocus` |
+| 表。ui の `table` は react-aria の Table（矢印キーでマスを移る grid）で、マスの中の入力欄の ← → を奪い、`rowSpan` と dnd-kit が使えない  | `VegaNonReactAriaTable`               |
+
+**ツールチップは、アイコンだけのボタンに名前を目で見せる補助として置く。** 次を守る:
+
+- **ツールチップにしか無い情報を作らない。** react-aria のツールチップはマウスを載せたときとキーボードで来たときにしか開かず、タッチでは開かない。読ませたい情報は画面に出すか、押すと開く小窓（Popover）にする
+- **付け先はフォーカスできる要素にする。** `div`・`span` に付けると、キーボードでもタッチでも開けない（開発中は react-aria が `<Focusable> child must be focusable` と警告する）
+- **ボタン自体に名前（`aria-label` か中の文字）を付ける。** ツールチップの文は補足の説明として読まれ、ボタンの名前にはならない
+
+**名指しの例外（OWNER 指定）:** `ShortcutTooltip`（07・08）でキーを見せるのは、補助としてツールチップに置いてよい。
+同じキーは 07・08 のキーの一覧（`KeyboardHelpDialog`）と設定のキー割り当てに載っているため。キーの一覧に載らないキーをツールチップでだけ見せない。
+例外を増やすときは OWNER の指定を受けてここに足す。
+
+**押せない理由は toast で出す。** ボタンは押せるまま見た目だけ控えめにし（`aria-disabled`）、押したら理由を出す
+（`ButtonShowingUnavailableReason`）。`isDisabled` にして理由をツールチップに置かない。
+ただし toast は数秒で消え、押すまで出ないので、**押す前に知っておくこと・使いながら読み返すこと**は画面に出すか、押すと開く小窓にする。
+
+**押す操作は react-aria の押下（`onPress`）で受ける。** マウス・タッチ・キーボードの押し方が揃う。
+ボタンの部品に `onClick` を渡すことと、素の `<button>` を書くことは eslint で止める。
+自前の部品が押されたことを受ける props も `onPress` と名付ける。
+
+**名指しの例外（OWNER 指定）:** 素の `<button>` を書いてよいのは、dnd-kit の掴む要素の次の2つだけ。react-aria の Button は押し始めの伝わりを止めるので、ボタンの上からドラッグを始められなくなる。
+
+- `PageCardActions`（PDF ツールのページの回転・除外。狭いカードではボタンがカードの大部分を覆う）
+- `SortableSubtotalGroupCard` の並べ替えの取っ手（dnd-kit が押し始めとキー操作の属性を要素にじかに付ける）
+
+例外を増やすときは OWNER の指定を受けて、ここと `eslint.config.mjs` の ignores に足す。
+
 ### Props設計
 
 ```typescript
 // ✅ 必要最小限のprops
 interface ButtonProps {
   label: string
-  onClick: () => void
+  onPress: () => void
   variant?: "primary" | "secondary"
   disabled?: boolean
 }
@@ -1009,7 +1045,7 @@ interface ButtonProps {
 // ❌ 過剰なprops（避ける）
 interface ButtonProps {
   label: string
-  onClick: () => void
+  onPress: () => void
   variant?: string
   disabled?: boolean
   className?: string
@@ -1362,3 +1398,4 @@ export async function exportToExcel(
 | 2026-08-13 | 認証の関門をルートグループへ。ページごとの関門を廃止                                                                                                          |
 | 2026-08-14 | **「データの読み書き」章を新設。** 型・IPC・認証と混ざっていた記述を、SQL の事実（書き込みの単位は1テーブル）を中心に再構成。読み書きは `src/queries/` へ集約 |
 | 2026-10-04 | 「DB 由来データを計算した値の扱い」に名指しの例外の一覧を置く（監査ログの2関数・利用者削除の件数）                                                            |
+| 2026-12-20 | 「shadcn の部品に足りないものは外の部品で足す」を追加（ツールチップの置き方を含む）                                                                           |

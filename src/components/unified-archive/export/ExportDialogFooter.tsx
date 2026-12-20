@@ -73,10 +73,10 @@ export function ExportDialogFooter({
         )}
       </div>
       <div className="flex gap-2">
-        <Button variant="outline" onClick={onCancel} disabled={isExporting}>
+        <Button variant="outline" onPress={onCancel} isDisabled={isExporting}>
           キャンセル
         </Button>
-        <Button onClick={onExport} disabled={!canExport}>
+        <Button onPress={onExport} isDisabled={!canExport}>
           書き出し
         </Button>
       </div>

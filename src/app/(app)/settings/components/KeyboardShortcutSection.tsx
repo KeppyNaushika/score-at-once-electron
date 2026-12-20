@@ -36,7 +36,7 @@ export function KeyboardShortcutSection({
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>ショートカットキー</CardTitle>
-          <Button onClick={onReset} variant="outline" size="sm">
+          <Button onPress={onReset} variant="outline" size="sm">
             デフォルトに戻す
           </Button>
         </div>
@@ -74,15 +74,15 @@ export function KeyboardShortcutSection({
                         />
                         <Button
                           size="sm"
-                          onClick={onKeySave}
-                          disabled={!pendingKey}
+                          onPress={onKeySave}
+                          isDisabled={!pendingKey}
                         >
                           保存
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={onKeyCancel}
+                          onPress={onKeyCancel}
                         >
                           キャンセル
                         </Button>
@@ -95,7 +95,7 @@ export function KeyboardShortcutSection({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => onKeyEdit(key)}
+                          onPress={() => onKeyEdit(key)}
                         >
                           変更
                         </Button>

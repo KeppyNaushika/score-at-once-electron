@@ -4,12 +4,7 @@ import { useCallback } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { useDialogAutoFocus } from "@/hooks/useDialogAutoFocus"
@@ -64,8 +59,7 @@ export default function PartialScoreModal({
   const pendingKeyDisplay = formatKeyDisplay(pendingKey)
   const cancelKeyDisplay = formatKeyDisplay(cancelKey)
 
-  const { inputRef: scoreInputRef, onOpenAutoFocus } =
-    useDialogAutoFocus(isOpen)
+  const { inputRef: scoreInputRef } = useDialogAutoFocus(isOpen)
 
   /** Input内でのキーボードハンドラー */
   const handleKeyDown = useCallback(
@@ -106,124 +100,119 @@ export default function PartialScoreModal({
     ]
   )
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={onOpenAutoFocus}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            部分点入力
-            <Badge variant="outline">
-              問{questionLabel} (配点 {maxPoints}点)
-            </Badge>
-          </DialogTitle>
-        </DialogHeader>
+    <Dialog isOpen={isOpen} onOpenChange={onClose} className="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          部分点入力
+          <Badge variant="outline">
+            問{questionLabel} (配点 {maxPoints}点)
+          </Badge>
+        </DialogTitle>
+      </DialogHeader>
 
-        <div className="space-y-4">
-          {/* 入力表示エリア */}
-          <div className="relative">
-            <Input
-              ref={scoreInputRef}
-              value={value}
-              className="h-16 border-blue-300 bg-blue-50 text-center font-mono text-2xl text-blue-700"
-              placeholder="0"
-              onChange={(e) => {
-                if (onChange) {
-                  onChange(e.target.value)
-                }
-              }}
-              onKeyDown={handleKeyDown}
-            />
-            {value.endsWith(".") && (
-              <div className="absolute top-1/2 right-4 -translate-y-1/2 transform animate-pulse text-2xl text-blue-500">
-                ●
-              </div>
-            )}
-          </div>
-
-          {/* キーボードガイド */}
-          <div className="space-y-2 rounded-lg bg-gray-50 p-4">
-            <div className="text-sm font-medium text-gray-700">
-              キーボード操作:
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
-              <div>
-                <Kbd variant="outlined">0-9, .</Kbd> 入力
-              </div>
-              <div>
-                <Kbd variant="outlined">Backspace</Kbd> 削除
-              </div>
-              <div>
-                <Kbd variant="outlined">{partialKeyDisplay}</Kbd> 部分点にする
-              </div>
-              <div>
-                <Kbd variant="outlined">{pendingKeyDisplay}</Kbd> 保留にする
-              </div>
-              <div>
-                <Kbd variant="outlined">{cancelKeyDisplay}</Kbd> キャンセル
-              </div>
-            </div>
-          </div>
-
-          {/* NumPad（マウス操作用） */}
-          {onDigit && onBackspace && (
-            <div className="grid grid-cols-3 gap-2">
-              {["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "."].map(
-                (key) => (
-                  <Button
-                    key={key}
-                    variant="outline"
-                    className="h-10 font-mono text-lg"
-                    onMouseDown={(e) => {
-                      e.preventDefault()
-                      onDigit(key)
-                    }}
-                  >
-                    {key}
-                  </Button>
-                )
-              )}
-              <Button
-                variant="outline"
-                className="h-10 text-lg"
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  onBackspace()
-                }}
-              >
-                ⌫
-              </Button>
+      <div className="space-y-4">
+        {/* 入力表示エリア */}
+        <div className="relative">
+          <Input
+            ref={scoreInputRef}
+            value={value}
+            className="h-16 border-blue-300 bg-blue-50 text-center font-mono text-2xl text-blue-700"
+            placeholder="0"
+            onChange={(e) => {
+              if (onChange) {
+                onChange(e.target.value)
+              }
+            }}
+            onKeyDown={handleKeyDown}
+          />
+          {value.endsWith(".") && (
+            <div className="absolute top-1/2 right-4 -translate-y-1/2 transform animate-pulse text-2xl text-blue-500">
+              ●
             </div>
           )}
+        </div>
 
-          {/* 確認ボタン（マウス操作用） */}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              キャンセル
-            </Button>
-            <Button
-              variant="default"
-              className="bg-yellow-600 hover:bg-yellow-700"
-              onClick={() => {
-                if (onConfirmPartial) {
-                  onConfirmPartial()
-                }
-              }}
-            >
-              部分点にする ({partialKeyDisplay})
-            </Button>
-            <Button
-              variant="default"
-              className="bg-blue-600 hover:bg-blue-700"
-              onClick={() => {
-                if (onConfirmPending) {
-                  onConfirmPending()
-                }
-              }}
-            >
-              保留にする ({pendingKeyDisplay})
-            </Button>
+        {/* キーボードガイド */}
+        <div className="space-y-2 rounded-lg bg-gray-50 p-4">
+          <div className="text-sm font-medium text-gray-700">
+            キーボード操作:
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
+            <div>
+              <Kbd>0-9, .</Kbd> 入力
+            </div>
+            <div>
+              <Kbd>Backspace</Kbd> 削除
+            </div>
+            <div>
+              <Kbd>{partialKeyDisplay}</Kbd> 部分点にする
+            </div>
+            <div>
+              <Kbd>{pendingKeyDisplay}</Kbd> 保留にする
+            </div>
+            <div>
+              <Kbd>{cancelKeyDisplay}</Kbd> キャンセル
+            </div>
           </div>
         </div>
-      </DialogContent>
+
+        {/* NumPad（マウス操作用） */}
+        {onDigit && onBackspace && (
+          <div className="grid grid-cols-3 gap-2">
+            {["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "."].map(
+              (key) => (
+                <Button
+                  key={key}
+                  variant="outline"
+                  className="h-10 font-mono text-lg"
+                  // 押しても入力欄からフォーカスを動かさない（続けてキーで打てるように）
+                  preventFocusOnPress
+                  onPress={() => onDigit(key)}
+                >
+                  {key}
+                </Button>
+              )
+            )}
+            <Button
+              variant="outline"
+              className="h-10 text-lg"
+              preventFocusOnPress
+              onPress={onBackspace}
+            >
+              ⌫
+            </Button>
+          </div>
+        )}
+
+        {/* 確認ボタン（マウス操作用） */}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onPress={onClose}>
+            キャンセル
+          </Button>
+          <Button
+            variant="default"
+            className="bg-yellow-600 hover:bg-yellow-700"
+            onPress={() => {
+              if (onConfirmPartial) {
+                onConfirmPartial()
+              }
+            }}
+          >
+            部分点にする ({partialKeyDisplay})
+          </Button>
+          <Button
+            variant="default"
+            className="bg-blue-600 hover:bg-blue-700"
+            onPress={() => {
+              if (onConfirmPending) {
+                onConfirmPending()
+              }
+            }}
+          >
+            保留にする ({pendingKeyDisplay})
+          </Button>
+        </div>
+      </div>
     </Dialog>
   )
 }

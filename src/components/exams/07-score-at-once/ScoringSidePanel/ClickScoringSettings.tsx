@@ -53,9 +53,11 @@ export function ClickScoringSettings({
             <span className="text-gray-600">{labels[clickCount]}</span>
             <Select
               value={clickScoringConfig[clickCount]}
-              onValueChange={(value) => {
-                if (isOneOf(CLICK_SCORING_ACTIONS, value)) {
-                  onClickActionChange(clickCount, value)
+              aria-label={labels[clickCount]}
+              onChange={(key) => {
+                const action = String(key)
+                if (isOneOf(CLICK_SCORING_ACTIONS, action)) {
+                  onClickActionChange(clickCount, action)
                 }
               }}
             >
@@ -66,7 +68,7 @@ export function ClickScoringSettings({
                 {CLICK_ACTION_OPTIONS.map((option) => (
                   <SelectItem
                     key={option.value}
-                    value={option.value}
+                    id={option.value}
                     className="text-xs"
                   >
                     {option.label}
@@ -87,13 +89,12 @@ export function ClickScoringSettings({
             </span>
             <Slider
               className="flex-1"
-              value={[clickScoringDebounceMs]}
-              min={100}
-              max={800}
+              value={clickScoringDebounceMs}
+              minValue={100}
+              maxValue={800}
               step={50}
-              onValueChange={([debounceMs]) =>
-                onClickScoringDebounceMsChange(debounceMs)
-              }
+              aria-label="クリックの最長間隔"
+              onChange={onClickScoringDebounceMsChange}
             />
             <span className="shrink-0" title="遅い">
               <Turtle className="h-4 w-4" />

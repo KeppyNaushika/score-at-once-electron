@@ -1,12 +1,12 @@
 "use client"
 
 import { ChevronDownIcon } from "lucide-react"
+import type { Selection } from "react-aria-components"
 
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
@@ -67,38 +67,42 @@ export function CheckboxDropdown<Value extends string>({
   "aria-label": ariaLabel,
   className,
 }: CheckboxDropdownProps<Value>) {
+  const handleSelectionChange = (selection: Selection) => {
+    const nextValues = new Set(
+      options
+        .filter((option) => selection === "all" || selection.has(option.value))
+        .map((option) => option.value)
+    )
+    onSelectedValuesChange(nextValues)
+  }
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={ariaLabel}
-          className={cn("justify-between rounded-lg font-normal", className)}
-        >
-          <span className="truncate">
-            {summarizeSelectedValues(options, selectedValues, emptyText)}
-          </span>
-          <ChevronDownIcon className="opacity-50" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+    <DropdownMenuTrigger>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label={ariaLabel}
+        className={cn("justify-between rounded-lg font-normal", className)}
+      >
+        <span className="truncate">
+          {summarizeSelectedValues(options, selectedValues, emptyText)}
+        </span>
+        <ChevronDownIcon className="opacity-50" />
+      </Button>
+      <DropdownMenu
+        placement="bottom start"
+        aria-label={ariaLabel}
+        selectionMode="multiple"
+        selectedKeys={selectedValues}
+        onSelectionChange={handleSelectionChange}
+        shouldCloseOnSelect={false}
+      >
         {options.map((option) => (
-          <DropdownMenuCheckboxItem
-            key={option.value}
-            checked={selectedValues.has(option.value)}
-            onSelect={(event) => event.preventDefault()}
-            onCheckedChange={(isChecked) => {
-              const nextValues = new Set(selectedValues)
-              if (isChecked === true) nextValues.add(option.value)
-              else nextValues.delete(option.value)
-              onSelectedValuesChange(nextValues)
-            }}
-          >
+          <DropdownMenuItem key={option.value} id={option.value}>
             {option.label}
-          </DropdownMenuCheckboxItem>
+          </DropdownMenuItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   )
 }

@@ -4,6 +4,7 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 
 import AppShell from "@/components/layout/AppShell"
+import { AriaRouterProvider } from "@/contexts/AriaRouterProvider"
 import { AuthProvider } from "@/contexts/AuthContext"
 import { NavigationGuardProvider } from "@/contexts/NavigationGuardContext"
 import { QueryProvider } from "@/contexts/QueryProvider"
@@ -36,7 +37,9 @@ export default function RootLayout({
         <QueryProvider>
           <AuthProvider>
             <NavigationGuardProvider>
-              <AppShell>{children}</AppShell>
+              <AriaRouterProvider>
+                <AppShell>{children}</AppShell>
+              </AriaRouterProvider>
             </NavigationGuardProvider>
           </AuthProvider>
         </QueryProvider>

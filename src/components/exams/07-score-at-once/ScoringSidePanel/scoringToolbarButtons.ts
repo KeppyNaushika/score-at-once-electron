@@ -106,11 +106,6 @@ const SPECIAL_BRUSH_BUTTONS: Array<{
 /** マウスモードのブラシ選択に並べる順（特殊ブラシ → 採点ブラシ） */
 export const MOUSE_BRUSH_BUTTONS = [...SPECIAL_BRUSH_BUTTONS, ...BRUSH_BUTTONS]
 
-/** ブラシ選択の選択肢（ボタンの並びと同じ順） */
-export const MOUSE_BRUSH_ACTIONS = MOUSE_BRUSH_BUTTONS.map(
-  (button) => button.status
-)
-
 export const CLICK_ACTION_OPTIONS: {
   value: ClickScoringAction
   label: string

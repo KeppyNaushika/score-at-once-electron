@@ -12,6 +12,7 @@
  * @returns JSX component for zoom controls
  */
 
+import { Button } from "@/components/ui/button"
 import { getModifierKeyLabels } from "@/lib/platformUtils"
 
 interface ZoomControlsProps {
@@ -33,13 +34,15 @@ export function ZoomControls({
         <div className="bg-opacity-70 absolute top-2 right-2 z-20 max-w-xs rounded bg-black p-2 text-xs text-white">
           <div className="mb-1 flex items-center justify-between">
             <span className="font-semibold">操作:</span>
-            <button
-              onClick={() => onToggleHelp(false)}
-              className="ml-2 text-white hover:text-gray-300"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onPress={() => onToggleHelp(false)}
+              className="ml-2 size-auto rounded-none border-0 p-0 text-xs font-normal text-white hover:bg-transparent hover:text-gray-300"
               aria-label="ヘルプを閉じる"
             >
               ×
-            </button>
+            </Button>
           </div>
           <div>スクロール: 標準ブラウザスクロール</div>
           <div>{primaryKeyLabel} + ホイール: ズーム</div>
@@ -51,13 +54,13 @@ export function ZoomControls({
 
       {/* ヘルプ再表示ボタン */}
       {!showZoomHelp && (
-        <button
-          onClick={() => onToggleHelp(true)}
-          className="absolute top-2 right-2 z-20 rounded bg-blue-500 px-2 py-1 text-xs text-white hover:bg-blue-600"
+        <Button
+          onPress={() => onToggleHelp(true)}
+          className="absolute top-2 right-2 z-20 h-auto rounded border-0 bg-blue-500 px-2 py-1 text-xs font-normal text-white hover:bg-blue-600"
           aria-label="ヘルプを表示"
         >
           ?
-        </button>
+        </Button>
       )}
     </>
   )

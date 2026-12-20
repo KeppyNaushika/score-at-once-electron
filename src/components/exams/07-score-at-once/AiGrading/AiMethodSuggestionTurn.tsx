@@ -2,12 +2,12 @@
 
 import { useMutation } from "@tanstack/react-query"
 
-import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { dismissAiGradingMethodSuggestionMutation } from "@/queries/aiGrading"
 import { isScoringMethod } from "@/types/rubric.types"
 
 import { SCORING_METHOD_LABELS } from "../Rubric/utils/rubricEffectLabel"
 import { AiAssistantMessage, AiUserMessage } from "./AiChatMessages"
+import { AiChatSuggestion, AiChatSuggestions } from "./AiChatSuggestions"
 import type { AiGradingQuestionRow } from "./utils/aiProposals"
 
 interface AiMethodSuggestionTurnProps {
@@ -48,14 +48,17 @@ export function AiMethodSuggestionTurn({
       {question.suggestionDismissedAt !== null ? (
         <AiUserMessage>今の方式のままにする</AiUserMessage>
       ) : (
-        <Suggestions aria-label="採点方式への返信の候補">
-          <Suggestion
-            suggestion="今の方式のままにする"
-            disabled={dismiss.isPending}
-            onClick={() => dismiss.mutate(question.id)}
-          />
-          <Suggestion suggestion="方式を変える" onClick={onChangeMethod} />
-        </Suggestions>
+        <AiChatSuggestions aria-label="採点方式への返信の候補">
+          <AiChatSuggestion
+            isDisabled={dismiss.isPending}
+            onPress={() => dismiss.mutate(question.id)}
+          >
+            今の方式のままにする
+          </AiChatSuggestion>
+          <AiChatSuggestion onPress={onChangeMethod}>
+            方式を変える
+          </AiChatSuggestion>
+        </AiChatSuggestions>
       )}
     </>
   )

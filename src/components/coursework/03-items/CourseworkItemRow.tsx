@@ -93,16 +93,18 @@ export function CourseworkItemRow({
               <Label className="text-xs">入力方式</Label>
               <Select
                 value={item.inputMode}
-                onValueChange={(value) =>
-                  onChangeInputMode(item, toInputMode(value))
-                }
+                onChange={(selectedKey) => {
+                  if (selectedKey === null) return
+                  onChangeInputMode(item, toInputMode(String(selectedKey)))
+                }}
+                aria-label="入力方式"
               >
                 <SelectTrigger className="h-8 w-28 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="numeric">点数</SelectItem>
-                  <SelectItem value="letter">評価記号</SelectItem>
+                  <SelectItem id="numeric">点数</SelectItem>
+                  <SelectItem id="letter">評価記号</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -125,11 +127,10 @@ export function CourseworkItemRow({
 
         <TooltipButton
           label="削除"
-
           variant="ghost"
           size="icon"
           className="mt-5 h-7 w-7 text-destructive"
-          onClick={() => onDelete(item)}
+          onPress={() => onDelete(item)}
         >
           <Trash className="h-4 w-4" />
         </TooltipButton>

@@ -1,23 +1,20 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 
 import { CautionNotice } from "@/components/common/CautionNotice"
 import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -118,6 +115,8 @@ function RemovalChoiceForm({
   onConfirm,
   refusalMessage,
 }: RemovalChoiceFormProps) {
+  const unlinkLabelId = useId()
+  const deleteLabelId = useId()
   const willDeleteStudents = choice === "delete-students"
   const deleteCount = sumDeletionCounts(deletionCounts)
 
@@ -131,8 +130,9 @@ function RemovalChoiceForm({
       </DialogHeader>
 
       <RadioGroup
+        aria-label="この学級にだけ在籍する生徒の登録"
         value={choice}
-        onValueChange={(value) => {
+        onChange={(value) => {
           // as を使わず型ガードで RemovalChoice に絞り込む
           if (value === "unlink" || value === "delete-students")
             onChoiceChange(value)
@@ -140,15 +140,31 @@ function RemovalChoiceForm({
         className="gap-3 py-2"
       >
         <div className="flex items-start gap-2">
-          <RadioGroupItem value="unlink" id="removal-unlink" />
-          <Label htmlFor="removal-unlink" className="font-normal">
+          <RadioGroupItem
+            value="unlink"
+            id="removal-unlink"
+            aria-labelledby={unlinkLabelId}
+          />
+          <Label
+            id={unlinkLabelId}
+            htmlFor="removal-unlink"
+            className="font-normal"
+          >
             登録を残す
             <span className="ml-1 text-xs text-muted-foreground">推奨</span>
           </Label>
         </div>
         <div className="flex items-start gap-2">
-          <RadioGroupItem value="delete-students" id="removal-delete" />
-          <Label htmlFor="removal-delete" className="font-normal">
+          <RadioGroupItem
+            value="delete-students"
+            id="removal-delete"
+            aria-labelledby={deleteLabelId}
+          />
+          <Label
+            id={deleteLabelId}
+            htmlFor="removal-delete"
+            className="font-normal"
+          >
             登録を外す
             <span className="ml-1 block text-xs text-muted-foreground">
               {deletionCounts === null
@@ -170,17 +186,17 @@ function RemovalChoiceForm({
       )}
 
       <DialogFooter>
-        <Button variant="outline" onClick={onCancel} disabled={confirming}>
+        <Button variant="outline" onPress={onCancel} isDisabled={confirming}>
           キャンセル
         </Button>
         <Button
           variant={willDeleteStudents ? "destructive" : "default"}
           // 登録解除のみ（unlink）は常に実行可。専属生徒削除を選んだ場合のみ
           // 対象数の確定を待つ（プレビュー失敗時は catch で 0 が入り詰まらない）。
-          disabled={
+          isDisabled={
             confirming || (willDeleteStudents && deletionCounts === null)
           }
-          onClick={() => {
+          onPress={() => {
             // 専属生徒を削除する選択かつ対象1名以上 → 2段階目へ
             if (willDeleteStudents && deletionCounts && deleteCount > 0) {
               onProceedToFinalConfirm(entry)
@@ -302,35 +318,30 @@ export function ClassroomRemovalDialog({
   if (mode === "unlink-only") {
     return (
       <AlertDialog
-        open={open}
-        onOpenChange={(isOpen) => !isOpen && handleClose()}
+        isOpen={open}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) handleClose()
+        }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="warning">
-              <AlertDialogTitle>
-                「{entry?.name}」の対応付けを解除しますか？
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
-              受験生徒の登録と採点は残ります。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={confirming}>
-              キャンセル
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={confirming}
-              onClick={(e) => {
-                e.preventDefault()
-                void runConfirm()
-              }}
-            >
-              解除する
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="warning">
+            <AlertDialogTitle>
+              「{entry?.name}」の対応付けを解除しますか？
+            </AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            受験生徒の登録と採点は残ります。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel isDisabled={confirming}>
+            キャンセル
+          </AlertDialogCancel>
+          {/* 閉じるのは処理を終えてから（AlertDialogAction は押した瞬間に閉じる） */}
+          <Button isDisabled={confirming} onPress={() => void runConfirm()}>
+            解除する
+          </Button>
+        </AlertDialogFooter>
       </AlertDialog>
     )
   }
@@ -340,82 +351,74 @@ export function ClassroomRemovalDialog({
     <>
       {/* 1段階目: 外し方の選択 */}
       <Dialog
-        open={open && !finalConfirm.isOpen}
-        onOpenChange={(isOpen) => !isOpen && handleClose()}
+        isOpen={open && !finalConfirm.isOpen}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) handleClose()
+        }}
       >
-        <DialogContent>
-          {entry && (
-            <RemovalChoiceForm
-              entry={entry}
-              confirming={confirming}
-              deletionCounts={deletionCounts}
-              choice={choice}
-              onChoiceChange={setChoice}
-              onCancel={handleClose}
-              onProceedToFinalConfirm={finalConfirm.openWith}
-              onConfirm={() => void runConfirm()}
-              refusalMessage={refusalMessage}
-            />
-          )}
-        </DialogContent>
+        {entry && (
+          <RemovalChoiceForm
+            entry={entry}
+            confirming={confirming}
+            deletionCounts={deletionCounts}
+            choice={choice}
+            onChoiceChange={setChoice}
+            onCancel={handleClose}
+            onProceedToFinalConfirm={finalConfirm.openWith}
+            onConfirm={() => void runConfirm()}
+            refusalMessage={refusalMessage}
+          />
+        )}
       </Dialog>
 
       {/* 2段階目: 取り消し不可の最終確認 */}
       <AlertDialog
-        open={finalConfirm.isOpen}
+        isOpen={finalConfirm.isOpen}
         onOpenChange={finalConfirm.handleOpenChange}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="destructive">
-              <AlertDialogTitle>生徒の登録を外しますか？</AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription className="space-y-2">
-              <span className="block">
-                「{finalConfirm.target?.name}」にだけ在籍する
-                {sumDeletionCounts(deletionCounts)}
-                名の登録を外します。あわせて、以下も削除されます：
-              </span>
-              <span className="block pl-4 text-muted-foreground">
-                {(deletionLosses ?? ["その生徒の入力済みデータ"]).map(
-                  (loss) => (
-                    <span key={loss} className="block">
-                      ・{loss}
-                    </span>
-                  )
-                )}
-              </span>
-              <span className="block font-medium">
-                この操作は元に戻すことができません。
-              </span>
-              {removalWarning && (
-                <CautionNotice>{removalWarning}</CautionNotice>
-              )}
-              {/* 数えた後に他の教員が加えていれば main が中止する。閉じずに
-                  数え直した結果を見せ、利用者にもう一度決めてもらう */}
-              {refusalMessage && (
-                <span className="block rounded bg-amber-50 p-3 font-medium text-amber-900">
-                  {refusalMessage}
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="destructive">
+            <AlertDialogTitle>生徒の登録を外しますか？</AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription className="space-y-2">
+            <span className="block">
+              「{finalConfirm.target?.name}」にだけ在籍する
+              {sumDeletionCounts(deletionCounts)}
+              名の登録を外します。あわせて、以下も削除されます：
+            </span>
+            <span className="block pl-4 text-muted-foreground">
+              {(deletionLosses ?? ["その生徒の入力済みデータ"]).map((loss) => (
+                <span key={loss} className="block">
+                  ・{loss}
                 </span>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={confirming}>
-              キャンセル
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={!canConfirm}
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={(e) => {
-                e.preventDefault()
-                void runConfirm()
-              }}
-            >
-              登録を外す
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+              ))}
+            </span>
+            <span className="block font-medium">
+              この操作は元に戻すことができません。
+            </span>
+            {removalWarning && <CautionNotice>{removalWarning}</CautionNotice>}
+            {/* 数えた後に他の教員が加えていれば main が中止する。閉じずに
+                数え直した結果を見せ、利用者にもう一度決めてもらう */}
+            {refusalMessage && (
+              <span className="block rounded bg-amber-50 p-3 font-medium text-amber-900">
+                {refusalMessage}
+              </span>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel isDisabled={confirming}>
+            キャンセル
+          </AlertDialogCancel>
+          {/* 閉じるのは処理を終えてから（AlertDialogAction は押した瞬間に閉じる） */}
+          <Button
+            variant="destructive"
+            isDisabled={!canConfirm}
+            onPress={() => void runConfirm()}
+          >
+            登録を外す
+          </Button>
+        </AlertDialogFooter>
       </AlertDialog>
     </>
   )

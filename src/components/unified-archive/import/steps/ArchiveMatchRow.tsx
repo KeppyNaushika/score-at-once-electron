@@ -138,19 +138,20 @@ export function ArchiveMatchRow({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Select value={decision.kind} onValueChange={handleKindChange}>
-          <SelectTrigger
-            className="w-full"
-            aria-label={`${archiveLabel}の扱い`}
-          >
+        <Select
+          aria-label={`${archiveLabel}の扱い`}
+          value={decision.kind}
+          onChange={(key) => handleKindChange(String(key))}
+        >
+          <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {firstCandidate && (
-              <SelectItem value="same">同じものとして紐づける</SelectItem>
+              <SelectItem id="same">同じものとして紐づける</SelectItem>
             )}
-            <SelectItem value="new">新しく登録する</SelectItem>
-            {canSkip && <SelectItem value="skip">取り込まない</SelectItem>}
+            <SelectItem id="new">新しく登録する</SelectItem>
+            {canSkip && <SelectItem id="skip">取り込まない</SelectItem>}
           </SelectContent>
         </Select>
 
@@ -183,24 +184,23 @@ export function ArchiveMatchRow({
                   どちらの id に合わせる？
                 </p>
                 <Select
+                  aria-label={`${archiveLabel}の id`}
                   value={adoptId}
-                  onValueChange={(value) => {
-                    if (isArchiveIdChoice(value)) {
-                      onDecisionChange({ ...decision, adoptId: value })
+                  onChange={(key) => {
+                    const choice = String(key)
+                    if (isArchiveIdChoice(choice)) {
+                      onDecisionChange({ ...decision, adoptId: choice })
                     }
                   }}
                 >
-                  <SelectTrigger
-                    className="w-full"
-                    aria-label={`${archiveLabel}の id`}
-                  >
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="existing">
+                    <SelectItem id="existing">
                       このPCの id に合わせる
                     </SelectItem>
-                    <SelectItem value="archive">
+                    <SelectItem id="archive">
                       アーカイブの id に合わせる
                     </SelectItem>
                   </SelectContent>

@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
+
 export default function GlobalError({
   error: _error,
   reset,
@@ -13,15 +15,14 @@ export default function GlobalError({
         <div className="flex min-h-screen flex-col items-center justify-center">
           <div className="text-center">
             <h2 className="mb-4 text-2xl font-bold text-gray-900">
-              Something went wrong!
+              問題が発生しました
             </h2>
-            <p className="mb-6 text-gray-600">A global error occurred.</p>
-            <button
-              onClick={reset}
-              className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-            >
-              Try again
-            </button>
+            <p className="mb-6 text-gray-600">
+              画面の表示中にエラーが発生しました。
+            </p>
+            <Button onPress={reset} variant="default">
+              再読み込み
+            </Button>
           </div>
         </div>
       </body>

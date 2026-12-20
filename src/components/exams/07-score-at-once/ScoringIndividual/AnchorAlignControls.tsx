@@ -79,7 +79,7 @@ export function AnchorAlignControls({
                   ? "default"
                   : "ghost"
               }
-              onClick={() => setHorizontalAlign("left")}
+              onPress={() => setHorizontalAlign("left")}
               aria-label="左寄せ"
             >
               <TextAlignStart className="h-4 w-4" />
@@ -93,7 +93,7 @@ export function AnchorAlignControls({
                   ? "default"
                   : "ghost"
               }
-              onClick={() => setHorizontalAlign("center")}
+              onPress={() => setHorizontalAlign("center")}
               aria-label="左右中央寄せ"
             >
               <TextAlignCenter className="h-4 w-4" />
@@ -107,7 +107,7 @@ export function AnchorAlignControls({
                   ? "default"
                   : "ghost"
               }
-              onClick={() => setHorizontalAlign("right")}
+              onPress={() => setHorizontalAlign("right")}
               aria-label="右寄せ"
             >
               <TextAlignEnd className="h-4 w-4" />
@@ -126,7 +126,7 @@ export function AnchorAlignControls({
                   ? "default"
                   : "ghost"
               }
-              onClick={() => setVerticalAlign("top")}
+              onPress={() => setVerticalAlign("top")}
               aria-label="上寄せ"
             >
               <ArrowUpToLine className="h-4 w-4" />
@@ -140,7 +140,7 @@ export function AnchorAlignControls({
                   ? "default"
                   : "ghost"
               }
-              onClick={() => setVerticalAlign("center")}
+              onPress={() => setVerticalAlign("center")}
               aria-label="上下中央寄せ"
             >
               <UnfoldVertical className="h-4 w-4" />
@@ -154,7 +154,7 @@ export function AnchorAlignControls({
                   ? "default"
                   : "ghost"
               }
-              onClick={() => setVerticalAlign("bottom")}
+              onPress={() => setVerticalAlign("bottom")}
               aria-label="下寄せ"
             >
               <ArrowDownToLine className="h-4 w-4" />

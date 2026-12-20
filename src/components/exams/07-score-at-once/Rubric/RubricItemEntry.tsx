@@ -68,12 +68,12 @@ export function RubricItemEntry({
       }
     >
       <div className="flex items-start gap-1.5">
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 items-start gap-1.5 text-left"
+        <Button
+          variant="ghost"
+          className="flex h-auto min-w-0 flex-1 items-start justify-start gap-1.5 rounded-none border-0 p-0 text-left text-xs font-normal whitespace-normal hover:bg-transparent"
           aria-pressed={isAppliedToAll}
           aria-label={`${name}のチェックを入れる・外す`}
-          onClick={onToggle}
+          onPress={onToggle}
         >
           <span
             className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10px] font-semibold ${
@@ -109,15 +109,15 @@ export function RubricItemEntry({
               {appliedCount}/{selectedCount}
             </span>
           )}
-        </button>
+        </Button>
         <div className="flex shrink-0 items-center opacity-60 group-hover:opacity-100">
           <Button
             variant="ghost"
             size="icon"
             className="h-5 w-5"
             aria-label="上へ"
-            disabled={isFirst}
-            onClick={() => onMove(-1)}
+            isDisabled={isFirst}
+            onPress={() => onMove(-1)}
           >
             <ArrowUp className="h-3 w-3" />
           </Button>
@@ -126,8 +126,8 @@ export function RubricItemEntry({
             size="icon"
             className="h-5 w-5"
             aria-label="下へ"
-            disabled={isLast}
-            onClick={() => onMove(1)}
+            isDisabled={isLast}
+            onPress={() => onMove(1)}
           >
             <ArrowDown className="h-3 w-3" />
           </Button>
@@ -136,7 +136,7 @@ export function RubricItemEntry({
             size="icon"
             className="h-5 w-5"
             aria-label="変更"
-            onClick={onEdit}
+            onPress={onEdit}
           >
             <Pencil className="h-3 w-3" />
           </Button>
@@ -145,7 +145,7 @@ export function RubricItemEntry({
             size="icon"
             className="h-5 w-5"
             aria-label="削除"
-            onClick={onDelete}
+            onPress={onDelete}
           >
             <Trash className="h-3 w-3" />
           </Button>

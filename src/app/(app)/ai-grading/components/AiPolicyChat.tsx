@@ -163,8 +163,8 @@ export function AiPolicyChat({ policies }: AiPolicyChatProps) {
           size="icon"
           className="absolute right-2 bottom-2 size-8 rounded-full"
           aria-label="依頼を送信"
-          disabled={draft.trim() === "" || requestRevision.isPending}
-          onClick={send}
+          isDisabled={draft.trim() === "" || requestRevision.isPending}
+          onPress={send}
         >
           <ArrowUp className="size-4" />
         </Button>

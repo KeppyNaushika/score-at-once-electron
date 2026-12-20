@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatScaleValue } from "@/lib/shared/scaleValueDisplay"
 import { cn } from "@/lib/utils"
 import type { ScaleValueDisplay } from "@/types/rubric.types"
+import { isOneOf } from "@/types/stringUnion"
 
 import type { ExcelPreviewData } from "../hooks/useExcelPreview"
 import { useItemAnalysis } from "../hooks/useItemAnalysis"
@@ -163,8 +164,15 @@ interface ExcelPreviewProps {
   scaleValueDisplay: ScaleValueDisplay
 }
 
-type SheetTab =
-  "scores" | "results" | "item-analysis" | "sp-table" | "frequency"
+const SHEET_TABS = [
+  "scores",
+  "results",
+  "item-analysis",
+  "sp-table",
+  "frequency",
+] as const
+
+type SheetTab = (typeof SHEET_TABS)[number]
 
 export function ExcelPreview({ data, scaleValueDisplay }: ExcelPreviewProps) {
   const [sheetTab, setSheetTab] = useState<SheetTab>("scores")
@@ -174,29 +182,32 @@ export function ExcelPreview({ data, scaleValueDisplay }: ExcelPreviewProps) {
   return (
     <div className="flex h-full flex-col">
       <Tabs
-        value={sheetTab}
-        onValueChange={(v) => setSheetTab(v as SheetTab)}
+        selectedKey={sheetTab}
+        onSelectionChange={(key) => {
+          const selectedTab = String(key)
+          if (isOneOf(SHEET_TABS, selectedTab)) setSheetTab(selectedTab)
+        }}
         className="flex flex-1 flex-col"
       >
         <TabsList className="mb-1 grid w-full grid-cols-5">
-          <TabsTrigger value="scores" className="text-xs">
+          <TabsTrigger id="scores" className="text-xs">
             得点一覧
           </TabsTrigger>
-          <TabsTrigger value="results" className="text-xs">
+          <TabsTrigger id="results" className="text-xs">
             正誤一覧
           </TabsTrigger>
-          <TabsTrigger value="item-analysis" className="text-xs">
+          <TabsTrigger id="item-analysis" className="text-xs">
             問題分析
           </TabsTrigger>
-          <TabsTrigger value="sp-table" className="text-xs">
+          <TabsTrigger id="sp-table" className="text-xs">
             S-P表
           </TabsTrigger>
-          <TabsTrigger value="frequency" className="text-xs">
+          <TabsTrigger id="frequency" className="text-xs">
             得点分布
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="scores" className="mt-0 flex-1 overflow-auto">
+        <TabsContent id="scores" className="mt-0 flex-1 overflow-auto">
           <StudentScoreTable
             data={data}
             questionColumn={{
@@ -214,7 +225,7 @@ export function ExcelPreview({ data, scaleValueDisplay }: ExcelPreviewProps) {
           />
         </TabsContent>
 
-        <TabsContent value="results" className="mt-0 flex-1 overflow-auto">
+        <TabsContent id="results" className="mt-0 flex-1 overflow-auto">
           <StudentScoreTable
             data={data}
             questionColumn={{
@@ -227,10 +238,7 @@ export function ExcelPreview({ data, scaleValueDisplay }: ExcelPreviewProps) {
           />
         </TabsContent>
 
-        <TabsContent
-          value="item-analysis"
-          className="mt-0 flex-1 overflow-auto"
-        >
+        <TabsContent id="item-analysis" className="mt-0 flex-1 overflow-auto">
           {itemAnalysisData ? (
             <ItemAnalysisPreview data={itemAnalysisData} />
           ) : (
@@ -240,7 +248,7 @@ export function ExcelPreview({ data, scaleValueDisplay }: ExcelPreviewProps) {
           )}
         </TabsContent>
 
-        <TabsContent value="sp-table" className="mt-0 flex-1 overflow-auto">
+        <TabsContent id="sp-table" className="mt-0 flex-1 overflow-auto">
           {spAnalysis?.spTable ? (
             <SpTablePreview data={spAnalysis.spTable} />
           ) : (
@@ -250,7 +258,7 @@ export function ExcelPreview({ data, scaleValueDisplay }: ExcelPreviewProps) {
           )}
         </TabsContent>
 
-        <TabsContent value="frequency" className="mt-0 flex-1 overflow-auto">
+        <TabsContent id="frequency" className="mt-0 flex-1 overflow-auto">
           {spAnalysis?.frequency ? (
             <FrequencyDistributionChart data={spAnalysis.frequency} />
           ) : (

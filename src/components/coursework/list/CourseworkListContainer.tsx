@@ -159,7 +159,7 @@ export function CourseworkListContainer() {
       entityListToolbarActions({
         create: entityListCreateAction({
           label: "新規作成",
-          onClick: () => void handleCreate(),
+          onPress: () => void handleCreate(),
           disabled: createCoursework.isPending,
         }),
         archiveImport: importToolbarAction,
@@ -219,8 +219,8 @@ export function CourseworkListContainer() {
           action: (
             <Button
               variant="outline"
-              onClick={() => void handleCreate()}
-              disabled={createCoursework.isPending}
+              onPress={() => void handleCreate()}
+              isDisabled={createCoursework.isPending}
             >
               <Plus className="mr-2 h-4 w-4" />
               最初の資料を作成

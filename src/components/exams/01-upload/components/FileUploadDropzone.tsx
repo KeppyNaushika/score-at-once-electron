@@ -185,7 +185,11 @@ export function FileUploadDropzone({
               <Spinner className="mx-auto size-12 text-blue-600" />
               <div className="space-y-2">
                 <p className="text-sm font-medium">アップロード中...</p>
-                <Progress value={uploadProgress} className="w-full" />
+                <Progress
+                  aria-label="アップロード"
+                  value={uploadProgress}
+                  className="w-full"
+                />
                 <p className="text-xs text-gray-500">{uploadProgress}%</p>
               </div>
             </div>
@@ -217,11 +221,9 @@ export function FileUploadDropzone({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={disabled}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleFileButtonClick()
-                }}
+                isDisabled={disabled}
+                // 押下は外側のドロップ領域の onClick へ伝わらない（react-aria の press は伝播を止める）
+                onPress={handleFileButtonClick}
               >
                 ファイルを選択
               </Button>
@@ -251,7 +253,7 @@ export function FileUploadDropzone({
             <Button
               size="sm"
               variant="ghost"
-              onClick={handleClearError}
+              onPress={handleClearError}
               className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
             >
               <X className="h-4 w-4" />

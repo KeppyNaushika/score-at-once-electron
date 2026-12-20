@@ -7,7 +7,6 @@ import { Combobox } from "@/components/common/Combobox"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -151,141 +150,137 @@ export default function StudentClassroomMembershipModal({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {membershipToEdit ? "在籍を編集" : "在籍を登録"}
-          </DialogTitle>
-          <DialogDescription>
-            生徒の学級の在籍を入力してください。
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-          {/* 生徒選択 */}
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="student" className="text-right">
-              生徒
-            </Label>
-            <div className="col-span-3 space-y-2">
-              <Combobox
-                id="student"
-                options={availableStudentOptions}
-                value={studentId}
-                onValueChange={setStudentId}
-                disabled={!!initialStudentId}
-                placeholder="生徒を選択してください"
-                searchPlaceholder="生徒名・カナ・学籍番号で検索"
-                emptyText="該当する生徒がいません"
-                className="w-full"
-              />
-              {errors.studentId && (
-                <p className="mt-1 text-sm text-red-500">{errors.studentId}</p>
-              )}
-            </div>
-          </div>
-
-          {/* 学級選択 */}
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="class" className="text-right">
-              学級
-            </Label>
-            <div className="col-span-3">
-              <Combobox
-                id="class"
-                options={availableClassroomOptions}
-                value={classroomId}
-                onValueChange={setClassroomId}
-                disabled={!!initialClassroomId}
-                placeholder="学級を選択してください"
-                searchPlaceholder="学級を検索"
-                emptyText="該当する学級がありません"
-                className="w-full"
-              />
-              {errors.classroomId && (
-                <p className="mt-1 text-sm text-red-500">
-                  {errors.classroomId}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* 出席番号 */}
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="attendanceNumber" className="text-right">
-              出席番号
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="attendanceNumber"
-                type="number"
-                value={attendanceNumber}
-                onChange={(e) => setAttendanceNumber(e.target.value)}
-                placeholder="この学級での出席番号"
-                min="1"
-              />
-            </div>
-          </div>
-
-          {/* 開始日 */}
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="startDate" className="text-right">
-              開始日
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="startDate"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                未指定の場合は今日の日付になります
-              </p>
-            </div>
-          </div>
-
-          {/* 終了日 */}
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="endDate" className="text-right">
-              終了日
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="endDate"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                未指定の場合は在籍中のまま（終了日なし）になります
-              </p>
-            </div>
-          </div>
-
-          {/* 備考 */}
-          <div className="grid grid-cols-4 items-start gap-4">
-            <Label htmlFor="notes" className="pt-2 text-right">
-              備考
-            </Label>
-            <div className="col-span-3">
-              <Textarea
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="転校、編入、習熟度別クラスなどの詳細情報"
-                rows={3}
-              />
-            </div>
+    <Dialog isOpen={isOpen} onOpenChange={onClose} className="sm:max-w-lg">
+      <DialogHeader>
+        <DialogTitle>
+          {membershipToEdit ? "在籍を編集" : "在籍を登録"}
+        </DialogTitle>
+        <DialogDescription>
+          生徒の学級の在籍を入力してください。
+        </DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-4 py-4">
+        {/* 生徒選択 */}
+        <div className="grid grid-cols-4 items-center gap-4">
+          <Label htmlFor="student" className="text-right">
+            生徒
+          </Label>
+          <div className="col-span-3 space-y-2">
+            <Combobox
+              id="student"
+              options={availableStudentOptions}
+              value={studentId}
+              onValueChange={setStudentId}
+              disabled={!!initialStudentId}
+              placeholder="生徒を選択してください"
+              searchPlaceholder="生徒名・カナ・学籍番号で検索"
+              emptyText="該当する生徒がいません"
+              className="w-full"
+            />
+            {errors.studentId && (
+              <p className="mt-1 text-sm text-red-500">{errors.studentId}</p>
+            )}
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            キャンセル
-          </Button>
-          <Button onClick={handleSubmit}>保存</Button>
-        </DialogFooter>
-      </DialogContent>
+
+        {/* 学級選択 */}
+        <div className="grid grid-cols-4 items-center gap-4">
+          <Label htmlFor="class" className="text-right">
+            学級
+          </Label>
+          <div className="col-span-3">
+            <Combobox
+              id="class"
+              options={availableClassroomOptions}
+              value={classroomId}
+              onValueChange={setClassroomId}
+              disabled={!!initialClassroomId}
+              placeholder="学級を選択してください"
+              searchPlaceholder="学級を検索"
+              emptyText="該当する学級がありません"
+              className="w-full"
+            />
+            {errors.classroomId && (
+              <p className="mt-1 text-sm text-red-500">{errors.classroomId}</p>
+            )}
+          </div>
+        </div>
+
+        {/* 出席番号 */}
+        <div className="grid grid-cols-4 items-center gap-4">
+          <Label htmlFor="attendanceNumber" className="text-right">
+            出席番号
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="attendanceNumber"
+              type="number"
+              value={attendanceNumber}
+              onChange={(e) => setAttendanceNumber(e.target.value)}
+              placeholder="この学級での出席番号"
+              min="1"
+            />
+          </div>
+        </div>
+
+        {/* 開始日 */}
+        <div className="grid grid-cols-4 items-center gap-4">
+          <Label htmlFor="startDate" className="text-right">
+            開始日
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="startDate"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              未指定の場合は今日の日付になります
+            </p>
+          </div>
+        </div>
+
+        {/* 終了日 */}
+        <div className="grid grid-cols-4 items-center gap-4">
+          <Label htmlFor="endDate" className="text-right">
+            終了日
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="endDate"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              未指定の場合は在籍中のまま（終了日なし）になります
+            </p>
+          </div>
+        </div>
+
+        {/* 備考 */}
+        <div className="grid grid-cols-4 items-start gap-4">
+          <Label htmlFor="notes" className="pt-2 text-right">
+            備考
+          </Label>
+          <div className="col-span-3">
+            <Textarea
+              id="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="転校、編入、習熟度別クラスなどの詳細情報"
+              rows={3}
+            />
+          </div>
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onPress={onClose}>
+          キャンセル
+        </Button>
+        <Button onPress={handleSubmit}>保存</Button>
+      </DialogFooter>
     </Dialog>
   )
 }

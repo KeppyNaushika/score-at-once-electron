@@ -2,10 +2,9 @@
 
 import { Layers, TriangleAlert } from "lucide-react"
 
+import { ButtonShowingUnavailableReason } from "@/components/common/ButtonShowingUnavailableReason"
+import { TinyOutlinedKbd } from "@/components/common/TinyKbd"
 import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
-import { ShortcutTooltip } from "@/components/exams/07-score-at-once/ScoringSidePanel/ShortcutTooltip"
-import { Button } from "@/components/ui/button"
-import { Kbd } from "@/components/ui/kbd"
 import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
 
 import { SCALE_NOT_SELECTED_NOTICE } from "./scaleLevelMessages"
@@ -21,9 +20,11 @@ interface ScaleLevelButtonsProps {
   scaleLevels: readonly ScaleLevelChoice[]
   /** 組を読み込み中（読み込み終わるまで「組が選ばれていない」とは言わない） */
   isScaleLevelsLoading: boolean
-  selectedAnswersCount: number
-  /** 選んでいても押せないとき（08 で確定できない利用者・成績算出のロック中） */
-  disabled?: boolean
+  /**
+   * 押せない理由（答案を選んでいない・08 で確定できない利用者・成績算出のロック中）。押せるなら null。
+   * 押せないときもボタンは押せるままにし、押したら toast でこの理由を出す
+   */
+  unavailableReason: string | null
   onApplyScaleLevel: (scaleLevelId: string) => void
 }
 
@@ -32,13 +33,13 @@ interface ScaleLevelButtonsProps {
  * （docs/vlm-grading-design.md §4-8-6）。
  *
  * 並び順に記号・点数・説明を出し、押すと選んでいる答案にその類型を付ける。
+ * 説明は切らずに折り返して全文を出す（長いと行が縦に伸びる）。
  * 数字キー（部分点の入力を始めるキーと同じ割り当て）が並び順に類型を選ぶ（1 が先頭）
  */
 export function ScaleLevelButtons({
   scaleLevels,
   isScaleLevelsLoading,
-  selectedAnswersCount,
-  disabled = false,
+  unavailableReason,
   onApplyScaleLevel,
 }: ScaleLevelButtonsProps) {
   const { keyBindings } = useKeyBindings()
@@ -55,7 +56,6 @@ export function ScaleLevelButtons({
     )
   }
 
-  const isDisabled = disabled || selectedAnswersCount === 0
   return (
     <div className="space-y-1" role="group" aria-label="類型">
       <div className="flex items-center gap-1 text-xs text-gray-500">
@@ -68,45 +68,35 @@ export function ScaleLevelButtons({
           order < DIGIT_KEY_COUNT
             ? keyBindings[`scoring.openPartialWith${order + 1}`]
             : undefined
-        const button = (
-          <Button
+        return (
+          <ButtonShowingUnavailableReason
+            key={scaleLevel.id}
+            unavailableReason={unavailableReason}
             variant="outline"
             size="sm"
-            className={`h-auto w-full justify-start gap-2 border-2 px-2 py-1.5 text-left ${
-              isDisabled ? "cursor-not-allowed opacity-50" : "hover:opacity-80"
+            className={`h-auto w-full items-baseline justify-start gap-2 border-2 px-2 py-1.5 text-left whitespace-normal ${
+              unavailableReason === null ? "hover:opacity-80" : ""
             }`}
             style={{
               backgroundColor: colors.bg,
               color: colors.text,
               borderColor: colors.bg,
             }}
-            disabled={isDisabled}
-            onClick={() => onApplyScaleLevel(scaleLevel.id)}
+            onPress={() => onApplyScaleLevel(scaleLevel.id)}
           >
             <span className="shrink-0 text-sm font-bold">
               {scaleLevel.label}
             </span>
             <span className="shrink-0 text-xs">{scaleLevel.score}点</span>
-            <span className="min-w-0 flex-1 truncate text-xs font-normal opacity-80">
+            <span className="min-w-0 flex-1 text-xs font-normal wrap-break-word opacity-80">
               {scaleLevel.description}
             </span>
             {digitKey && (
-              <Kbd variant="tinyOutlined">{formatKeyForDisplay(digitKey)}</Kbd>
+              <TinyOutlinedKbd className="shrink-0">
+                {formatKeyForDisplay(digitKey)}
+              </TinyOutlinedKbd>
             )}
-          </Button>
-        )
-        return digitKey ? (
-          <ShortcutTooltip
-            key={scaleLevel.id}
-            description={scaleLevel.description || scaleLevel.label}
-            keys={[formatKeyForDisplay(digitKey)]}
-          >
-            {button}
-          </ShortcutTooltip>
-        ) : (
-          <div key={scaleLevel.id} title={scaleLevel.description}>
-            {button}
-          </div>
+          </ButtonShowingUnavailableReason>
         )
       })}
     </div>

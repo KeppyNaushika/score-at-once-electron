@@ -79,8 +79,8 @@ export function StorageProfileList({
           <Button
             variant="outline"
             size="sm"
-            disabled={isBusy}
-            onClick={onSelectLocal}
+            isDisabled={isBusy}
+            onPress={onSelectLocal}
           >
             次回はこれで起動
           </Button>
@@ -118,31 +118,35 @@ export function StorageProfileList({
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={isBusy}
-                  onClick={() => onSelectProfile(profile.sharedFolderId)}
+                  isDisabled={isBusy}
+                  onPress={() => onSelectProfile(profile.sharedFolderId)}
                 >
                   次回はこれで起動
                 </Button>
               )}
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={isBusy || runningMode === "local"}
+              <span
+                className="flex flex-col"
                 title={
                   runningMode === "local"
                     ? "共有モードで起動しているときに行えます"
                     : undefined
                 }
-                onClick={() => onMigrateProfileToLocal(profile)}
               >
-                ローカルへ移行…
-              </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={isBusy || runningMode === "local"}
+                  onPress={() => onMigrateProfileToLocal(profile)}
+                >
+                  ローカルへ移行…
+                </Button>
+              </span>
             </div>
           </div>
         )
       })}
 
-      <Button variant="outline" disabled={isBusy} onClick={onAddSharedFolder}>
+      <Button variant="outline" isDisabled={isBusy} onPress={onAddSharedFolder}>
         <FolderPlus className="mr-2 h-4 w-4" />
         共有フォルダを追加…
       </Button>

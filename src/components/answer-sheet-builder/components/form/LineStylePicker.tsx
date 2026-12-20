@@ -1,11 +1,9 @@
 "use client"
 
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
+import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import type {
   BorderConfig,
@@ -191,41 +189,41 @@ function BorderFieldRow({
         </span>
         <div className="flex shrink-0 rounded-md border border-input">
           {LINE_STYLES.map((lineStyle) => (
-            <Tooltip key={lineStyle.value}>
-              <TooltipTrigger asChild>
-                <button
-                  aria-label={lineStyle.title}
-                  type="button"
-                  className={cn(
-                    "flex h-6 w-7 items-center justify-center transition-colors first:rounded-l-md last:rounded-r-md hover:bg-accent",
-                    activeStyle === lineStyle.value
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground"
-                  )}
-                  onClick={() =>
-                    onUpdate({
-                      [field.styleKey]: lineStyle.value as BorderLineStyle,
-                    })
-                  }
-                >
-                  <LineIcon style={lineStyle.value} />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>{lineStyle.title}</TooltipContent>
-            </Tooltip>
+            <TooltipTriggerIgnoringRestoredFocus key={lineStyle.value}>
+              <Button
+                variant="ghost"
+                aria-label={lineStyle.title}
+                aria-pressed={activeStyle === lineStyle.value}
+                className={cn(
+                  "flex h-6 w-7 items-center justify-center rounded-none p-0 transition-colors first:rounded-l-md last:rounded-r-md hover:bg-accent",
+                  activeStyle === lineStyle.value
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground"
+                )}
+                onPress={() =>
+                  onUpdate({
+                    [field.styleKey]: lineStyle.value as BorderLineStyle,
+                  })
+                }
+              >
+                <LineIcon style={lineStyle.value} />
+              </Button>
+              <Tooltip>{lineStyle.title}</Tooltip>
+            </TooltipTriggerIgnoringRestoredFocus>
           ))}
         </div>
         <Slider
           className="min-w-12 flex-1"
-          value={[width]}
-          min={0.1}
-          max={1.5}
+          aria-label={`${field.label}の線幅`}
+          value={width}
+          minValue={0.1}
+          maxValue={1.5}
           step={0.1}
-          onPointerDown={gesture.begin}
-          onValueChange={([slidingValue]) =>
+          onPointerDownCapture={gesture.begin}
+          onChange={(slidingValue) =>
             onUpdate({ [field.widthKey]: slidingValue })
           }
-          onValueCommit={gesture.end}
+          onChangeEnd={gesture.end}
         />
         <EditableNumber
           value={width}
@@ -250,15 +248,16 @@ function BorderFieldRow({
               </span>
               <Slider
                 className="min-w-10 flex-1"
-                value={[dashRatio]}
-                min={0.5}
-                max={10}
+                aria-label={`${field.label}の破線の長さ`}
+                value={dashRatio}
+                minValue={0.5}
+                maxValue={10}
                 step={0.5}
-                onPointerDown={gesture.begin}
-                onValueChange={([slidingValue]) =>
+                onPointerDownCapture={gesture.begin}
+                onChange={(slidingValue) =>
                   onUpdate({ [field.dashRatioKey]: slidingValue })
                 }
-                onValueCommit={gesture.end}
+                onChangeEnd={gesture.end}
               />
               <EditableNumber
                 value={dashRatio}
@@ -283,15 +282,16 @@ function BorderFieldRow({
             </span>
             <Slider
               className="min-w-10 flex-1"
-              value={[gapRatio]}
-              min={0.5}
-              max={10}
+              aria-label={`${field.label}の間隔`}
+              value={gapRatio}
+              minValue={0.5}
+              maxValue={10}
               step={0.5}
-              onPointerDown={gesture.begin}
-              onValueChange={([slidingValue]) =>
+              onPointerDownCapture={gesture.begin}
+              onChange={(slidingValue) =>
                 onUpdate({ [field.gapRatioKey]: slidingValue })
               }
-              onValueCommit={gesture.end}
+              onChangeEnd={gesture.end}
             />
             <EditableNumber
               value={gapRatio}

@@ -1,19 +1,19 @@
 "use client"
 
 import { ArrowLeftRight, ArrowRight, TriangleAlert } from "lucide-react"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useId, useMemo, useState } from "react"
 
 import type { PendingChange } from "@/components/exams/06-student-answers/types"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import type { PlacementScorePolicy } from "@/electron-src/lib/prisma/studentAnswer/placementApply"
@@ -50,6 +50,8 @@ export function ConfirmChangesModal({
   const [ackedDiscards, setAckedDiscards] = useState<Set<string>>(new Set())
   const [phase, setPhase] = useState<"list" | "confirm">("list")
   const [isApplying, setIsApplying] = useState(false)
+  // Checkbox・Switch はそれ自体が <label> なので外側を <label> で包まず、文字は htmlFor で結ぶ
+  const controlIdPrefix = useId()
 
   const effectivePolicy = useCallback(
     (change: PendingChange): PlacementScorePolicy =>
@@ -133,8 +135,15 @@ export function ConfirmChangesModal({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="flex max-h-[85vh] max-w-3xl flex-col overflow-hidden">
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={handleClose}
+      className="max-h-[85vh] max-w-3xl overflow-hidden"
+    >
+      {/* Dialog の中身の箱は外側の display を引き継ぐだけで縦並びにも高さにも
+          ならないので、縦の flex と高さの上限（外側の max-h から上下の余白 p-6 を
+          引いた分）はこの包みが持つ。リストだけをスクロールさせ、フッタを常時見せる */}
+      <div className="flex max-h-[calc(85vh-3rem)] min-h-0 flex-col gap-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {pendingChanges.length}件の配置変更を反映
@@ -154,6 +163,10 @@ export function ConfirmChangesModal({
             const isSwap = change.targetFileId !== null
             const needsAck = policy === "discard"
             const acked = ackedDiscards.has(change.id)
+            const carrySwitchId = `${controlIdPrefix}-carry-${change.id}`
+            const ackCheckboxId = `${controlIdPrefix}-ack-${change.id}`
+            const carryLabelId = `${controlIdPrefix}-carry-label-${change.id}`
+            const ackLabelId = `${controlIdPrefix}-ack-label-${change.id}`
 
             return (
               <div
@@ -195,15 +208,23 @@ export function ConfirmChangesModal({
 
                   {/* 同一ページのみ carry/discard を選べる */}
                   {!pageChange ? (
-                    <label className="flex shrink-0 items-center gap-2 text-xs text-gray-700">
-                      採点を移す
+                    <div className="flex shrink-0 items-center gap-2 text-xs text-gray-700">
+                      <Label
+                        id={carryLabelId}
+                        htmlFor={carrySwitchId}
+                        className="cursor-pointer text-xs font-normal"
+                      >
+                        採点を移す
+                      </Label>
                       <Switch
-                        checked={policy === "carry"}
-                        onCheckedChange={(checked) =>
-                          setPolicy(change.id, checked ? "carry" : "discard")
+                        id={carrySwitchId}
+                        aria-labelledby={carryLabelId}
+                        isSelected={policy === "carry"}
+                        onChange={(isSelected) =>
+                          setPolicy(change.id, isSelected ? "carry" : "discard")
                         }
                       />
-                    </label>
+                    </div>
                   ) : (
                     <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-red-600">
                       <TriangleAlert className="h-3.5 w-3.5" />
@@ -214,14 +235,22 @@ export function ConfirmChangesModal({
 
                 {/* 破棄項目は了解チェック必須 */}
                 {needsAck && (
-                  <label className="mt-2 flex items-center gap-2 text-xs font-medium text-red-700">
+                  <div className="mt-2 flex items-center gap-2 text-xs font-medium text-red-700">
                     <Checkbox
-                      checked={acked}
-                      onCheckedChange={() => toggleAck(change.id)}
+                      id={ackCheckboxId}
+                      aria-labelledby={ackLabelId}
+                      isSelected={acked}
+                      onChange={() => toggleAck(change.id)}
                     />
-                    {change.toPosition.studentName || "対象生徒"}
-                    の採点を破棄することを了解
-                  </label>
+                    <Label
+                      id={ackLabelId}
+                      htmlFor={ackCheckboxId}
+                      className="cursor-pointer gap-0 text-xs leading-normal"
+                    >
+                      {change.toPosition.studentName || "対象生徒"}
+                      の採点を破棄することを了解
+                    </Label>
+                  </div>
                 )}
               </div>
             )
@@ -248,14 +277,14 @@ export function ConfirmChangesModal({
               <>
                 <Button
                   variant="outline"
-                  onClick={() => setPhase("list")}
-                  disabled={isApplying}
+                  onPress={() => setPhase("list")}
+                  isDisabled={isApplying}
                 >
                   戻る
                 </Button>
                 <Button
-                  onClick={applyNow}
-                  disabled={isApplying}
+                  onPress={applyNow}
+                  isDisabled={isApplying}
                   className="bg-red-600 hover:bg-red-700"
                 >
                   {isApplying && <Spinner className="mr-2" />}
@@ -266,24 +295,24 @@ export function ConfirmChangesModal({
               <>
                 <Button
                   variant="outline"
-                  onClick={handleClose}
-                  disabled={isApplying}
+                  onPress={handleClose}
+                  isDisabled={isApplying}
                 >
                   キャンセル
                 </Button>
                 {onReset && (
                   <Button
                     variant="outline"
-                    onClick={onReset}
-                    disabled={isApplying}
+                    onPress={onReset}
+                    isDisabled={isApplying}
                     className="border-red-300 text-red-600 hover:bg-red-50"
                   >
                     リセット
                   </Button>
                 )}
                 <Button
-                  onClick={handleProceed}
-                  disabled={isApplying || !allAcked}
+                  onPress={handleProceed}
+                  isDisabled={isApplying || !allAcked}
                 >
                   {isApplying && <Spinner className="mr-2" />}
                   反映
@@ -292,7 +321,7 @@ export function ConfirmChangesModal({
             )}
           </div>
         </DialogFooter>
-      </DialogContent>
+      </div>
     </Dialog>
   )
 }

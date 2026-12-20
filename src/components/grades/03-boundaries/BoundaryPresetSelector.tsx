@@ -67,7 +67,7 @@ export function BoundaryPresetSelector({
           key={preset.label}
           variant="outline"
           size="sm"
-          onClick={() => onSelect(preset.boundaries)}
+          onPress={() => onSelect(preset.boundaries)}
         >
           {preset.label}
         </Button>

@@ -45,8 +45,10 @@ async function chooseRetention(
   user: ReturnType<typeof userEvent.setup>,
   optionName: string
 ) {
-  const trigger = await screen.findByRole("combobox", {
-    name: "操作履歴を残す期間",
+  // react-aria の Select の開くボタンは role="button"。名前は選んでいる値と
+  // aria-label をつないだもの（例: 「1年 操作履歴を残す期間」）
+  const trigger = await screen.findByRole("button", {
+    name: /操作履歴を残す期間/,
   })
   trigger.focus()
   await user.keyboard("{Enter}")
@@ -56,7 +58,7 @@ async function chooseRetention(
 
 describe("AuditLogRetentionSection", () => {
   beforeAll(() => {
-    // Radix の Select が jsdom で開くのに要る（jsdom は持たない）
+    // Select の一覧を開くのに要る（jsdom は持たない）
     Element.prototype.hasPointerCapture = () => false
     Element.prototype.releasePointerCapture = () => {}
     Element.prototype.scrollIntoView = () => {}
@@ -70,7 +72,7 @@ describe("AuditLogRetentionSection", () => {
     installFakeSettingsApi(null)
     render(<AuditLogRetentionSection />, { wrapper: createQueryWrapper() })
     expect(
-      await screen.findByRole("combobox", { name: "操作履歴を残す期間" })
+      await screen.findByRole("button", { name: /操作履歴を残す期間/ })
     ).toHaveTextContent("1年")
   })
 

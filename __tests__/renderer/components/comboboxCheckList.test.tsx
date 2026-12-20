@@ -22,7 +22,7 @@ import {
 } from "@/components/common/ComboboxCheckList"
 
 beforeAll(() => {
-  // cmdk は選択中の項目を scrollIntoView する。jsdom は持たない
+  // 一覧は今いる項目を scrollIntoView する。jsdom は持たない
   Element.prototype.scrollIntoView = () => {}
 })
 
@@ -115,9 +115,13 @@ function renderCheckList(options: ComboboxCheckOption[] = studentOptions) {
 
 /** 一覧に今見えている行の名前（読み上げ文） */
 function visibleOptionNames() {
-  return within(screen.getByRole("listbox", { name: "生徒の一覧" }))
-    .queryAllByRole("option")
-    .map((option) => option.textContent)
+  return (
+    within(screen.getByRole("listbox", { name: "生徒の一覧" }))
+      .queryAllByRole("option")
+      // react-aria は空の文言も role="option" の箱に入れる。行（data-key を持つ）だけを数える
+      .filter((option) => option.hasAttribute("data-key"))
+      .map((option) => option.textContent)
+  )
 }
 
 describe("ComboboxCheckList", () => {
@@ -157,9 +161,10 @@ describe("ComboboxCheckList", () => {
     // 今いる行が無いところから ↓ で先頭、もう1回で2行目
     await user.keyboard("{ArrowDown}{ArrowDown}")
     expect(searchInput).toHaveFocus()
-    expect(screen.getByRole("option", { name: /佐藤 花子/ })).toHaveAttribute(
-      "aria-selected",
-      "true"
+    // 検索欄が今いる行を指す（フォーカスは検索欄に置いたまま、行は仮想のフォーカス）
+    expect(searchInput).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { name: /佐藤 花子/ }).id
     )
     await user.keyboard("{Enter}")
     expect(handleCheckedChange).toHaveBeenLastCalledWith("a1b2c3d4-0002", true)
@@ -240,7 +245,7 @@ describe("ComboboxCheckList", () => {
   it("今いる行（マウスを当てた・↑↓ で来た）を知らせ、一覧から離れたら null を知らせる", async () => {
     const user = userEvent.setup()
     const { handleActiveValueChange } = renderCheckList()
-    // 一覧に触れる前に cmdk が先頭へ寄せた行は知らせない
+    // 一覧に触れる前は、どの行も知らせない
     expect(handleActiveValueChange).not.toHaveBeenCalled()
 
     await user.hover(screen.getByRole("option", { name: /鈴木 一郎/ }))
@@ -271,7 +276,7 @@ describe("ComboboxCheckList", () => {
 
     await user.keyboard("{ArrowDown}")
     expect(handleActiveValueChange).toHaveBeenLastCalledWith("a1b2c3d4-0001")
-    // 打つと cmdk が先頭へ寄せるが、それは利用者が選んだ行ではない
+    // 打つと一覧が先頭へ寄せるが、それは利用者が選んだ行ではない
     await user.keyboard("すずき")
     expect(handleActiveValueChange).toHaveBeenLastCalledWith(null)
     // 1件に絞れて動けなくても、↓ を押せばその行が今いる行になる
@@ -283,10 +288,11 @@ describe("ComboboxCheckList", () => {
     const user = userEvent.setup()
     renderCheckList()
     const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView")
+    // 今いる行の強調（data-active）
     const selectedOptions = () =>
       screen
         .getAllByRole("option")
-        .filter((option) => option.getAttribute("aria-selected") === "true")
+        .filter((option) => option.hasAttribute("data-active"))
 
     // 開いた直後: 先頭を選ばず、スクロールもしない
     expect(selectedOptions()).toEqual([])
@@ -360,19 +366,24 @@ describe("ComboboxCheckList", () => {
   describe("見出しの全選択", () => {
     const selectAllCheckbox = () =>
       screen.getByRole("checkbox", { name: "表示中の生徒を全て選ぶ" })
+    /** react-aria の Checkbox は、隠した input を label で包み、印は label の側に描く */
+    const selectAllCheckboxLabel = () => {
+      const label = selectAllCheckbox().closest("label")
+      if (!label) throw new Error("全選択の label が無い")
+      return label
+    }
 
     it("一覧の外にあって Tab で届き、一部だけ入っているときは indeterminate", async () => {
       const user = userEvent.setup()
       renderCheckList()
       // 外せない行（鈴木）は数えない。山田だけが入り、佐藤が入っていない
-      expect(selectAllCheckbox()).toHaveAttribute("aria-checked", "mixed")
-      // 一部のときは横棒を描く（チェックの印ではない）
+      expect(selectAllCheckbox()).toBePartiallyChecked()
+      // 一部のときは横棒を描く。印は入力欄を包む label の中にある。
+      // ui が描く ✓ の印も DOM には残り、CSS で隠す（CheckboxWithIndeterminateMinus）。
+      // jsdom は Tailwind の CSS を持たないので、隠れていることはここでは確かめられない
       expect(
-        selectAllCheckbox().querySelector('svg[class*="lucide-minus"]')
+        selectAllCheckboxLabel().querySelector('svg[class*="lucide-minus"]')
       ).not.toBeNull()
-      expect(
-        selectAllCheckbox().querySelector('svg[class*="lucide-check"]')
-      ).toBeNull()
       expect(
         within(screen.getByRole("listbox")).queryByRole("checkbox")
       ).not.toBeInTheDocument()
@@ -389,9 +400,9 @@ describe("ComboboxCheckList", () => {
         ["a1b2c3d4-0002"],
         true
       )
-      expect(selectAllCheckbox()).toHaveAttribute("aria-checked", "true")
+      expect(selectAllCheckbox()).toBeChecked()
       expect(
-        selectAllCheckbox().querySelector('svg[class*="lucide-check"]')
+        selectAllCheckboxLabel().querySelector('svg[class*="lucide-check"]')
       ).not.toBeNull()
 
       await user.click(selectAllCheckbox())
@@ -399,7 +410,8 @@ describe("ComboboxCheckList", () => {
         ["a1b2c3d4-0001", "a1b2c3d4-0002"],
         false
       )
-      expect(selectAllCheckbox()).toHaveAttribute("aria-checked", "false")
+      expect(selectAllCheckbox()).not.toBeChecked()
+      expect(selectAllCheckbox()).not.toBePartiallyChecked()
     })
 
     it("検索で絞っているときは、見えている行だけに効く", async () => {
@@ -407,7 +419,8 @@ describe("ComboboxCheckList", () => {
       const { handleCheckedChangeMany } = renderCheckList()
 
       await user.type(screen.getByPlaceholderText("氏名で検索"), "さとう")
-      expect(selectAllCheckbox()).toHaveAttribute("aria-checked", "false")
+      expect(selectAllCheckbox()).not.toBeChecked()
+      expect(selectAllCheckbox()).not.toBePartiallyChecked()
       await user.click(selectAllCheckbox())
       expect(handleCheckedChangeMany).toHaveBeenLastCalledWith(
         ["a1b2c3d4-0002"],

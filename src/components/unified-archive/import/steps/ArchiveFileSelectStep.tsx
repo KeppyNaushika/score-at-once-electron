@@ -34,8 +34,8 @@ export function ArchiveFileSelectStep({
       </div>
 
       <Button
-        onClick={() => void selectFile()}
-        disabled={isProcessing}
+        onPress={() => void selectFile()}
+        isDisabled={isProcessing}
         size="lg"
         className="h-12 gap-2 px-8 text-base"
       >

@@ -1,18 +1,12 @@
 "use client"
 
 import { Lock, TriangleAlert } from "lucide-react"
+import { Button as AriaButton } from "react-aria-components"
 
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
 import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip } from "@/components/ui/tooltip"
 import type { GradeFrozenInfo } from "@/types/grade.types"
 
 interface FrozenCellControlProps {
@@ -63,27 +57,22 @@ export function FrozenCellControl({
     : "固定済み"
 
   return (
-    <Popover>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={`inline-flex items-center rounded p-0.5 ${
-                isStale
-                  ? "text-amber-600 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900/40"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
-              aria-label={frozenStateLabel}
-            >
-              <Lock className="h-3 w-3" />
-              {isStale && <TriangleAlert className="h-3 w-3" />}
-            </button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent>{frozenStateLabel}</TooltipContent>
-      </Tooltip>
-      <PopoverContent className="w-72 text-xs" align="center">
+    <PopoverTrigger>
+      <TooltipTriggerIgnoringRestoredFocus>
+        <AriaButton
+          className={`inline-flex items-center rounded p-0.5 ${
+            isStale
+              ? "text-amber-600 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900/40"
+              : "text-muted-foreground hover:bg-muted"
+          }`}
+          aria-label={frozenStateLabel}
+        >
+          <Lock className="h-3 w-3" />
+          {isStale && <TriangleAlert className="h-3 w-3" />}
+        </AriaButton>
+        <Tooltip>{frozenStateLabel}</Tooltip>
+      </TooltipTriggerIgnoringRestoredFocus>
+      <Popover className="w-72 text-xs" placement="bottom">
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 font-medium">
             <Lock className="h-3.5 w-3.5" />
@@ -124,7 +113,7 @@ export function FrozenCellControl({
               size="sm"
               variant={isStale ? "default" : "outline"}
               className="h-7 flex-1 text-xs"
-              onClick={onRefreeze}
+              onPress={onRefreeze}
             >
               現在の値で固定し直す
             </Button>
@@ -132,13 +121,13 @@ export function FrozenCellControl({
               size="sm"
               variant="outline"
               className="h-7 flex-1 text-xs"
-              onClick={onUnfreeze}
+              onPress={onUnfreeze}
             >
               固定を解除
             </Button>
           </div>
         </div>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }

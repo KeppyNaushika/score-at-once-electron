@@ -27,7 +27,11 @@ export function ImportExecutingView() {
         データを取り込んでいます。しばらくお待ちください。
       </p>
       <div className="w-full max-w-sm">
-        <Progress value={undefined} className="h-2" />
+        <Progress
+          aria-label="取り込みの進み具合"
+          value={undefined}
+          className="h-2"
+        />
       </div>
     </div>
   )
@@ -67,7 +71,7 @@ export function ImportFailedView({
         <h3 className="mb-2 text-xl font-semibold">取り込みに失敗しました</h3>
         <p className="max-w-md text-destructive">{error ?? "詳細は不明です"}</p>
       </div>
-      <Button onClick={onClose} variant="outline" size="lg">
+      <Button onPress={onClose} variant="outline" size="lg">
         閉じる
       </Button>
     </div>

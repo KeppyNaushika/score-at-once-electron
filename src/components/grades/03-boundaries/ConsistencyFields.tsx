@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -9,9 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type {
-  ConstraintAggregate,
-  GradeConstraintInput,
+import {
+  type ConstraintAggregate,
+  type GradeConstraintInput,
+  toConstraintAggregate,
 } from "@/types/grade.types"
 
 interface ConsistencyFieldsProps {
@@ -72,22 +74,26 @@ export function ConsistencyFields({
             評定（比較先の項目）
           </Label>
           <Select
-            value={targetGradeItemId ?? ""}
-            onValueChange={(value) =>
+            aria-label="評定（比較先の項目）"
+            value={targetGradeItemId ?? null}
+            placeholder="項目を選択"
+            onChange={(key) => {
+              if (key === null) return
+              const selectedGradeItemId = String(key)
               onChange({
-                targetGradeItemId: value,
+                targetGradeItemId: selectedGradeItemId,
                 viewpointGradeItemIds: gradeItems
-                  .filter((gradeItem) => gradeItem.id !== value)
+                  .filter((gradeItem) => gradeItem.id !== selectedGradeItemId)
                   .map((gradeItem) => gradeItem.id),
               })
-            }
+            }}
           >
             <SelectTrigger className="mt-1 h-8 w-44">
-              <SelectValue placeholder="項目を選択" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {gradeItems.map((gradeItem) => (
-                <SelectItem key={gradeItem.id} value={gradeItem.id}>
+                <SelectItem key={gradeItem.id} id={gradeItem.id}>
                   {gradeItem.name}
                 </SelectItem>
               ))}
@@ -97,17 +103,20 @@ export function ConsistencyFields({
         <div>
           <Label className="text-xs text-muted-foreground">集計</Label>
           <Select
+            aria-label="集計"
             value={aggregate}
-            onValueChange={(value) =>
-              onChange({ aggregate: value as ConstraintAggregate })
-            }
+            onChange={(key) => {
+              if (key !== null) {
+                onChange({ aggregate: toConstraintAggregate(String(key)) })
+              }
+            }}
           >
             <SelectTrigger className="mt-1 h-8 w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="average">平均</SelectItem>
-              <SelectItem value="sum">合計</SelectItem>
+              <SelectItem id="average">平均</SelectItem>
+              <SelectItem id="sum">合計</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -132,18 +141,19 @@ export function ConsistencyFields({
           {viewpointCandidates.map((gradeItem) => {
             const active = effectiveViewpointIds.includes(gradeItem.id)
             return (
-              <button
+              <Button
                 key={gradeItem.id}
-                type="button"
-                onClick={() => toggleViewpoint(gradeItem.id)}
-                className={`rounded border px-2 py-1 text-xs ${
+                variant="ghost"
+                onPress={() => toggleViewpoint(gradeItem.id)}
+                aria-pressed={active}
+                className={`h-auto rounded border px-2 py-1 text-xs font-normal ${
                   active
                     ? "border-primary bg-primary/10 font-medium text-foreground"
                     : "text-muted-foreground"
                 }`}
               >
                 {gradeItem.name}
-              </button>
+              </Button>
             )
           })}
         </div>

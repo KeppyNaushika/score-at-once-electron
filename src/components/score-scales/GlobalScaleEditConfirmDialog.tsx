@@ -3,9 +3,7 @@
 import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -47,32 +45,34 @@ export function GlobalScaleEditConfirmDialog({
   const usage = scoreScaleUsageSummary(scoreScale)
   return (
     <AlertDialog
-      open={pendingEdit !== null}
+      isOpen={pendingEdit !== null}
       onOpenChange={(open) => {
         if (!open) onCancel()
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <ConfirmationTitleRow variant="warning">
-            <AlertDialogTitle>共通の類型表を直しますか？</AlertDialogTitle>
-          </ConfirmationTitleRow>
-          <AlertDialogDescription>
-            {pendingEdit
-              ? `「${scoreScale.name || "名前なし"}」は ${usage.examCount}試験・${usage.cropRegionCount}設問で使っています。${EDIT_DESCRIPTIONS[pendingEdit.kind]}と、使っているすべての試験の点が変わります（終わった試験の合計や成績算出の結果も変わります。固定値は変わりません）。`
-              : ""}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>キャンセル</AlertDialogCancel>
-          {onDuplicate && (
-            <Button variant="outline" onClick={() => void onDuplicate()}>
-              この試験用に複製して直す
-            </Button>
-          )}
-          <AlertDialogAction onClick={onContinue}>続けて直す</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <AlertDialogHeader>
+        <ConfirmationTitleRow variant="warning">
+          <AlertDialogTitle>共通の類型表を直しますか？</AlertDialogTitle>
+        </ConfirmationTitleRow>
+        <AlertDialogDescription>
+          {pendingEdit
+            ? `「${scoreScale.name || "名前なし"}」は ${usage.examCount}試験・${usage.cropRegionCount}設問で使っています。${EDIT_DESCRIPTIONS[pendingEdit.kind]}と、使っているすべての試験の点が変わります（終わった試験の合計や成績算出の結果も変わります。固定値は変わりません）。`
+            : ""}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>キャンセル</AlertDialogCancel>
+        {onDuplicate && (
+          <Button variant="outline" onPress={() => void onDuplicate()}>
+            この試験用に複製して直す
+          </Button>
+        )}
+        {/*
+          AlertDialogAction は自分の onPress より先にダイアログを閉じ、閉じたことで
+          cancel が走って止めていた変更を捨ててしまう。閉じるのは onContinue に任せる
+        */}
+        <Button onPress={onContinue}>続けて直す</Button>
+      </AlertDialogFooter>
     </AlertDialog>
   )
 }

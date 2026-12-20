@@ -187,25 +187,25 @@ export function IndividualGuide({
             <DrawToolCard
               tool="line"
               name="直線"
-              desc="まっすぐ線を引く"
+              desc="まっすぐ線を引く（Shift+ドラッグで鉛直・水平線）"
               keyLabel={toolKeys.line}
             />
             <DrawToolCard
               tool="rectangle"
               name="長方形"
-              desc="長方形で囲む"
+              desc="長方形で囲む（Shift+ドラッグで正方形）"
               keyLabel={toolKeys.rectangle}
             />
             <DrawToolCard
               tool="ellipse"
               name="楕円"
-              desc="楕円で囲む"
+              desc="楕円で囲む（Shift+ドラッグで正円）"
               keyLabel={toolKeys.ellipse}
             />
             <DrawToolCard
               tool="text"
               name="テキスト"
-              desc="コメントを書く"
+              desc="クリックした所にコメントを書く"
               keyLabel={toolKeys.text}
             />
             <DrawToolCard

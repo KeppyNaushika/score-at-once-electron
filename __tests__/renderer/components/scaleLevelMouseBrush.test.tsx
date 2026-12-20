@@ -258,7 +258,8 @@ function renderBrushControls({
       />
     </Providers>
   )
-  const group = screen.getByRole("radiogroup", {
+  // ブラシは role="group" の中に Toggle（aria-pressed のボタン）を並べる（Tab で1つずつ渡れる）
+  const group = screen.getByRole("group", {
     name: "クリック時の採点ブラシ",
   })
   return {
@@ -276,8 +277,8 @@ describe("類型方式の設問のブラシの並び", () => {
       scale: scaleQuestion,
     })
 
-    const items = within(group).getAllByRole("radio")
-    expect(items.map((item) => item.textContent)).toEqual([
+    const brushButtons = within(group).getAllByRole("button")
+    expect(brushButtons.map((brushButton) => brushButton.textContent)).toEqual([
       "選択",
       "A10点",
       "B6点",
@@ -308,11 +309,19 @@ describe("類型方式の設問のブラシの並び", () => {
       scale: scaleQuestion,
     })
 
-    // ツールチップの trigger が data-state を上書きするので、選ばれているかは aria-checked で見る
+    // 選ばれているかは Toggle の aria-pressed で見る（選んでいるのは類型 B の1つだけ）
     expect(within(group).getByLabelText("類型 B（6点）")).toHaveAttribute(
-      "aria-checked",
+      "aria-pressed",
       "true"
     )
+    const pressedBrushButtons = within(group)
+      .getAllByRole("button")
+      .filter(
+        (brushButton) => brushButton.getAttribute("aria-pressed") === "true"
+      )
+    expect(pressedBrushButtons).toEqual([
+      within(group).getByLabelText("類型 B（6点）"),
+    ])
     const batchButton = screen.getByRole("button", {
       name: "表示中の未採点3件をBにする",
     })

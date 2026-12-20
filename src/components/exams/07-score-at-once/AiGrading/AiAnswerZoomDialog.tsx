@@ -6,7 +6,6 @@ import { type KeyboardEvent, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -74,14 +73,21 @@ export function AiAnswerZoomDialog({
 
   return (
     <Dialog
-      open={index !== null}
+      isOpen={index !== null}
       onOpenChange={(open) => {
         if (!open) onIndexChange(null)
       }}
+      className="h-[95vh] w-[95vw] max-w-none sm:max-w-[95vw]"
     >
-      <DialogContent
-        className="flex h-[95vh] w-[95vw] max-w-none flex-col sm:max-w-[95vw]"
+      {/* Dialog はキー操作を受け取らないので、包みの div で受ける。開いたときに
+          ここへフォーカスを置き、すぐ ← → ＋ − が効くようにする。
+          Dialog の中身の箱は外側の display を引き継ぐだけで縦並びにならないので、
+          縦の flex と高さ（外側の h から上下の余白 p-6 を引いた分）もこの包みが持つ */}
+      <div
+        tabIndex={-1}
+        autoFocus
         onKeyDown={handleKeyDown}
+        className="flex h-[calc(95vh-3rem)] min-h-0 flex-col gap-6 outline-none"
       >
         <DialogHeader>
           <DialogTitle>{answer?.caption}</DialogTitle>
@@ -94,8 +100,8 @@ export function AiAnswerZoomDialog({
             variant="outline"
             size="icon"
             aria-label="縮小"
-            disabled={!canZoomOut}
-            onClick={() => setZoomLevelIndex((prev) => prev - 1)}
+            isDisabled={!canZoomOut}
+            onPress={() => setZoomLevelIndex((prev) => prev - 1)}
           >
             <Minus className="h-4 w-4" />
           </Button>
@@ -106,8 +112,8 @@ export function AiAnswerZoomDialog({
             variant="outline"
             size="icon"
             aria-label="拡大"
-            disabled={!canZoomIn}
-            onClick={() => setZoomLevelIndex((prev) => prev + 1)}
+            isDisabled={!canZoomIn}
+            onPress={() => setZoomLevelIndex((prev) => prev + 1)}
           >
             <Plus className="h-4 w-4" />
           </Button>
@@ -115,8 +121,8 @@ export function AiAnswerZoomDialog({
             variant="ghost"
             size="icon"
             aria-label="元の大きさ"
-            disabled={!canZoomOut}
-            onClick={() => setZoomLevelIndex(0)}
+            isDisabled={!canZoomOut}
+            onPress={() => setZoomLevelIndex(0)}
           >
             <RotateCcw className="h-4 w-4" />
           </Button>
@@ -126,8 +132,8 @@ export function AiAnswerZoomDialog({
             variant="outline"
             size="icon"
             aria-label="前の答案"
-            disabled={!canGoPrevious}
-            onClick={() => index !== null && onIndexChange(index - 1)}
+            isDisabled={!canGoPrevious}
+            onPress={() => index !== null && onIndexChange(index - 1)}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -145,13 +151,13 @@ export function AiAnswerZoomDialog({
             variant="outline"
             size="icon"
             aria-label="次の答案"
-            disabled={!canGoNext}
-            onClick={() => index !== null && onIndexChange(index + 1)}
+            isDisabled={!canGoNext}
+            onPress={() => index !== null && onIndexChange(index + 1)}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-      </DialogContent>
+      </div>
     </Dialog>
   )
 }

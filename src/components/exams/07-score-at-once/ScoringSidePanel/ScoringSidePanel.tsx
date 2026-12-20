@@ -256,13 +256,13 @@ export function ScoringSidePanel({
 
   return (
     <div className="flex h-full w-96 flex-col border-l border-gray-200 bg-white">
-      <Tabs defaultValue="scoring" className="flex h-full flex-col">
+      <Tabs defaultSelectedKey="scoring" className="flex h-full flex-col">
         <TabsList className="mx-4 mt-2 w-[calc(100%-2rem)] shrink-0">
-          <TabsTrigger value="scoring">採点</TabsTrigger>
-          <TabsTrigger value="annotations">注釈</TabsTrigger>
+          <TabsTrigger id="scoring">採点</TabsTrigger>
+          <TabsTrigger id="annotations">注釈</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="scoring" className="flex-1 overflow-y-auto px-3">
+        <TabsContent id="scoring" className="flex-1 overflow-y-auto px-3">
           {/* 進捗 */}
           <SidePanelSection
             icon={ChartColumn}
@@ -426,7 +426,7 @@ export function ScoringSidePanel({
             )}
         </TabsContent>
 
-        <TabsContent value="annotations" className="flex-1 overflow-y-auto">
+        <TabsContent id="annotations" className="flex-1 overflow-y-auto">
           <AnnotationBrowserPanel
             examId={examId}
             currentUserId={currentUserId}

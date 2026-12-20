@@ -134,7 +134,7 @@ export function OmrConfigInlineForm({
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleDelete}
+            onPress={handleDelete}
             className="h-7 text-destructive hover:text-destructive"
           >
             <Trash className="mr-1 h-3 w-3" />
@@ -154,13 +154,19 @@ export function OmrConfigInlineForm({
           onChange={(e) => changeNumChoices(Number(e.target.value) || 4)}
           className="h-8 w-20"
         />
-        <Select value={choiceLayout} onValueChange={setChoiceLayout}>
+        <Select
+          value={choiceLayout}
+          onChange={(selectedKey) => {
+            if (selectedKey !== null) setChoiceLayout(String(selectedKey))
+          }}
+          aria-label="選択肢の並び"
+        >
           <SelectTrigger className="h-8 w-24">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="horizontal">横並び</SelectItem>
-            <SelectItem value="vertical">縦並び</SelectItem>
+            <SelectItem id="horizontal">横並び</SelectItem>
+            <SelectItem id="vertical">縦並び</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -179,8 +185,9 @@ export function OmrConfigInlineForm({
               className="h-7 w-12 text-center text-xs"
             />
             <Checkbox
-              checked={correctIndices.has(idx)}
-              onCheckedChange={(checked) => {
+              aria-label={`選択肢「${label}」を正答にする`}
+              isSelected={correctIndices.has(idx)}
+              onChange={(checked) => {
                 setCorrectIndices((prev) => {
                   const next = new Set(prev)
                   if (checked) next.add(idx)
@@ -196,7 +203,12 @@ export function OmrConfigInlineForm({
         </span>
       </div>
 
-      <Button size="sm" onClick={handleSave} disabled={saving} className="h-7">
+      <Button
+        size="sm"
+        onPress={handleSave}
+        isDisabled={saving}
+        className="h-7"
+      >
         {saving ? "保存中..." : existingConfig ? "更新" : "設定"}
       </Button>
     </div>

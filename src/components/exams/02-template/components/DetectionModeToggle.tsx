@@ -33,15 +33,20 @@ export const DetectionModeToggle = memo(function DetectionModeToggle({
 }: DetectionModeToggleProps) {
   return (
     <Tabs
-      value={mode}
-      onValueChange={(value) => onModeChange(value as DetectionMode)}
+      selectedKey={mode}
+      onSelectionChange={(selectedKey) => {
+        const nextMode = MODES.find(
+          (detectionMode) => detectionMode === selectedKey
+        )
+        if (nextMode) onModeChange(nextMode)
+      }}
     >
       <TabsList className="w-full">
         {MODES.map((detectionMode) => (
           <TabsTrigger
             key={detectionMode}
-            value={detectionMode}
-            disabled={disabled}
+            id={detectionMode}
+            isDisabled={disabled}
             className="flex-1 text-xs"
           >
             {DETECTION_MODE_LABELS[detectionMode]}

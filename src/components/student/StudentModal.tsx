@@ -6,7 +6,6 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -47,8 +46,7 @@ export default function StudentModal({
     studentToEdit?.enrollmentYear ?? undefined
   )
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
-  const { inputRef: studentIdInputRef, onOpenAutoFocus } =
-    useDialogAutoFocus(isOpen)
+  const { inputRef: studentIdInputRef } = useDialogAutoFocus(isOpen)
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {}
@@ -91,155 +89,151 @@ export default function StudentModal({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={onOpenAutoFocus}>
-        <DialogHeader>
-          <DialogTitle>
-            {studentToEdit ? "生徒情報を編集" : "新しい生徒を追加"}
-          </DialogTitle>
-          <DialogDescription>
-            生徒の詳細情報を入力してください。
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-5 py-4">
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="studentId"
-              className="text-right font-normal text-muted-foreground"
-            >
-              学籍番号
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="studentId"
-                ref={studentIdInputRef}
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                placeholder="例: 202401001"
-              />
-              {errors.studentId && (
-                <p className="mt-1 text-sm text-red-500">{errors.studentId}</p>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="lastName"
-              className="text-right font-normal text-muted-foreground"
-            >
-              姓
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="lastName"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                placeholder="例: 山田"
-              />
-              {errors.lastName && (
-                <p className="mt-1 text-sm text-red-500">{errors.lastName}</p>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="firstName"
-              className="text-right font-normal text-muted-foreground"
-            >
-              名
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="firstName"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                placeholder="例: 太郎"
-              />
-              {errors.firstName && (
-                <p className="mt-1 text-sm text-red-500">{errors.firstName}</p>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="lastNameKana"
-              className="text-right font-normal text-muted-foreground"
-            >
-              姓カナ
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="lastNameKana"
-                value={lastNameKana}
-                onChange={(e) => setLastNameKana(e.target.value)}
-                placeholder="例: ヤマダ"
-              />
-              {errors.lastNameKana && (
-                <p className="mt-1 text-sm text-red-500">
-                  {errors.lastNameKana}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="firstNameKana"
-              className="text-right font-normal text-muted-foreground"
-            >
-              名カナ
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="firstNameKana"
-                value={firstNameKana}
-                onChange={(e) => setFirstNameKana(e.target.value)}
-                placeholder="例: タロウ"
-              />
-              {errors.firstNameKana && (
-                <p className="mt-1 text-sm text-red-500">
-                  {errors.firstNameKana}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="enrollmentYear"
-              className="text-right font-normal text-muted-foreground"
-            >
-              入学年度
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="enrollmentYear"
-                type="number"
-                value={
-                  enrollmentYear === undefined ? "" : enrollmentYear.toString()
-                }
-                onChange={(e) =>
-                  setEnrollmentYear(
-                    e.target.value === "" ? undefined : parseInt(e.target.value)
-                  )
-                }
-                placeholder="例: 2024 (任意)"
-                min="2000"
-                max="2050"
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                学級の在籍は別途「在籍を追加」ボタンから設定してください
-              </p>
-            </div>
+    <Dialog isOpen={isOpen} onOpenChange={onClose} className="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle>
+          {studentToEdit ? "生徒情報を編集" : "新しい生徒を追加"}
+        </DialogTitle>
+        <DialogDescription>
+          生徒の詳細情報を入力してください。
+        </DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-5 py-4">
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="studentId"
+            className="text-right font-normal text-muted-foreground"
+          >
+            学籍番号
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="studentId"
+              ref={studentIdInputRef}
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+              placeholder="例: 202401001"
+            />
+            {errors.studentId && (
+              <p className="mt-1 text-sm text-red-500">{errors.studentId}</p>
+            )}
           </div>
         </div>
-        <DialogFooter className="gap-3 border-t pt-4">
-          <Button variant="outline" className="rounded-lg" onClick={onClose}>
-            キャンセル
-          </Button>
-          <Button className="rounded-lg" onClick={handleSubmit}>
-            保存
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="lastName"
+            className="text-right font-normal text-muted-foreground"
+          >
+            姓
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="lastName"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              placeholder="例: 山田"
+            />
+            {errors.lastName && (
+              <p className="mt-1 text-sm text-red-500">{errors.lastName}</p>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="firstName"
+            className="text-right font-normal text-muted-foreground"
+          >
+            名
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="firstName"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="例: 太郎"
+            />
+            {errors.firstName && (
+              <p className="mt-1 text-sm text-red-500">{errors.firstName}</p>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="lastNameKana"
+            className="text-right font-normal text-muted-foreground"
+          >
+            姓カナ
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="lastNameKana"
+              value={lastNameKana}
+              onChange={(e) => setLastNameKana(e.target.value)}
+              placeholder="例: ヤマダ"
+            />
+            {errors.lastNameKana && (
+              <p className="mt-1 text-sm text-red-500">{errors.lastNameKana}</p>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="firstNameKana"
+            className="text-right font-normal text-muted-foreground"
+          >
+            名カナ
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="firstNameKana"
+              value={firstNameKana}
+              onChange={(e) => setFirstNameKana(e.target.value)}
+              placeholder="例: タロウ"
+            />
+            {errors.firstNameKana && (
+              <p className="mt-1 text-sm text-red-500">
+                {errors.firstNameKana}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="enrollmentYear"
+            className="text-right font-normal text-muted-foreground"
+          >
+            入学年度
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="enrollmentYear"
+              type="number"
+              value={
+                enrollmentYear === undefined ? "" : enrollmentYear.toString()
+              }
+              onChange={(e) =>
+                setEnrollmentYear(
+                  e.target.value === "" ? undefined : parseInt(e.target.value)
+                )
+              }
+              placeholder="例: 2024 (任意)"
+              min="2000"
+              max="2050"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              学級の在籍は別途「在籍を追加」ボタンから設定してください
+            </p>
+          </div>
+        </div>
+      </div>
+      <DialogFooter className="gap-3 border-t pt-4">
+        <Button variant="outline" className="rounded-lg" onPress={onClose}>
+          キャンセル
+        </Button>
+        <Button className="rounded-lg" onPress={handleSubmit}>
+          保存
+        </Button>
+      </DialogFooter>
     </Dialog>
   )
 }

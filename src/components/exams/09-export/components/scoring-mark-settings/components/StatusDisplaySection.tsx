@@ -2,6 +2,7 @@
 
 import { Hash, Pin } from "lucide-react"
 import Image from "next/image"
+import { useId } from "react"
 
 import { getMarkImagePath } from "@/components/exams/09-export/components/scoring-mark-settings/utils/scoringMarkUtils"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -24,11 +25,15 @@ export function StatusDisplaySection({
   onMarkStatusChange,
   onScoreStatusChange,
 }: StatusDisplaySectionProps) {
+  const labelIdPrefix = useId()
   return (
     <div className="grid grid-cols-2 gap-6">
       {/* 左側：採点マーク表示対象 */}
       <div className="space-y-3">
-        <Label className="flex items-center gap-1.5 text-sm font-medium">
+        <Label
+          id={`${labelIdPrefix}-mark-heading`}
+          className="flex items-center gap-1.5 text-sm font-medium"
+        >
           <Pin className="h-4 w-4 text-muted-foreground" />
           採点マーク表示対象
         </Label>
@@ -42,10 +47,9 @@ export function StatusDisplaySection({
               >
                 <Checkbox
                   id={`mark-${status}`}
-                  checked={visibility[status].showMark}
-                  onCheckedChange={(checked) =>
-                    onMarkStatusChange(status, checked === true)
-                  }
+                  aria-labelledby={`${labelIdPrefix}-mark-heading ${labelIdPrefix}-mark-${status}`}
+                  isSelected={visibility[status].showMark}
+                  onChange={(checked) => onMarkStatusChange(status, checked)}
                 />
                 <div className="flex items-center space-x-2">
                   {markImagePath === null ? (
@@ -64,6 +68,7 @@ export function StatusDisplaySection({
                     />
                   )}
                   <Label
+                    id={`${labelIdPrefix}-mark-${status}`}
                     htmlFor={`mark-${status}`}
                     className="cursor-pointer text-sm"
                   >
@@ -78,7 +83,10 @@ export function StatusDisplaySection({
 
       {/* 右側：点数表示対象 */}
       <div className="space-y-3">
-        <Label className="flex items-center gap-1.5 text-sm font-medium">
+        <Label
+          id={`${labelIdPrefix}-score-heading`}
+          className="flex items-center gap-1.5 text-sm font-medium"
+        >
           <Hash className="h-4 w-4 text-muted-foreground" />
           点数表示対象
         </Label>
@@ -90,16 +98,16 @@ export function StatusDisplaySection({
             >
               <Checkbox
                 id={`score-${status}`}
-                checked={visibility[status].showScore}
-                onCheckedChange={(checked) =>
-                  onScoreStatusChange(status, checked === true)
-                }
+                aria-labelledby={`${labelIdPrefix}-score-heading ${labelIdPrefix}-score-${status}`}
+                isSelected={visibility[status].showScore}
+                onChange={(checked) => onScoreStatusChange(status, checked)}
               />
               <div className="flex items-center space-x-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded border text-sm font-bold text-red-600">
                   10
                 </span>
                 <Label
+                  id={`${labelIdPrefix}-score-${status}`}
                   htmlFor={`score-${status}`}
                   className="cursor-pointer text-sm"
                 >

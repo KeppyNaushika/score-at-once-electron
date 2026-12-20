@@ -20,12 +20,13 @@ import {
 } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { ExamClassroomPlacement } from "@/lib/examClassroomPlacement"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { selectSingleOption } from "@/lib/toggleSelection"
 import {
   EXAM_STUDENT_STATUSES,
   type ExamStudentStatus,
 } from "@/types/examStudentStatus.types"
 import type { ExamStudentWithMemberships } from "@/types/prismaExtensions"
+import { isOneOf } from "@/types/stringUnion"
 
 interface ExamStudentStatusOption {
   status: ExamStudentStatus
@@ -41,23 +42,25 @@ const EXAM_STUDENT_STATUS_OPTIONS: ExamStudentStatusOption[] = [
     label: "受験",
     Icon: UserCheck,
     selectedClassName:
-      "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
+      "data-selected:bg-primary data-selected:text-primary-foreground",
   },
   {
     status: "expected",
     label: "見込",
     Icon: Users,
     selectedClassName:
-      "data-[state=on]:bg-amber-400 data-[state=on]:text-amber-950",
+      "data-selected:bg-amber-400 data-selected:text-amber-950",
   },
   {
     status: "absent",
     label: "欠席",
     Icon: UserX,
-    selectedClassName:
-      "data-[state=on]:bg-destructive data-[state=on]:text-white",
+    selectedClassName: "data-selected:bg-destructive data-selected:text-white",
   },
 ]
+
+/** 受験状態の絞り込みで選べる値（すべて＋各受験状態） */
+const STATUS_FILTER_VALUES = ["all", ...EXAM_STUDENT_STATUSES] as const
 
 /** 受験生徒（ExamStudent）と表示学級情報を共通の RosterRow へ変換 */
 function toRosterRow(
@@ -170,19 +173,21 @@ export function SortableStudentTableContainer(
         const status = examStudentByStudentId.get(row.id)?.status
         return (
           <ToggleGroup
-            type="single"
+            selectionMode="single"
+            disallowEmptySelection
             variant="outline"
             size="sm"
-            value={status ?? ""}
+            selectedKeys={status ? [status] : []}
             aria-label="受験状態"
-            onValueChange={ignoreDeselect(EXAM_STUDENT_STATUSES, (nextStatus) =>
-              onStudentStatusUpdate(row.id, nextStatus)
+            onSelectionChange={selectSingleOption(
+              EXAM_STUDENT_STATUSES,
+              (nextStatus) => onStudentStatusUpdate(row.id, nextStatus)
             )}
           >
             {EXAM_STUDENT_STATUS_OPTIONS.map((statusOption) => (
               <ToggleGroupItem
                 key={statusOption.status}
-                value={statusOption.status}
+                id={statusOption.status}
                 className={`gap-1 px-2.5 ${statusOption.selectedClassName}`}
               >
                 <statusOption.Icon className="h-3 w-3" />
@@ -212,15 +217,24 @@ export function SortableStudentTableContainer(
         classrooms={classrooms}
         // 受験状態の絞り込みはページ側（filteredStudents）で済んでいる。ここは選ぶ UI だけ
         extraFilterControls={
-          <Select value={statusFilter} onValueChange={onStatusChange}>
-            <SelectTrigger className="w-40" aria-label="受験状態で絞り込む">
+          <Select
+            aria-label="受験状態で絞り込む"
+            value={statusFilter}
+            onChange={(selectedKey) => {
+              const nextStatusFilter = String(selectedKey)
+              if (isOneOf(STATUS_FILTER_VALUES, nextStatusFilter)) {
+                onStatusChange(nextStatusFilter)
+              }
+            }}
+          >
+            <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">すべての受験状態</SelectItem>
-              <SelectItem value="participating">受験</SelectItem>
-              <SelectItem value="expected">見込</SelectItem>
-              <SelectItem value="absent">欠席</SelectItem>
+              <SelectItem id="all">すべての受験状態</SelectItem>
+              <SelectItem id="participating">受験</SelectItem>
+              <SelectItem id="expected">見込</SelectItem>
+              <SelectItem id="absent">欠席</SelectItem>
             </SelectContent>
           </Select>
         }

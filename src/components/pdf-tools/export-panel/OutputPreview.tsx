@@ -170,6 +170,11 @@ export default function OutputPreview({
         items={pages.map((page) => page.id)}
         strategy={rectSortingStrategy}
       >
+        {/* カードの上のボタンの説明（title）はマウスでしか読めないので、キーはここに出す */}
+        <p className="mb-2 text-xs text-muted-foreground">
+          ページを選んで R で右に回転・Shift+R で左に回転・Delete
+          で除外。ドラッグで並べ替え
+        </p>
         <div
           className="grid gap-2"
           style={{

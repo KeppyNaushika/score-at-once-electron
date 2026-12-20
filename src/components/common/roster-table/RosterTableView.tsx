@@ -17,17 +17,18 @@ import type {
 import { useRosterTable } from "@/components/common/roster-table/useRosterTable"
 import { SortableTableProvider } from "@/components/common/sortable-table"
 import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+} from "@/components/common/VegaNonReactAriaTable"
+import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Table, TableBody } from "@/components/ui/table"
 
 interface RosterTableViewProps {
   /** 全対象の行（フィルタ未適用。順序リセットはこちらを対象にする） */
@@ -131,7 +132,7 @@ export function RosterTableView({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setShowResetDialog(true)}
+          onPress={() => setShowResetDialog(true)}
         >
           {showResetButtonIcon && <RotateCcw className="mr-1 h-3 w-3" />}
           並び順をリセット
@@ -151,7 +152,7 @@ export function RosterTableView({
             />
           }
         >
-          <Table>
+          <VegaNonReactAriaTable>
             <RosterTableHeader
               sortedRows={sortedRows}
               selectedIds={selectedIds}
@@ -159,7 +160,7 @@ export function RosterTableView({
               additionalColumns={additionalColumns}
               rowActionButtons={rowActionButtons}
             />
-            <TableBody>
+            <VegaNonReactAriaTableBody>
               {sortedRows.map((row) => (
                 <RosterTableRow
                   key={row.id}
@@ -170,42 +171,44 @@ export function RosterTableView({
                   rowActionButtons={rowActionButtons}
                 />
               ))}
-            </TableBody>
-          </Table>
+            </VegaNonReactAriaTableBody>
+          </VegaNonReactAriaTable>
         </SortableTableProvider>
       </div>
 
       {/* 並び順リセット確認ダイアログ */}
-      <AlertDialog open={showResetDialog} onOpenChange={setShowResetDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="warning">
-              <AlertDialogTitle>並び順をリセットしますか？</AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription className="space-y-2">
-              <span className="block">
-                手動で設定した並び順を、学級の対応付けの設定に基づいて再設定します（検索・フィルタ中でも全生徒が対象になります）。
-              </span>
-              <span className="block font-medium">リセット後の並び順：</span>
-              <span className="block pl-4 text-muted-foreground">
-                1. 学級の対応付けの順（上から順）
-                <br />
-                2. 学級内の出席番号順
-              </span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isResetting}>
-              キャンセル
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmReset}
-              disabled={isResetting}
-            >
-              {isResetting ? "リセット中..." : "リセット"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+      <AlertDialog isOpen={showResetDialog} onOpenChange={setShowResetDialog}>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="warning">
+            <AlertDialogTitle>並び順をリセットしますか？</AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription className="space-y-2">
+            <span className="block">
+              手動で設定した並び順を、学級の対応付けの設定に基づいて再設定します（検索・フィルタ中でも全生徒が対象になります）。
+            </span>
+            <span className="block font-medium">リセット後の並び順：</span>
+            <span className="block pl-4 text-muted-foreground">
+              1. 学級の対応付けの順（上から順）
+              <br />
+              2. 学級内の出席番号順
+            </span>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel isDisabled={isResetting}>
+            キャンセル
+          </AlertDialogCancel>
+          {/*
+            AlertDialogAction は自分の onPress より先にダイアログを閉じ、リセット中の
+            表示と押せなくする仕組みが働かない。閉じるのは handleConfirmReset に任せる
+          */}
+          <Button
+            onPress={() => void handleConfirmReset()}
+            isDisabled={isResetting}
+          >
+            {isResetting ? "リセット中..." : "リセット"}
+          </Button>
+        </AlertDialogFooter>
       </AlertDialog>
     </>
   )

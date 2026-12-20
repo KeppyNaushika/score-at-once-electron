@@ -6,11 +6,7 @@ import { useState } from "react"
 
 import type { TableHeaderProps } from "@/components/exams/06-student-answers/student-answer-table/types"
 import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 
 import { MarkerCorrectionToggle } from "./MarkerCorrectionToggle"
@@ -37,6 +33,7 @@ export function TableHeader({
   markerCorrectionEnabled = false,
   markerCorrectionAvailable = false,
   markerDiagnostics,
+  markerCorrectionSkippedCount = 0,
   onMarkerCorrectionChange,
 }: TableHeaderProps) {
   const [isTrashOpen, setIsTrashOpen] = useState(false)
@@ -124,6 +121,14 @@ export function TableHeader({
             />
           )}
 
+          {/* 補正できなかった答案の件数（個々の理由はマスの左上の ⚠ から開く） */}
+          {mode === "upload" && markerCorrectionSkippedCount > 0 && (
+            <span className="text-sm whitespace-nowrap text-amber-700">
+              {markerCorrectionSkippedCount}件は OMR
+              マーカー補正ができませんでした
+            </span>
+          )}
+
           {/* 既存答案上書きトグル（アップロードモードのみ） */}
           {mode === "upload" && onAllowOverwriteChange && (
             <OverwriteToggle
@@ -135,8 +140,8 @@ export function TableHeader({
           {/* アップロードボタン */}
           {mode === "upload" && (
             <Button
-              onClick={onUpload}
-              disabled={isUploading || enabledFilesCount === 0}
+              onPress={onUpload}
+              isDisabled={isUploading || enabledFilesCount === 0}
               className="flex items-center gap-2"
             >
               <Upload className="h-4 w-4" />
@@ -145,24 +150,24 @@ export function TableHeader({
           )}
 
           {/* ゴミ箱ポップオーバー */}
-          <Popover open={isTrashOpen} onOpenChange={setIsTrashOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="relative flex items-center gap-2"
-                id="trash-popover-trigger"
-              >
-                <Trash className="h-4 w-4" />
-                無効化済み ({trashFiles.length})
-                {trashFiles.length > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
-                    {trashFiles.length}
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
+          <PopoverTrigger isOpen={isTrashOpen} onOpenChange={setIsTrashOpen}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="relative flex items-center gap-2"
+              id="trash-popover-trigger"
+            >
+              <Trash className="h-4 w-4" />
+              無効化済み ({trashFiles.length})
+              {trashFiles.length > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
+                  {trashFiles.length}
+                </span>
+              )}
+            </Button>
+            {/* 表の答案をここ（trash-area）へドラッグして無効化するので、開いている間も
+                外側の表を操作できる非モーダルにする */}
+            <Popover placement="bottom end" isNonModal className="w-80">
               <div className="space-y-2">
                 <h4 className="font-medium">無効化済みファイル</h4>
                 <Separator />
@@ -193,7 +198,7 @@ export function TableHeader({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => onFileRestore(file.id)}
+                          onPress={() => onFileRestore(file.id)}
                           className="ml-2 h-8 px-2"
                         >
                           復元
@@ -203,8 +208,8 @@ export function TableHeader({
                   )}
                 </div>
               </div>
-            </PopoverContent>
-          </Popover>
+            </Popover>
+          </PopoverTrigger>
         </div>
       </div>
     </div>

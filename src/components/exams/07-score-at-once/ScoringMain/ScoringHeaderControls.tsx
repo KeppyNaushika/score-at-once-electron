@@ -38,7 +38,7 @@ export function ScoringHeaderControls({
       {/* OMR認識 */}
       {onOmrRecognitionClick && (
         <WithTooltip content="OMR自動採点">
-          <Button variant="outline" size="sm" onClick={onOmrRecognitionClick}>
+          <Button variant="outline" size="sm" onPress={onOmrRecognitionClick}>
             <ScanLine className="mr-1 h-4 w-4" />
             OMR認識
           </Button>
@@ -55,7 +55,7 @@ export function ScoringHeaderControls({
       <Button
         variant="outline"
         size="sm"
-        onClick={() => onShowSidePanelChange(!showSidePanel)}
+        onPress={() => onShowSidePanelChange(!showSidePanel)}
       >
         {showSidePanel ? (
           <PanelRightClose className="h-4 w-4" />

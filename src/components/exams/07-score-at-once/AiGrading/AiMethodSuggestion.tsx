@@ -4,11 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 import { Lightbulb } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { dismissAiGradingMethodSuggestionMutation } from "@/queries/aiGrading"
 import { isScoringMethod } from "@/types/rubric.types"
 
@@ -39,31 +35,29 @@ export function AiMethodSuggestion({
     return null
   }
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1 border-amber-300 text-amber-800"
-          aria-label={`AI が${SCORING_METHOD_LABELS[suggested]}への変更を提案しています`}
-        >
-          <Lightbulb className="size-4" />
-          {SCORING_METHOD_LABELS[suggested]}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 space-y-3 text-sm">
+    <PopoverTrigger>
+      <Button
+        size="sm"
+        variant="outline"
+        className="gap-1 border-amber-300 text-amber-800"
+        aria-label={`AI が${SCORING_METHOD_LABELS[suggested]}への変更を提案しています`}
+      >
+        <Lightbulb className="size-4" />
+        {SCORING_METHOD_LABELS[suggested]}
+      </Button>
+      <Popover className="w-80 space-y-3 text-sm">
         <p>{question.suggestionReason}</p>
         <div className="flex justify-end">
           <Button
             size="sm"
             variant="ghost"
-            disabled={dismiss.isPending}
-            onClick={() => dismiss.mutate(question.id)}
+            isDisabled={dismiss.isPending}
+            onPress={() => dismiss.mutate(question.id)}
           >
             閉じる
           </Button>
         </div>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }

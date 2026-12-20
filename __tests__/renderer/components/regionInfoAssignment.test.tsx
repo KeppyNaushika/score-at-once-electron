@@ -56,7 +56,7 @@ vi.mock("sonner", () => ({
   }),
 }))
 
-// Radix が要るが jsdom は持たない。幅は変えない（幅を伴う検査はここにない）
+// react-aria の部品が要るが jsdom は持たない。幅は変えない（幅を伴う検査はここにない）
 global.ResizeObserver = class implements ResizeObserver {
   observe(): void {}
   unobserve(): void {}
@@ -243,7 +243,10 @@ function cellOf(questionLabel: string, graderName: string): HTMLElement {
   if (columnIndex === -1) throw new Error(`採点者の列が無い: ${graderName}`)
   // 先頭は設問名の固定列なので、採点者の列はその次から並ぶ
   const cells = row.querySelectorAll("td")
-  const checkbox = cells[columnIndex + 1]?.querySelector('[role="checkbox"]')
+  // react-aria の Checkbox は label が隠れた input を包む形で、role は input が持つ
+  const checkbox = cells[columnIndex + 1]?.querySelector(
+    'input[type="checkbox"]'
+  )
   if (!(checkbox instanceof HTMLElement)) {
     throw new Error(`マスが無い: ${questionLabel} × ${graderName}`)
   }
@@ -337,10 +340,10 @@ describe("採点担当タブの出し分け", () => {
 
     expect(
       await screen.findByRole("tab", { name: "領域設定" })
-    ).toHaveAttribute("data-state", "active")
+    ).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("tab", { name: "採点担当" })).toHaveAttribute(
-      "data-state",
-      "inactive"
+      "aria-selected",
+      "false"
     )
   })
 

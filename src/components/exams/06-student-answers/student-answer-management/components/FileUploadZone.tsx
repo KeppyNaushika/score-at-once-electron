@@ -72,6 +72,7 @@ export function FileUploadZone({
               <div className="space-y-2">
                 <p className="text-lg font-medium">ファイルを変換中...</p>
                 <Progress
+                  aria-label="ファイルの変換"
                   value={pdfProcessingProgress}
                   className="mx-auto w-full max-w-md"
                 />

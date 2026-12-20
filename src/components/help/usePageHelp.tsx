@@ -25,7 +25,6 @@ import { HelpContentWebVersion } from "@/components/help/page-specific/HelpConte
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -156,22 +155,21 @@ export function usePageHelp({ compact = false }: UsePageHelpOptions = {}) {
     if (!CurrentHelpComponent) return null
 
     return (
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className={
-              compact
-                ? "h-7 gap-1 px-2 text-xs text-gray-600"
-                : "gap-1.5 text-gray-600"
-            }
-          >
-            <BookOpen className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
-            使い方
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="flex h-[92vh] w-[95vw] max-w-350 flex-col gap-0 overflow-hidden border-gray-200 bg-white p-0 sm:max-w-350">
+      <DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
+        <Button
+          variant="outline"
+          size="sm"
+          className={
+            compact
+              ? "h-7 gap-1 px-2 text-xs text-gray-600"
+              : "gap-1.5 text-gray-600"
+          }
+        >
+          <BookOpen className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+          使い方
+        </Button>
+        {/* 本体の内側の Dialog 要素は display だけを受け継ぐので、縦並びと高さはここで渡す */}
+        <Dialog className="flex h-[92vh] w-[95vw] max-w-350 flex-col gap-0 overflow-hidden border-gray-200 bg-white p-0 *:data-[slot=dialog]:min-h-0 *:data-[slot=dialog]:flex-1 *:data-[slot=dialog]:flex-col sm:max-w-350">
           <DialogHeader className="shrink-0 border-b border-gray-100 px-6 py-4 text-left lg:px-10">
             <DialogTitle className="flex items-center gap-2 text-base font-semibold text-gray-900">
               <BookOpen className="h-4 w-4 text-blue-600" />
@@ -186,8 +184,8 @@ export function usePageHelp({ compact = false }: UsePageHelpOptions = {}) {
               <CurrentHelpComponent />
             </article>
           </div>
-        </DialogContent>
-      </Dialog>
+        </Dialog>
+      </DialogTrigger>
     )
   }
 

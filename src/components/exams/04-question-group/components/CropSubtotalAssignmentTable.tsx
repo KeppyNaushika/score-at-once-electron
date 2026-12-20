@@ -12,18 +12,18 @@ import {
 import { type ReactNode, useState } from "react"
 
 import ConfirmationModal from "@/components/common/ConfirmationModal"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { CheckboxCellWithFillHandle } from "@/components/exams/shared/CheckboxCellWithFillHandle"
 import { useFillHandleDrag } from "@/components/exams/shared/useFillHandleDrag"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type { CropRegionWithSubtotals } from "@/electron-src/lib/prisma/cropRegion"
 import type { CropSubtotalAssignmentType } from "@/electron-src/lib/prisma/cropSubtotal"
 import type { SubtotalGroupWithSubtotals } from "@/electron-src/lib/prisma/subtotalGroup"
@@ -255,8 +255,8 @@ export function CropSubtotalAssignmentTable({
             variant="outline"
             size="sm"
             className="ml-auto"
-            onClick={() => setClearAllOpen(true)}
-            disabled={saving || assignedCells.length === 0}
+            onPress={() => setClearAllOpen(true)}
+            isDisabled={saving || assignedCells.length === 0}
           >
             <Eraser className="mr-2 h-4 w-4" />
             すべての対応付けを解除
@@ -267,10 +267,13 @@ export function CropSubtotalAssignmentTable({
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
         >
-          <Table className="w-auto" style={{ width: "fit-content" }}>
-            <TableHeader>
-              <TableRow>
-                <TableHead
+          <VegaNonReactAriaTable
+            className="w-auto"
+            style={{ width: "fit-content" }}
+          >
+            <VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableRow>
+                <VegaNonReactAriaTableHead
                   className="sticky top-0 left-0 z-30 border-r-2 border-gray-200 bg-white px-2 py-1 text-center"
                   style={{
                     width: "128px",
@@ -279,9 +282,9 @@ export function CropSubtotalAssignmentTable({
                   }}
                 >
                   {presentation.rowHeading}
-                </TableHead>
+                </VegaNonReactAriaTableHead>
                 {subtotalGroups.map((group) => (
-                  <TableHead
+                  <VegaNonReactAriaTableHead
                     key={group.id}
                     className={cn(
                       "sticky top-0 z-20 border-l-2 text-center",
@@ -297,11 +300,11 @@ export function CropSubtotalAssignmentTable({
                     >
                       {group.name}
                     </div>
-                  </TableHead>
+                  </VegaNonReactAriaTableHead>
                 ))}
-              </TableRow>
-              <TableRow>
-                <TableHead
+              </VegaNonReactAriaTableRow>
+              <VegaNonReactAriaTableRow>
+                <VegaNonReactAriaTableHead
                   className="sticky top-10.25 left-0 z-30 border-r-2 border-gray-200 bg-white"
                   style={{
                     width: "128px",
@@ -310,10 +313,10 @@ export function CropSubtotalAssignmentTable({
                   }}
                 >
                   {/* 空のセル */}
-                </TableHead>
+                </VegaNonReactAriaTableHead>
                 {subtotalGroups.map((group) =>
                   group.subtotals.map((subtotal: Subtotal) => (
-                    <TableHead
+                    <VegaNonReactAriaTableHead
                       key={subtotal.id}
                       className="sticky top-10.25 z-20 bg-gray-50/50 px-2 text-center"
                     >
@@ -328,15 +331,15 @@ export function CropSubtotalAssignmentTable({
                           {subtotalPoints(subtotal)}点
                         </Badge>
                       )}
-                    </TableHead>
+                    </VegaNonReactAriaTableHead>
                   ))
                 )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+              </VegaNonReactAriaTableRow>
+            </VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableBody>
               {cropRegions.map((region, rowIndex) => (
-                <TableRow key={region.id}>
-                  <TableCell
+                <VegaNonReactAriaTableRow key={region.id}>
+                  <VegaNonReactAriaTableCell
                     className="sticky left-0 z-10 border-r-2 border-gray-200 bg-white px-2 py-1"
                     style={{
                       width: "128px",
@@ -350,14 +353,14 @@ export function CropSubtotalAssignmentTable({
                       </div>
                       {presentation.renderRowBadge(region)}
                     </div>
-                  </TableCell>
+                  </VegaNonReactAriaTableCell>
                   {(() => {
                     let colIndex = 0
                     return subtotalGroups.map((group) =>
                       group.subtotals.map((subtotal: Subtotal) => {
                         const currentColIndex = colIndex++
                         return (
-                          <TableCell
+                          <VegaNonReactAriaTableCell
                             key={subtotal.id}
                             className="p-0 text-center"
                             onPointerEnter={() =>
@@ -370,6 +373,7 @@ export function CropSubtotalAssignmentTable({
                             }
                           >
                             <CheckboxCellWithFillHandle
+                              checkboxLabel={`${presentation.renderRowLabel(region)} の ${subtotal.name}`}
                               checked={isAssigned(region, subtotal)}
                               onChange={(checked) =>
                                 setCellAssignment(region, subtotal, checked)
@@ -398,15 +402,15 @@ export function CropSubtotalAssignmentTable({
                               disableFillHandle={false}
                               checkboxClassName="size-6 rounded-md [&_svg]:size-5"
                             />
-                          </TableCell>
+                          </VegaNonReactAriaTableCell>
                         )
                       })
                     )
                   })()}
-                </TableRow>
+                </VegaNonReactAriaTableRow>
               ))}
-            </TableBody>
-          </Table>
+            </VegaNonReactAriaTableBody>
+          </VegaNonReactAriaTable>
         </div>
       </div>
 

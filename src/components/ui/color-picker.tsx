@@ -5,11 +5,7 @@ import * as React from "react"
 import { GestureColorInput } from "@/components/common/GestureColorInput"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
 interface ColorPickerProps {
@@ -79,22 +75,21 @@ export function ColorPicker({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild disabled={disabled}>
-        <Button
-          variant="outline"
-          className={cn(
-            "h-9 w-9 border-2 p-0",
-            disabled && "cursor-not-allowed opacity-50",
-            className
-          )}
-          style={{ backgroundColor: value }}
-          aria-label="色を選択"
-        >
-          <span className="sr-only">色を選択</span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-64" align="start">
+    <PopoverTrigger isOpen={open} onOpenChange={setOpen}>
+      <Button
+        variant="outline"
+        isDisabled={disabled}
+        className={cn(
+          "h-9 w-9 border-2 p-0",
+          disabled && "cursor-not-allowed opacity-50",
+          className
+        )}
+        style={{ backgroundColor: value }}
+        aria-label="色を選択"
+      >
+        <span className="sr-only">色を選択</span>
+      </Button>
+      <Popover className="w-64" placement="bottom start">
         <div className="space-y-3">
           {/* カラーピッカーとHEX入力 */}
           <div className="flex items-center gap-2">
@@ -139,8 +134,8 @@ export function ColorPicker({
             </div>
           )}
         </div>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }
 

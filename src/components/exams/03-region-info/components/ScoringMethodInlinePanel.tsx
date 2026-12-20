@@ -63,8 +63,8 @@ export function ScoringMethodInlinePanel({
               className="h-7 px-3 text-xs"
               variant={method === currentMethod ? "default" : "outline"}
               aria-pressed={method === currentMethod}
-              disabled={disabled}
-              onClick={() => void changeMethod(method)}
+              isDisabled={disabled}
+              onPress={() => void changeMethod(method)}
             >
               {SCORING_METHOD_LABELS[method]}
             </Button>

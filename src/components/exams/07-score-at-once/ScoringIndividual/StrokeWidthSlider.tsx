@@ -19,13 +19,12 @@ export function StrokeWidthSlider({
     <div onPointerDown={(e) => e.stopPropagation()}>
       <Label className="text-xs">線幅: {strokeWidth}mm</Label>
       <Slider
-        min={0.1}
-        max={5.0}
+        minValue={0.1}
+        maxValue={5.0}
         step={0.1}
-        value={[strokeWidth]}
-        onValueChange={(value) =>
-          onStrokeWidthChange(Math.round(value[0] * 10) / 10)
-        }
+        value={strokeWidth}
+        aria-label="線幅"
+        onChange={(width) => onStrokeWidthChange(Math.round(width * 10) / 10)}
         className="mt-2"
       />
     </div>

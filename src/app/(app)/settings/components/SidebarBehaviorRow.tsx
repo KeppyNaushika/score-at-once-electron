@@ -50,7 +50,7 @@ export function SidebarBehaviorRow({ section }: SidebarBehaviorRowProps) {
               currentBehavior === option.behavior ? "default" : "outline"
             }
             size="sm"
-            onClick={() => handleBehaviorChange(option.behavior, option.label)}
+            onPress={() => handleBehaviorChange(option.behavior, option.label)}
           >
             {option.label}
           </Button>

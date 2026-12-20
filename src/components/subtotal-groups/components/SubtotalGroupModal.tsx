@@ -24,7 +24,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -302,165 +301,164 @@ export function SubtotalGroupModal({
   )
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {editingGroup ? "小計点グループを編集" : "新しい小計点グループ"}
-          </DialogTitle>
-        </DialogHeader>
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={onClose}
+      className="max-h-[90vh] max-w-4xl overflow-y-auto"
+    >
+      <DialogHeader>
+        <DialogTitle>
+          {editingGroup ? "小計点グループを編集" : "新しい小計点グループ"}
+        </DialogTitle>
+      </DialogHeader>
 
-        <div className="space-y-6">
-          {/* 基本情報 */}
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="group-name">グループ名 *</Label>
-              <Input
-                id="group-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="例: 国語小計、数学小計"
-              />
-            </div>
-            <div>
-              <Label htmlFor="subtotal-group-tags">タグ</Label>
-              <div className="relative mt-2 mb-2 flex items-center gap-2">
-                <Input
-                  id="subtotal-group-tags"
-                  value={currentTagInput}
-                  onChange={(e) => {
-                    setCurrentTagInput(e.target.value)
-                    setShowSuggestions(true)
-                  }}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => {
-                    setTimeout(() => setShowSuggestions(false), 200)
-                  }}
-                  onKeyDown={handleTagInputKeyDown}
-                  className="grow"
-                  placeholder="教科名や試験種別などのタグを入力"
-                />
-                <Button
-                  type="button"
-                  onClick={() => handleAddTag()}
-                  variant="outline"
-                >
-                  追加
-                </Button>
-                {showSuggestions && suggestions.length > 0 && (
-                  <div className="absolute top-full right-10 left-0 z-50 mt-1 max-h-32 overflow-y-auto rounded-md border border-border bg-popover shadow-md">
-                    {suggestions.map((tag) => (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-accent"
-                        onMouseDown={(e) => {
-                          e.preventDefault()
-                          handleAddTag(tag.name)
-                        }}
-                      >
-                        <TagIcon className="h-3 w-3 opacity-50" />
-                        {tag.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {tagNames.map((tagName) => (
-                  <Badge key={tagName} variant="secondary">
-                    {tagName}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveTag(tagName)}
-                      className="ml-1.5 cursor-pointer appearance-none border-none bg-transparent p-0 text-secondary-foreground hover:text-destructive"
-                      aria-label={`Remove ${tagName}`}
-                    >
-                      <XIcon size={14} />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            </div>
+      <div className="space-y-6">
+        {/* 基本情報 */}
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="group-name">グループ名 *</Label>
+            <Input
+              id="group-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="例: 国語小計、数学小計"
+            />
           </div>
-
-          {/* 小計項目 */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label className="text-base font-medium">小計項目</Label>
-                <div className="text-sm text-muted-foreground">
-                  項目数: {totalItems}項目
-                </div>
-              </div>
-              <Button onClick={addSubtotal} variant="outline">
-                <Plus className="mr-2 h-4 w-4" />
-                項目を追加
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">
-                採点マークの色:
-              </span>{" "}
-              {
-                "この小計項目に対応付けた設問の採点マークを、この色で描きます。この小計点グループを使うすべての試験に効きます。試験ごとに「9. 結果と出力」で使わないようにもできます。1つの設問に色のある小計項目が2つ以上あるときは、上にある小計点グループ、その中で上にある小計項目の色を使います。"
-              }
-            </p>
-
-            {subtotals.length === 0 ? (
-              <div className="rounded-lg border-2 border-dashed py-8 text-center text-muted-foreground">
-                小計項目がありません。「項目を追加」ボタンで追加してください。
-              </div>
-            ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleDragEnd}
+          <div>
+            <Label htmlFor="subtotal-group-tags">タグ</Label>
+            <div className="relative mt-2 mb-2 flex items-center gap-2">
+              <Input
+                id="subtotal-group-tags"
+                value={currentTagInput}
+                onChange={(e) => {
+                  setCurrentTagInput(e.target.value)
+                  setShowSuggestions(true)
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => {
+                  setTimeout(() => setShowSuggestions(false), 200)
+                }}
+                onKeyDown={handleTagInputKeyDown}
+                className="grow"
+                placeholder="教科名や試験種別などのタグを入力"
+              />
+              <Button
+                type="button"
+                onPress={() => handleAddTag()}
+                variant="outline"
               >
-                <SortableContext
-                  items={subtotals.map((subtotal) => subtotal.key)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="space-y-3">
-                    {subtotals.map((subtotal, position) => (
-                      <SortableSubtotalItem
-                        key={subtotal.key}
-                        subtotal={subtotal}
-                        position={position}
-                        onRename={renameSubtotal}
-                        onMarkColorChange={changeSubtotalMarkColor}
-                        onDelete={deleteSubtotal}
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-              </DndContext>
-            )}
+                追加
+              </Button>
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute top-full right-10 left-0 z-50 mt-1 max-h-32 overflow-y-auto rounded-md border border-border bg-popover shadow-md">
+                  {suggestions.map((tag) => (
+                    // 押してもタグの入力欄からフォーカスを外さない（外れると候補が閉じる）
+                    <Button
+                      key={tag.id}
+                      variant="ghost"
+                      preventFocusOnPress
+                      className="flex h-auto w-full items-center justify-start gap-2 rounded-none px-3 py-1.5 text-left text-sm font-normal hover:bg-accent"
+                      onPress={() => handleAddTag(tag.name)}
+                    >
+                      <TagIcon className="h-3 w-3 opacity-50" />
+                      {tag.name}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {tagNames.map((tagName) => (
+                <Badge key={tagName} variant="secondary">
+                  {tagName}
+                  <Button
+                    variant="ghost"
+                    onPress={() => handleRemoveTag(tagName)}
+                    className="ml-1.5 h-auto cursor-pointer appearance-none border-none bg-transparent p-0 text-secondary-foreground hover:bg-transparent hover:text-destructive"
+                    aria-label={`タグ「${tagName}」を外す`}
+                  >
+                    <XIcon size={14} />
+                  </Button>
+                </Badge>
+              ))}
+            </div>
           </div>
         </div>
 
-        {removedSubtotalWarnings.length > 0 && (
-          <div className="space-y-2">
-            {removedSubtotalWarnings.map((removedSubtotalWarning) => (
-              <CautionNotice key={removedSubtotalWarning.id}>
-                <span className="block font-medium">
-                  {`削除した小計項目「${removedSubtotalWarning.name}」は、保存すると次のようになります。`}
-                </span>
-                {removedSubtotalWarning.warning}
-              </CautionNotice>
-            ))}
+        {/* 小計項目 */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-base font-medium">小計項目</Label>
+              <div className="text-sm text-muted-foreground">
+                項目数: {totalItems}項目
+              </div>
+            </div>
+            <Button onPress={addSubtotal} variant="outline">
+              <Plus className="mr-2 h-4 w-4" />
+              項目を追加
+            </Button>
           </div>
-        )}
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">採点マークの色:</span>{" "}
+            {
+              "この小計項目に対応付けた設問の採点マークを、この色で描きます。この小計点グループを使うすべての試験に効きます。試験ごとに「9. 結果と出力」で使わないようにもできます。1つの設問に色のある小計項目が2つ以上あるときは、上にある小計点グループ、その中で上にある小計項目の色を使います。"
+            }
+          </p>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            キャンセル
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? "保存中..." : "保存"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+          {subtotals.length === 0 ? (
+            <div className="rounded-lg border-2 border-dashed py-8 text-center text-muted-foreground">
+              小計項目がありません。「項目を追加」ボタンで追加してください。
+            </div>
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={subtotals.map((subtotal) => subtotal.key)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-3">
+                  {subtotals.map((subtotal, position) => (
+                    <SortableSubtotalItem
+                      key={subtotal.key}
+                      subtotal={subtotal}
+                      position={position}
+                      onRename={renameSubtotal}
+                      onMarkColorChange={changeSubtotalMarkColor}
+                      onDelete={deleteSubtotal}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          )}
+        </div>
+      </div>
+
+      {removedSubtotalWarnings.length > 0 && (
+        <div className="space-y-2">
+          {removedSubtotalWarnings.map((removedSubtotalWarning) => (
+            <CautionNotice key={removedSubtotalWarning.id}>
+              <span className="block font-medium">
+                {`削除した小計項目「${removedSubtotalWarning.name}」は、保存すると次のようになります。`}
+              </span>
+              {removedSubtotalWarning.warning}
+            </CautionNotice>
+          ))}
+        </div>
+      )}
+
+      <DialogFooter>
+        <Button variant="outline" onPress={onClose} isDisabled={saving}>
+          キャンセル
+        </Button>
+        <Button onPress={handleSave} isDisabled={saving}>
+          {saving ? "保存中..." : "保存"}
+        </Button>
+      </DialogFooter>
     </Dialog>
   )
 }

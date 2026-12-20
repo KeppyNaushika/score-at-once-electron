@@ -187,8 +187,8 @@ Claude Code での実践のように、先生と AI が**会話しながら**採
 
 実装（2026-12-06）:
 
-- 画面は shadcn のレジストリから入れた Vercel AI Elements（`src/components/ai-elements/` の conversation・message・
-  suggestion・prompt-input。CLI が書いたまま使い、lint の対象から外す）で組む。モーダルは `AiConversationDialog.tsx`、
+- 画面は shadcn 公式の `message`・`message-scroller`（`src/components/ui/`。CLI が書いたまま使う）で組む。入力欄と返信の候補の
+  ボタンは、ui の部品から AI採点の部品の中で組む（`AiChatComposer.tsx`・`AiChatSuggestions.tsx`）。モーダルは `AiConversationDialog.tsx`、
   確認1件は `AiChatConfirmation.tsx`（返信の候補: 選択肢・AI に任せる・この論点はこだわる・その他（書いて答える））、
   入力欄は `AiChatComposer.tsx`（発言を向ける設問を選べる。既定は「すべての設問」）、行の組み立ては `utils/aiConversation.ts`
 - 会話の筋は `electron-src/lib/aiGrading/conversationThread.ts`。筋の最後の回より後に先生の発言があるか、筋の確認が全部答え済みに
@@ -218,7 +218,7 @@ Claude Code での実践のように、先生と AI が**会話しながら**採
   全部答えると、答えの一覧を先生の吹き出しで出す
 - 答案の画像は横に1列で並べ、多いときは横にスクロールする。押すと拡大のモーダル（画面の 95%。中でさらに ＋ − で拡大、← → で前後）。
   会話のモーダルも画面の 95% の大きさ
-- 発言は吹き出しで出す（AI は左の灰色、先生は右のアクセントの色。`AiChatMessages.tsx`。AI Elements の部品に className を渡すだけで部品は変えない）
+- 発言は吹き出しで出す（AI は左の灰色、先生は右のアクセントの色。`AiChatMessages.tsx`。ui の `message` に className を渡すだけで部品は変えない）
 - AI が説明で特定の答案に触れるときは「番号3の答案」と番号で書き、その番号を `showAnswers` で返す（多くても6件）。チャットの吹き出しに、
   その答案の切り出しを送ったときの番号と生徒の名前つきで並べる（`AiGradingReplyAnswer`。送っていない番号は黙って落とす）。確認に出した答案も同じく出す。
   AI に渡るのは仮の番号と画像だけで、番号を生徒へ戻すのはアプリ。匿名で採点しているときは、一覧と同じ仮の名前（「匿名 12」）にする

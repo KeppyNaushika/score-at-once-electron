@@ -6,7 +6,7 @@ import { useState } from "react"
  * スライダーをジェスチャとして扱う。
  *
  * **つまみを動かしている間の値は意図ではないので書かない。** 途中は手元に持って
- * 見せるだけにし、離したとき（Radix の `onValueCommit`）に1回だけ `onCommit` を
+ * 見せるだけにし、離したとき（react-aria の Slider の `onChangeEnd`）に1回だけ `onCommit` を
  * 呼ぶ。動かしている間ずっと書くと、1回のドラッグで数十回 DB を叩くうえ、
  * 取り直しと競り合ってつまみが跳ねる。
  *
@@ -41,9 +41,9 @@ export function useSlidingValue(
     shown,
     /** `Slider` にそのまま広げる */
     sliderProps: {
-      value: [shown],
-      onValueChange: ([slidingValue]: number[]) => setSliding(slidingValue),
-      onValueCommit: ([committedValue]: number[]) => onCommit(committedValue),
+      value: shown,
+      onChange: (slidingValue: number) => setSliding(slidingValue),
+      onChangeEnd: (committedValue: number) => onCommit(committedValue),
     },
   }
 }

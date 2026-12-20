@@ -1,14 +1,23 @@
 "use client"
 
+import { Ellipsis } from "lucide-react"
 import type { ReactNode } from "react"
+import { Pressable } from "react-aria-components"
 
-import { Message, MessageContent } from "@/components/ai-elements/message"
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
+import { Button } from "@/components/ui/button"
 import {
   ContextMenu,
-  ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Message, MessageContent, MessageFooter } from "@/components/ui/message"
+import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 interface AiChatMessageProps {
@@ -21,7 +30,7 @@ interface AiChatMessageProps {
   time?: string
 }
 
-/** 吹き出しの右クリックの項目（「メモリに追加」など） */
+/** 吹き出しの操作の項目（「メモリに追加」など。右クリックと「…」のボタンで同じものを出す） */
 interface AiChatMenuItem {
   label: string
   onSelect: () => void
@@ -37,27 +46,29 @@ export function AiAssistantMessage({
   ...props
 }: AiChatMessageProps) {
   return (
-    <Message from="assistant">
-      <MessageContent
-        className={cn(
-          "rounded-2xl rounded-tl-sm bg-muted px-4 py-3",
-          className
+    <Message align="start">
+      <MessageContent className="max-w-[95%] gap-2">
+        <div
+          className={cn(
+            "flex w-fit max-w-full min-w-0 flex-col gap-2 overflow-hidden rounded-2xl rounded-tl-sm bg-muted px-4 py-3",
+            className
+          )}
+          {...props}
+        >
+          {children}
+        </div>
+        {time && (
+          <MessageFooter className="px-0 text-[10px] font-normal tabular-nums">
+            {time}
+          </MessageFooter>
         )}
-        {...props}
-      >
-        {children}
+        {actions}
       </MessageContent>
-      {time && (
-        <span className="self-start text-[10px] text-muted-foreground tabular-nums">
-          {time}
-        </span>
-      )}
-      {actions}
     </Message>
   )
 }
 
-/** 先生の発言の吹き出し（右。自分の発言はアクセントの色）。menu を渡すと右クリックで項目を出す */
+/** 先生の発言の吹き出し（右。自分の発言はアクセントの色）。menu を渡すと右クリックと横の「…」のボタンで項目を出す */
 export function AiUserMessage({
   children,
   className,
@@ -66,43 +77,77 @@ export function AiUserMessage({
   menu,
   ...props
 }: AiChatMessageProps & { menu?: readonly AiChatMenuItem[] }) {
-  const content = (
-    <MessageContent
+  const bubble = (
+    <div
+      tabIndex={menu && menu.length > 0 ? -1 : undefined}
       className={cn(
-        "group-[.is-user]:rounded-2xl group-[.is-user]:rounded-tr-sm group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground",
+        "flex w-fit max-w-full min-w-0 flex-col gap-2 self-end overflow-hidden rounded-2xl rounded-tr-sm bg-primary px-4 py-3 text-primary-foreground",
         className
       )}
       {...props}
     >
       {children}
-    </MessageContent>
+    </div>
   )
   return (
-    <Message from="user">
-      {menu && menu.length > 0 ? (
-        <ContextMenu>
-          <ContextMenuTrigger asChild>{content}</ContextMenuTrigger>
-          <ContextMenuContent>
-            {menu.map((item) => (
-              <ContextMenuItem
-                key={item.label}
-                disabled={item.disabled}
-                onSelect={item.onSelect}
-              >
-                {item.label}
-              </ContextMenuItem>
-            ))}
-          </ContextMenuContent>
-        </ContextMenu>
-      ) : (
-        content
-      )}
-      {time && (
-        <span className="self-end text-[10px] text-muted-foreground tabular-nums">
-          {time}
-        </span>
-      )}
-      {actions}
+    <Message align="end">
+      <MessageContent className="max-w-[95%] gap-2">
+        {menu && menu.length > 0 ? (
+          <div className="flex max-w-full min-w-0 items-start gap-1 self-end">
+            {/* 右クリックを知らなくても、タッチでもキーボードでも同じ項目を開けるようにする */}
+            <DropdownMenuTrigger>
+              <TooltipTriggerIgnoringRestoredFocus>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="shrink-0 text-muted-foreground"
+                  aria-label="この発言の操作"
+                >
+                  <Ellipsis />
+                </Button>
+                <Tooltip>この発言の操作</Tooltip>
+              </TooltipTriggerIgnoringRestoredFocus>
+              <DropdownMenu placement="bottom end" className="w-auto">
+                {menu.map((item) => (
+                  <DropdownMenuItem
+                    key={item.label}
+                    id={item.label}
+                    isDisabled={item.disabled}
+                    onAction={item.onSelect}
+                  >
+                    {item.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenu>
+            </DropdownMenuTrigger>
+            <ContextMenuTrigger>
+              {/* 右クリックの起点。Pressable はフォーカスできる子を要るので、吹き出しに
+                  tabIndex=-1 を渡す（Tab の止まり先は増やさない） */}
+              <Pressable>{bubble}</Pressable>
+              <ContextMenu>
+                {menu.map((item) => (
+                  <ContextMenuItem
+                    key={item.label}
+                    id={item.label}
+                    isDisabled={item.disabled}
+                    onAction={item.onSelect}
+                  >
+                    {item.label}
+                  </ContextMenuItem>
+                ))}
+              </ContextMenu>
+            </ContextMenuTrigger>
+          </div>
+        ) : (
+          bubble
+        )}
+        {time && (
+          <MessageFooter className="px-0 text-[10px] font-normal tabular-nums">
+            {time}
+          </MessageFooter>
+        )}
+        {actions}
+      </MessageContent>
     </Message>
   )
 }

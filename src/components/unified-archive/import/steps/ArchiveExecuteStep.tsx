@@ -88,7 +88,7 @@ export function ArchiveExecuteStep({
         </Card>
       )}
 
-      <Button onClick={onClose} size="lg" className="px-8">
+      <Button onPress={onClose} size="lg" className="px-8">
         閉じる
       </Button>
     </div>

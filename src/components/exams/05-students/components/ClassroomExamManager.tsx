@@ -87,6 +87,7 @@ export function ClassroomExamManager({
     () => [
       {
         key: "administered",
+        label: "再採番",
         header: (
           <div className="flex items-center justify-center gap-1">
             <ArrowDown01 className="h-4 w-4" />

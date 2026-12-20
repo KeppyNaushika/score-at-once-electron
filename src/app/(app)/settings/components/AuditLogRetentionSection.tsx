@@ -8,7 +8,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -85,14 +84,19 @@ export function AuditLogRetentionSection() {
           <Label className="w-36 shrink-0 text-sm">残す期間</Label>
           <Select
             value={String(retentionDays)}
-            onValueChange={(value) => change(Number(value))}
+            onChange={(selectedKey) => change(Number(selectedKey))}
+            aria-label="操作履歴を残す期間"
           >
-            <SelectTrigger className="w-32" aria-label="操作履歴を残す期間">
+            <SelectTrigger className="w-32">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {choices.map((days) => (
-                <SelectItem key={days} value={String(days)}>
+                <SelectItem
+                  key={days}
+                  id={String(days)}
+                  textValue={formatAuditLogRetentionDays(days)}
+                >
                   {formatAuditLogRetentionDays(days)}
                 </SelectItem>
               ))}
@@ -102,37 +106,35 @@ export function AuditLogRetentionSection() {
       </section>
 
       <AlertDialog
-        open={shorteningDays !== null}
+        isOpen={shorteningDays !== null}
         onOpenChange={(open) => {
           if (!open) setShorteningDays(null)
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="destructive">
-              <AlertDialogTitle>
-                残す期間を
-                {shorteningDays !== null &&
-                  formatAuditLogRetentionDays(shorteningDays)}
-                に短くしますか？
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
-              次に起動したときに、それより古い操作履歴が削除されます。同期している他のPCからも削除されます。この操作は元に戻すことができません。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={() => {
-                if (shorteningDays !== null) saveRetentionDays(shorteningDays)
-              }}
-            >
-              短くする
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="destructive">
+            <AlertDialogTitle>
+              残す期間を
+              {shorteningDays !== null &&
+                formatAuditLogRetentionDays(shorteningDays)}
+              に短くしますか？
+            </AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            次に起動したときに、それより古い操作履歴が削除されます。同期している他のPCからも削除されます。この操作は元に戻すことができません。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>キャンセル</AlertDialogCancel>
+          <AlertDialogAction
+            className={buttonVariants({ variant: "destructive" })}
+            onPress={() => {
+              if (shorteningDays !== null) saveRetentionDays(shorteningDays)
+            }}
+          >
+            短くする
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
     </div>
   )

@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
+import { useId } from "react"
 
 import type { useAiGradingSettings } from "@/app/(app)/ai-grading/hooks/useAiGradingSettings"
 import { AiRunOptionToggles } from "@/components/common/AiRunOptionToggles"
@@ -45,6 +46,7 @@ export function AiGradingDefaultsSection({
   settings,
   consentedProviderStates,
 }: AiGradingDefaultsSectionProps) {
+  const allowSuggestionsLabelId = useId()
   const updateSettings = useMutation(updateAiGradingSettingsMutation())
   /** 送信先に選べる事業者（今の同意があり、キーも保存されている） */
   const unlockedProviders = consentedProviderStates
@@ -77,33 +79,39 @@ export function AiGradingDefaultsSection({
       <h3 className="text-base font-semibold">実行の既定値</h3>
 
       <div className="space-y-2">
-        <Label htmlFor="ai-default-provider">既定の送信先</Label>
+        <Label id="ai-default-provider-label">既定の送信先</Label>
         {unlockedProviders.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             API キーを保存した事業者がまだありません。
           </p>
         ) : (
           <Select
+            aria-labelledby="ai-default-provider-label"
             value={
               unlockedProviders.includes(settings.defaultProvider)
                 ? settings.defaultProvider
-                : ""
+                : null
             }
-            onValueChange={(value) => {
+            onChange={(selectedKey) => {
               const provider = unlockedProviders.find(
-                (unlockedProvider) => unlockedProvider === value
+                (unlockedProvider) => unlockedProvider === selectedKey
               )
               if (provider && provider !== settings.defaultProvider) {
                 updateSettings.mutate({ defaultProvider: provider })
               }
             }}
+            placeholder="送信先を選ぶ"
           >
             <SelectTrigger id="ai-default-provider" className="w-64">
-              <SelectValue placeholder="送信先を選ぶ" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {unlockedProviders.map((provider) => (
-                <SelectItem key={provider} value={provider}>
+                <SelectItem
+                  key={provider}
+                  id={provider}
+                  textValue={AI_GRADING_PROVIDER_TERMS[provider].providerName}
+                >
                   {AI_GRADING_PROVIDER_TERMS[provider].providerName}
                 </SelectItem>
               ))}
@@ -160,12 +168,13 @@ export function AiGradingDefaultsSection({
       </p>
 
       <div className="space-y-2 border-t pt-4">
-        <Label htmlFor="ai-default-partial-score-step">部分点の刻み</Label>
+        <Label id="ai-default-partial-score-step-label">部分点の刻み</Label>
         <Select
+          aria-labelledby="ai-default-partial-score-step-label"
           value={String(settings.defaultPartialScoreStep)}
-          onValueChange={(value) => {
+          onChange={(selectedKey) => {
             const step = PARTIAL_SCORE_STEPS.find(
-              (candidate) => String(candidate) === value
+              (candidate) => String(candidate) === selectedKey
             )
             if (
               step !== undefined &&
@@ -180,7 +189,7 @@ export function AiGradingDefaultsSection({
           </SelectTrigger>
           <SelectContent>
             {PARTIAL_SCORE_STEPS.map((step) => (
-              <SelectItem key={step} value={String(step)}>
+              <SelectItem key={step} id={String(step)} textValue={`${step} 点`}>
                 {step} 点
               </SelectItem>
             ))}
@@ -193,12 +202,13 @@ export function AiGradingDefaultsSection({
       </div>
 
       <div className="space-y-2 border-t pt-4">
-        <Label htmlFor="ai-memory-update-mode">メモリの更新</Label>
+        <Label id="ai-memory-update-mode-label">メモリの更新</Label>
         <Select
+          aria-labelledby="ai-memory-update-mode-label"
           value={settings.memoryUpdateMode}
-          onValueChange={(value) => {
+          onChange={(selectedKey) => {
             const mode = AI_MEMORY_UPDATE_MODES.find(
-              (candidate) => candidate === value
+              (candidate) => candidate === selectedKey
             )
             if (mode && mode !== settings.memoryUpdateMode) {
               updateSettings.mutate({ memoryUpdateMode: mode })
@@ -210,7 +220,11 @@ export function AiGradingDefaultsSection({
           </SelectTrigger>
           <SelectContent>
             {AI_MEMORY_UPDATE_MODES.map((mode) => (
-              <SelectItem key={mode} value={mode}>
+              <SelectItem
+                key={mode}
+                id={mode}
+                textValue={AI_MEMORY_UPDATE_MODE_LABELS[mode]}
+              >
                 {AI_MEMORY_UPDATE_MODE_LABELS[mode]}
               </SelectItem>
             ))}
@@ -218,22 +232,26 @@ export function AiGradingDefaultsSection({
         </Select>
         <p className="text-xs text-muted-foreground">
           AI採点の会話で、ほかの試験でも使えそうな採点の決まりが出てきたときに、AI
-          がメモリに残すかを決めます。チャットの発言を右クリックして、自分でメモリに追加することもできます（この設定にかかわらず追加します）。
+          がメモリに残すかを決めます。チャットの発言を右クリックするか、発言の横の「…」を押して、自分でメモリに追加することもできます（この設定にかかわらず追加します）。
         </p>
       </div>
 
       <div className="flex items-start gap-2 border-t pt-4">
         <Checkbox
           id="ai-allow-scoring-method-suggestions"
-          checked={settings.allowScoringMethodSuggestions}
-          onCheckedChange={(checked) =>
+          aria-labelledby={allowSuggestionsLabelId}
+          isSelected={settings.allowScoringMethodSuggestions}
+          onChange={(isSelected) =>
             updateSettings.mutate({
-              allowScoringMethodSuggestions: checked === true,
+              allowScoringMethodSuggestions: isSelected,
             })
           }
         />
         <div className="space-y-0.5">
-          <Label htmlFor="ai-allow-scoring-method-suggestions">
+          <Label
+            id={allowSuggestionsLabelId}
+            htmlFor="ai-allow-scoring-method-suggestions"
+          >
             AI による採点方式の変更提案を許可する
           </Label>
           <p className="text-xs text-muted-foreground">

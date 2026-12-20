@@ -3,14 +3,11 @@ import { Info, X } from "lucide-react"
 
 import { EntityTagEditor } from "@/components/common/EntityTagEditor"
 import { TooltipButton } from "@/components/common/TooltipButton"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { useEditingText } from "@/hooks/useEditingText"
 import { cn } from "@/lib/utils"
 
@@ -190,7 +187,7 @@ export function EntityOverviewBasicsFields({
             variant="ghost"
             size="icon"
             className="size-6 text-muted-foreground hover:text-foreground"
-            onClick={clearReferenceDate}
+            onPress={clearReferenceDate}
           >
             <X className="h-3.5 w-3.5" />
           </TooltipButton>
@@ -198,22 +195,22 @@ export function EntityOverviewBasicsFields({
         {/*
           日付が何に効くかは、書き換えるときだけ知りたい。常に添えておくと
           2行を占め、しかも毎回読み飛ばされる。訊いたときに答える形にする。
+          ツールチップはタッチでは開かないので、ⓘ を押すと開く小窓に出す
         */}
         {dateHint && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={dateHint}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <Info className="h-4 w-4" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right" className="max-w-xs">
+          <PopoverTrigger>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-6 text-muted-foreground hover:text-foreground"
+              aria-label={`${dateLabel}の説明`}
+            >
+              <Info className="h-4 w-4" />
+            </Button>
+            <Popover placement="right" className="w-auto max-w-xs p-3">
               {dateHint}
-            </TooltipContent>
-          </Tooltip>
+            </Popover>
+          </PopoverTrigger>
         )}
       </div>
 

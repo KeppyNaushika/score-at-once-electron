@@ -6,14 +6,17 @@ import type {
   RosterTableSlots,
 } from "@/components/common/roster-table/types"
 import { DragHandle, useSortableRow } from "@/components/common/sortable-table"
+import {
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Checkbox } from "@/components/ui/checkbox"
-import { TableCell, TableRow } from "@/components/ui/table"
 
 interface RosterTableRowProps {
   row: RosterRow
   isSelected: boolean
-  /** 行・チェックボックスのクリック（Shift の範囲選択に使うのでイベントごと渡す） */
-  onToggleSelection: (studentId: string, event: React.MouseEvent) => void
+  /** 行・チェックボックスの押下（Shift の範囲選択に使うので押したときのイベントごと渡す） */
+  onToggleSelection: (studentId: string, event: { shiftKey: boolean }) => void
   additionalColumns: RosterColumn[]
   rowActionButtons?: RosterTableSlots["rowActionButtons"]
 }
@@ -36,7 +39,7 @@ export function RosterTableRow({
   )
 
   return (
-    <TableRow
+    <VegaNonReactAriaTableRow
       ref={setNodeRef}
       style={style}
       className={`${isDragging ? "bg-muted/50 shadow-lg" : ""} cursor-pointer`}
@@ -50,43 +53,51 @@ export function RosterTableRow({
         }
       }}
     >
-      <TableCell>
+      <VegaNonReactAriaTableCell>
         <div className="flex items-center gap-2">
           <DragHandle dragHandleProps={dragHandleProps} />
-          <Checkbox
-            checked={isSelected}
-            // 選択は呼び手が持つ（制御）。トグルはクリックのイベントから行い、
-            // Shift を範囲選択へ届ける。Space キーもボタンのクリックとしてここへ来る。
-            // 行の onClick へ泡立つと同じトグルが2回走るので止める
-            onClick={(event) => {
-              event.stopPropagation()
-              onToggleSelection(row.id, event)
-            }}
-            aria-label={`${row.lastName} ${row.firstName}を選択`}
-          />
+          {/* 行の onClick へ泡立つと同じトグルが2回走るので、箱のクリックはここで止める */}
+          <span className="flex" onClick={(event) => event.stopPropagation()}>
+            <Checkbox
+              isSelected={isSelected}
+              // 選択は呼び手が持つ（制御）。トグルは押下のイベントから行い、
+              // Shift を範囲選択へ届ける。Space キーの押下もここへ来る
+              onPress={(event) => onToggleSelection(row.id, event)}
+              aria-label={`${row.lastName} ${row.firstName}を選択`}
+            />
+          </span>
         </div>
-      </TableCell>
-      <TableCell className="text-center font-medium">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-center font-medium">
         {row.classroomInfo.attendanceNumber ?? "-"}
-      </TableCell>
-      <TableCell className="font-mono">{row.studentNumber}</TableCell>
-      <TableCell className="font-medium">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="font-mono">
+        {row.studentNumber}
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="font-medium">
         {row.lastName} {row.firstName}
-      </TableCell>
-      <TableCell className="text-muted-foreground">{row.kana}</TableCell>
-      <TableCell>{row.classroomInfo.classroom?.name ?? "-"}</TableCell>
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-muted-foreground">
+        {row.kana}
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell>
+        {row.classroomInfo.classroom?.name ?? "-"}
+      </VegaNonReactAriaTableCell>
       {additionalColumns.map((column) => (
-        <TableCell key={column.key} className={column.cellClassName}>
+        <VegaNonReactAriaTableCell
+          key={column.key}
+          className={column.cellClassName}
+        >
           {column.cell(row)}
-        </TableCell>
+        </VegaNonReactAriaTableCell>
       ))}
       {rowActionButtons && (
-        <TableCell className={rowActionButtons.cellClassName}>
+        <VegaNonReactAriaTableCell className={rowActionButtons.cellClassName}>
           <div onClick={(e) => e.stopPropagation()}>
             {rowActionButtons.render(row)}
           </div>
-        </TableCell>
+        </VegaNonReactAriaTableCell>
       )}
-    </TableRow>
+    </VegaNonReactAriaTableRow>
   )
 }

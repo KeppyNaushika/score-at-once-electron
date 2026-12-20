@@ -18,7 +18,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -32,7 +31,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import type { TagWithAllRelations } from "@/electron-src/lib/prisma/tag"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
 import {
@@ -147,7 +145,7 @@ export function TagsPageContainer() {
       priority: 80,
       icon: Plus,
       label: "新規タグ作成",
-      onClick: handleCreate,
+      onPress: handleCreate,
     }),
   ]
 
@@ -188,61 +186,57 @@ export function TagsPageContainer() {
               </EmptyHeader>
             </Empty>
           ) : (
-            <TooltipProvider delayDuration={300}>
-              <div className="mx-auto max-w-xl space-y-2">
-                <SortableTableProvider
-                  items={tags.map((tag) => tag.id)}
-                  onDragEnd={handleDragEnd}
-                >
-                  {tags.map((tag) => (
-                    <SortableTagRow
-                      key={tag.id}
-                      tag={tag}
-                      expanded={expandedTagId === tag.id}
-                      linkedSubtotalGroups={
-                        expandedTagId === tag.id ? linkedSubtotalGroups : null
-                      }
-                      onToggleSubtotalGroups={(tag) =>
-                        void handleToggleSubtotalGroups(tag)
-                      }
-                      onEdit={handleEdit}
-                      onDelete={tagDeletion.openWith}
-                    />
-                  ))}
-                </SortableTableProvider>
-              </div>
-            </TooltipProvider>
+            <div className="mx-auto max-w-xl space-y-2">
+              <SortableTableProvider
+                items={tags.map((tag) => tag.id)}
+                onDragEnd={handleDragEnd}
+              >
+                {tags.map((tag) => (
+                  <SortableTagRow
+                    key={tag.id}
+                    tag={tag}
+                    expanded={expandedTagId === tag.id}
+                    linkedSubtotalGroups={
+                      expandedTagId === tag.id ? linkedSubtotalGroups : null
+                    }
+                    onToggleSubtotalGroups={(tag) =>
+                      void handleToggleSubtotalGroups(tag)
+                    }
+                    onEdit={handleEdit}
+                    onDelete={tagDeletion.openWith}
+                  />
+                ))}
+              </SortableTableProvider>
+            </div>
           )}
         </div>
       </div>
 
       <AlertDialog
-        open={tagDeletion.isOpen}
+        isOpen={tagDeletion.isOpen}
         onOpenChange={tagDeletion.handleOpenChange}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="destructive">
-              <AlertDialogTitle>
-                タグ「{tagDeletion.target?.name}」を削除しますか？
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
-              {tagToDeleteUsage === null || tagToDeleteUsage === "未使用"
-                ? null
-                : `付いている先（${tagToDeleteUsage}）からこのタグが外れます。試験や資料などそのものは消えません。`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={handleConfirmDelete}
-            >
-              削除する
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="destructive">
+            <AlertDialogTitle>
+              タグ「{tagDeletion.target?.name}」を削除しますか？
+            </AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            {tagToDeleteUsage === null || tagToDeleteUsage === "未使用"
+              ? null
+              : `付いている先（${tagToDeleteUsage}）からこのタグが外れます。試験や資料などそのものは消えません。`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>キャンセル</AlertDialogCancel>
+          <AlertDialogAction
+            className={buttonVariants({ variant: "destructive" })}
+            onPress={handleConfirmDelete}
+          >
+            削除する
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
     </>
   )

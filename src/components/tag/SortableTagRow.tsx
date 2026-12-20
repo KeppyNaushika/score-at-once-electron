@@ -5,17 +5,12 @@ import { useSortableRow } from "@/components/common/sortable-table/useSortableRo
 import { WithTooltip } from "@/components/common/WithTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import type { TagWithAllRelations } from "@/electron-src/lib/prisma/tag"
 import type { TagSubtotalGroupWithSubtotalGroup } from "@/electron-src/lib/prisma/tagSubtotalGroup"
 
 import { formatTagUsage } from "./tagUsage"
 
-/** タグ1行。掴んで並べ替え、色・編集・削除・紐づく小計点グループの展開 */
+/** タグ1行。掴んで並べ替え、編集・削除・紐づく小計点グループの展開。色は見せるだけ（変えるのは編集の窓） */
 export function SortableTagRow({
   tag,
   expanded,
@@ -43,19 +38,11 @@ export function SortableTagRow({
       <div className="flex items-center gap-3 px-3 py-2">
         <DragHandle dragHandleProps={dragHandleProps} />
         {tag.color && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                className="h-4 w-4 shrink-0 cursor-pointer rounded-full border transition-transform hover:scale-125"
-                style={{ backgroundColor: tag.color }}
-                onClick={() => onEdit(tag)}
-              />
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={5}>
-              クリックして色を変更
-            </TooltipContent>
-          </Tooltip>
+          <span
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 rounded-full border"
+            style={{ backgroundColor: tag.color }}
+          />
         )}
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{tag.name}</div>
@@ -81,7 +68,9 @@ export function SortableTagRow({
             variant="ghost"
             size="sm"
             className={`h-7 w-7 p-0 ${expanded ? "text-primary" : ""}`}
-            onClick={() => onToggleSubtotalGroups(tag)}
+            aria-label={`${tag.name}の紐づく小計点グループを表示`}
+            aria-expanded={expanded}
+            onPress={() => onToggleSubtotalGroups(tag)}
           >
             <ListTree className="h-3.5 w-3.5" />
           </Button>
@@ -90,7 +79,8 @@ export function SortableTagRow({
           variant="ghost"
           size="sm"
           className="h-7 w-7 p-0"
-          onClick={() => onEdit(tag)}
+          aria-label={`${tag.name}を編集`}
+          onPress={() => onEdit(tag)}
         >
           <SquarePen className="h-3.5 w-3.5" />
         </Button>
@@ -98,7 +88,8 @@ export function SortableTagRow({
           variant="ghost"
           size="sm"
           className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-          onClick={() => onDelete(tag)}
+          aria-label={`${tag.name}を削除`}
+          onPress={() => onDelete(tag)}
         >
           <Trash className="h-3.5 w-3.5" />
         </Button>

@@ -1,10 +1,8 @@
 "use client"
 
-import Link from "next/link"
-
 import { useBrowserStorageStatus } from "@/app/(app)/settings/hooks/useBrowserStorageStatus"
 import { CautionNotice } from "@/components/common/CautionNotice"
-import { Button } from "@/components/ui/button"
+import { Button, LinkButton } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import {
   formatStorageBytes,
@@ -53,8 +51,8 @@ export function BrowserStorageSection() {
             </CautionNotice>
             <Button
               variant="outline"
-              disabled={isRequesting}
-              onClick={() => void requestPersistence()}
+              isDisabled={isRequesting}
+              onPress={() => void requestPersistence()}
             >
               保護を頼む
             </Button>
@@ -85,9 +83,9 @@ export function BrowserStorageSection() {
           {"データ書き出しで .sao に書き出したファイルは、このブラウザの外に残ります。" +
             "別のPCや、デスクトップ版でも読み込めます。"}
         </p>
-        <Button asChild variant="outline">
-          <Link href="/data-export">データ書き出しを開く</Link>
-        </Button>
+        <LinkButton href="/data-export" variant="outline">
+          データ書き出しを開く
+        </LinkButton>
       </section>
     </div>
   )

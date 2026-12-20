@@ -2,11 +2,13 @@
 
 import { CircleCheck } from "lucide-react"
 import Head from "next/head"
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import AnswerGridView from "@/components/exams/07-score-at-once/ScoringGrid/AnswerGridView"
+import { FINALIZE_KEYBOARD_HELP_SECTIONS } from "@/components/exams/07-score-at-once/ScoringMain/constants/keyboardShortcuts"
 import { useShortcutContext } from "@/components/exams/07-score-at-once/ScoringMain/contexts/ShortcutProvider"
 import { ShortcutProvider } from "@/components/exams/07-score-at-once/ScoringMain/contexts/ShortcutProvider"
+import { KeyboardHelpDialog } from "@/components/exams/07-score-at-once/ScoringMain/KeyboardHelpDialog"
 import PartialScoreModal from "@/components/exams/07-score-at-once/ScoringMain/PartialScoreModal"
 import { FinalizeSidePanel } from "@/components/exams/08-finalize/FinalizeSidePanel"
 import { useFinalizeScreen } from "@/components/exams/08-finalize/hooks/useFinalizeScreen"
@@ -32,6 +34,7 @@ function ScoreFinalizeContent() {
   const currentUser = useCurrentUser()
   const { keyBindings } = useShortcutContext()
   const screen = useFinalizeScreen(examId)
+  const [showKeyboardHelp, setShowKeyboardHelp] = useState(false)
   const {
     exam,
     summary,
@@ -148,6 +151,18 @@ function ScoreFinalizeContent() {
       <Head>
         <title>{`採点確定 - ${exam?.examName ?? "試験"}`}</title>
       </Head>
+
+      {/*
+        07 と同じ操作の帯。キーはボタンのツールチップにも添えているが、
+        タッチでは開かないので、ここから一覧で読めるようにする
+      */}
+      <div className="flex shrink-0 items-center justify-end gap-2 border-b px-3 py-2">
+        <KeyboardHelpDialog
+          showKeyboardHelp={showKeyboardHelp}
+          onShowKeyboardHelpChange={setShowKeyboardHelp}
+          sections={FINALIZE_KEYBOARD_HELP_SECTIONS}
+        />
+      </div>
 
       <div className="relative flex h-full min-h-0 flex-1 overflow-hidden">
         <div className="min-w-0 flex-1">{renderMain()}</div>

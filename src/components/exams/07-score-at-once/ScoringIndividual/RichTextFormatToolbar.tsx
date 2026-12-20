@@ -43,7 +43,7 @@ export function RichTextFormatToolbar({
           label={`太字 (${primaryKeyLabel}+B)`}
           size="sm"
           variant={isBold ? "default" : "ghost"}
-          onClick={onBold}
+          onPress={onBold}
         >
           <Bold className="h-4 w-4" />
         </TooltipButton>
@@ -51,7 +51,7 @@ export function RichTextFormatToolbar({
           label={`斜体 (${primaryKeyLabel}+I)`}
           size="sm"
           variant={isItalic ? "default" : "ghost"}
-          onClick={onItalic}
+          onPress={onItalic}
         >
           <Italic className="h-4 w-4" />
         </TooltipButton>
@@ -59,7 +59,7 @@ export function RichTextFormatToolbar({
           label={`下線 (${primaryKeyLabel}+U)`}
           size="sm"
           variant={isUnderline ? "default" : "ghost"}
-          onClick={onUnderline}
+          onPress={onUnderline}
         >
           <Underline className="h-4 w-4" />
         </TooltipButton>
@@ -73,7 +73,7 @@ export function RichTextFormatToolbar({
           label="フォントサイズを小さく"
           size="sm"
           variant="ghost"
-          onClick={onFontSizeDecrease}
+          onPress={onFontSizeDecrease}
         >
           <AArrowDown className="h-4 w-4" />
         </TooltipButton>
@@ -82,7 +82,7 @@ export function RichTextFormatToolbar({
           label="フォントサイズを大きく"
           size="sm"
           variant="ghost"
-          onClick={onFontSizeIncrease}
+          onPress={onFontSizeIncrease}
         >
           <AArrowUp className="h-4 w-4" />
         </TooltipButton>
@@ -96,8 +96,9 @@ export function RichTextFormatToolbar({
           <Button
             size="sm"
             variant="ghost"
-            onClick={onMathInline}
+            onPress={onMathInline}
             className="text-xs"
+            aria-label="インライン数式"
           >
             $x$
           </Button>
@@ -106,8 +107,9 @@ export function RichTextFormatToolbar({
           <Button
             size="sm"
             variant="ghost"
-            onClick={onMathBlock}
+            onPress={onMathBlock}
             className="text-xs"
+            aria-label="ブロック数式"
           >
             $$
           </Button>

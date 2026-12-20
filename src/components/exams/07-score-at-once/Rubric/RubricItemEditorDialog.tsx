@@ -5,7 +5,6 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -50,11 +49,13 @@ interface RubricItemEditorDialogProps {
  */
 export function RubricItemEditorDialog(props: RubricItemEditorDialogProps) {
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-w-lg">
-        {/* 開くたびに中身を作り直す（前に書きかけた値を持ち越さない） */}
-        {props.open && <RubricItemEditorForm {...props} />}
-      </DialogContent>
+    <Dialog
+      isOpen={props.open}
+      onOpenChange={props.onOpenChange}
+      className="max-w-lg"
+    >
+      {/* 開くたびに中身を作り直す（前に書きかけた値を持ち越さない） */}
+      {props.open && <RubricItemEditorForm {...props} />}
     </Dialog>
   )
 }
@@ -166,7 +167,7 @@ function RubricItemEditorForm({
                 size="sm"
                 variant={effectKind === kind ? "default" : "outline"}
                 aria-pressed={effectKind === kind}
-                onClick={() => setEffectKind(kind)}
+                onPress={() => setEffectKind(kind)}
               >
                 {EFFECT_KIND_LABELS[kind]}
               </Button>
@@ -199,7 +200,7 @@ function RubricItemEditorForm({
                     size="sm"
                     variant={setStatus === status ? "default" : "outline"}
                     aria-pressed={setStatus === status}
-                    onClick={() => setSetStatus(status)}
+                    onPress={() => setSetStatus(status)}
                   >
                     {setStatusButtonLabel(status)}
                   </Button>
@@ -220,25 +221,29 @@ function RubricItemEditorForm({
                       const colors = scaleLevelColorsAt(order)
                       const isSelected = setScaleLevelId === scaleLevel.id
                       return (
-                        <Button
+                        // Button は title を受け取らないので、包む要素に付ける
+                        <span
                           key={scaleLevel.id}
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          aria-pressed={isSelected}
                           title={scaleLevel.description || undefined}
-                          className={isSelected ? "ring-2 ring-gray-800" : ""}
-                          style={{
-                            backgroundColor: colors.bg,
-                            color: colors.text,
-                          }}
-                          onClick={() => setSetScaleLevelId(scaleLevel.id)}
                         >
-                          {scaleLevel.label}
-                          <span className="text-[10px] opacity-80">
-                            {scaleLevel.score}点
-                          </span>
-                        </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            aria-pressed={isSelected}
+                            className={isSelected ? "ring-2 ring-gray-800" : ""}
+                            style={{
+                              backgroundColor: colors.bg,
+                              color: colors.text,
+                            }}
+                            onPress={() => setSetScaleLevelId(scaleLevel.id)}
+                          >
+                            {scaleLevel.label}
+                            <span className="text-[10px] opacity-80">
+                              {scaleLevel.score}点
+                            </span>
+                          </Button>
+                        </span>
                       )
                     })}
                   </div>
@@ -290,10 +295,10 @@ function RubricItemEditorForm({
       </div>
 
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <Button variant="outline" onPress={() => onOpenChange(false)}>
           やめる
         </Button>
-        <Button onClick={() => void handleSave()} disabled={isSaving}>
+        <Button onPress={() => void handleSave()} isDisabled={isSaving}>
           保存
         </Button>
       </DialogFooter>

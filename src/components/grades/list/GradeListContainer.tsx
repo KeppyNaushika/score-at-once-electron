@@ -164,7 +164,7 @@ export function GradeListContainer() {
       entityListToolbarActions({
         create: entityListCreateAction({
           label: "新規作成",
-          onClick: () => void handleCreate(),
+          onPress: () => void handleCreate(),
           disabled: createGrade.isPending,
         }),
         archiveImport: importToolbarAction,
@@ -221,8 +221,8 @@ export function GradeListContainer() {
           action: (
             <Button
               variant="outline"
-              onClick={() => void handleCreate()}
-              disabled={createGrade.isPending}
+              onPress={() => void handleCreate()}
+              isDisabled={createGrade.isPending}
             >
               <Plus className="mr-2 h-4 w-4" />
               最初の成績算出を作成

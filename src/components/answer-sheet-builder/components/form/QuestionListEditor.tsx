@@ -60,17 +60,19 @@ export function QuestionListEditor({
           <div className="flex items-center gap-1.5">
             <span className="text-xs whitespace-nowrap">大問</span>
             <Select
-              value={labelPresets?.major ?? ""}
-              onValueChange={(preset) =>
-                actions.applyLabelPreset("major", preset)
-              }
+              aria-label="大問の既定の番号"
+              value={labelPresets?.major ?? null}
+              placeholder="選択..."
+              onChange={(key) => {
+                if (key !== null) actions.applyLabelPreset("major", String(key))
+              }}
             >
               <SelectTrigger className="h-7 w-28 text-xs">
-                <SelectValue placeholder="選択..." />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {MAJOR_QUESTION_LABEL_PRESETS.map((preset) => (
-                  <SelectItem key={preset} value={preset} className="text-xs">
+                  <SelectItem key={preset} id={preset} className="text-xs">
                     {presetShortLabel(preset)}
                   </SelectItem>
                 ))}
@@ -80,17 +82,19 @@ export function QuestionListEditor({
           <div className="flex items-center gap-1.5">
             <span className="text-xs whitespace-nowrap">小問</span>
             <Select
-              value={labelPresets?.sub ?? ""}
-              onValueChange={(preset) =>
-                actions.applyLabelPreset("sub", preset)
-              }
+              aria-label="小問の既定の番号"
+              value={labelPresets?.sub ?? null}
+              placeholder="選択..."
+              onChange={(key) => {
+                if (key !== null) actions.applyLabelPreset("sub", String(key))
+              }}
             >
               <SelectTrigger className="h-7 w-32 text-xs">
-                <SelectValue placeholder="選択..." />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {SUB_QUESTION_LABEL_PRESETS.map((preset) => (
-                  <SelectItem key={preset} value={preset} className="text-xs">
+                  <SelectItem key={preset} id={preset} className="text-xs">
                     {presetShortLabel(preset)}
                   </SelectItem>
                 ))}
@@ -100,17 +104,20 @@ export function QuestionListEditor({
           <div className="flex items-center gap-1.5">
             <span className="text-xs whitespace-nowrap">枝問</span>
             <Select
-              value={labelPresets?.branch ?? ""}
-              onValueChange={(preset) =>
-                actions.applyLabelPreset("branch", preset)
-              }
+              aria-label="枝問の既定の番号"
+              value={labelPresets?.branch ?? null}
+              placeholder="選択..."
+              onChange={(key) => {
+                if (key !== null)
+                  actions.applyLabelPreset("branch", String(key))
+              }}
             >
               <SelectTrigger className="h-7 w-32 text-xs">
-                <SelectValue placeholder="選択..." />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {BRANCH_QUESTION_LABEL_PRESETS.map((preset) => (
-                  <SelectItem key={preset} value={preset} className="text-xs">
+                  <SelectItem key={preset} id={preset} className="text-xs">
                     {presetShortLabel(preset)}
                   </SelectItem>
                 ))}
@@ -128,7 +135,7 @@ export function QuestionListEditor({
           variant="outline"
           size="sm"
           className="h-7 text-xs"
-          onClick={actions.addMajorQuestion}
+          onPress={actions.addMajorQuestion}
         >
           <Plus className="mr-1 h-3 w-3" />
           大問追加

@@ -6,7 +6,6 @@ import { AuditLogMenuItem } from "@/components/common/AuditLogMenuItem"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -42,14 +41,12 @@ export function EntityOverviewActionsMenu({
   deleteAction,
 }: EntityOverviewActionsMenuProps) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" aria-label="その他の操作">
-          <EllipsisVertical className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={onExportArchive}>
+    <DropdownMenuTrigger>
+      <Button variant="outline" size="sm" aria-label="その他の操作">
+        <EllipsisVertical className="h-4 w-4" />
+      </Button>
+      <DropdownMenu placement="bottom end">
+        <DropdownMenuItem onAction={onExportArchive} textValue=".sao 書き出し">
           <FileArchive />
           .sao 書き出し
         </DropdownMenuItem>
@@ -58,7 +55,8 @@ export function EntityOverviewActionsMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              onClick={deleteAction.onSelect}
+              onAction={deleteAction.onSelect}
+              textValue={deleteAction.label}
               variant="destructive"
             >
               <Trash />
@@ -66,7 +64,7 @@ export function EntityOverviewActionsMenu({
             </DropdownMenuItem>
           </>
         )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   )
 }

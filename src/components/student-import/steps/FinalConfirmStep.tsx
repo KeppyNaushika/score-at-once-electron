@@ -120,7 +120,7 @@ export function FinalConfirmStep({ wizard, onExecute }: FinalConfirmStepProps) {
       </div>
 
       <div className="flex justify-center pt-4">
-        <Button onClick={onExecute} size="lg">
+        <Button onPress={onExecute} size="lg">
           取り込みを実行
         </Button>
       </div>

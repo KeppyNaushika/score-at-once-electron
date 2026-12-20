@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { FileImage, FileText } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -31,6 +31,7 @@ interface AnswerSheetExportViewProps {
 export function AnswerSheetExportView({
   definitionId,
 }: AnswerSheetExportViewProps) {
+  const separateFilesLabelId = useId()
   const currentUser = useCurrentUser()
   const { exportPdf, exportPng, isExporting } = useAnswerSheetExport()
   const [dpi, setDpi] = useState(300)
@@ -84,7 +85,11 @@ export function AnswerSheetExportView({
 
       <div className="flex items-center justify-between rounded-lg border p-3">
         <div>
-          <Label htmlFor="separate-files" className="text-sm">
+          <Label
+            id={separateFilesLabelId}
+            htmlFor="separate-files"
+            className="text-sm"
+          >
             解答用紙と模範解答を別のファイルにする
           </Label>
           <p className="text-xs text-muted-foreground">
@@ -95,8 +100,9 @@ export function AnswerSheetExportView({
         </div>
         <Switch
           id="separate-files"
-          checked={separateFiles}
-          onCheckedChange={(checked) =>
+          aria-labelledby={separateFilesLabelId}
+          isSelected={separateFiles}
+          onChange={(checked) =>
             setPreference({ key: "asbExportSeparateFiles", value: checked })
           }
         />
@@ -105,8 +111,8 @@ export function AnswerSheetExportView({
       <Button
         variant="outline"
         className="h-12 w-full justify-start gap-3"
-        disabled={isExporting}
-        onClick={() => exportPdf(definition, { separateFiles })}
+        isDisabled={isExporting}
+        onPress={() => exportPdf(definition, { separateFiles })}
       >
         <FileText className="h-5 w-5 text-red-500" />
         <div className="text-left">
@@ -119,8 +125,8 @@ export function AnswerSheetExportView({
         <Button
           variant="outline"
           className="h-12 w-full justify-start gap-3"
-          disabled={isExporting || dpi < 72}
-          onClick={() => exportPng(definition, dpi, { separateFiles })}
+          isDisabled={isExporting || dpi < 72}
+          onPress={() => exportPng(definition, dpi, { separateFiles })}
         >
           <FileImage className="h-5 w-5 text-blue-500" />
           <div className="text-left">

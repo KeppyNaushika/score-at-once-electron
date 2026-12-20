@@ -1,15 +1,10 @@
 "use client"
 
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Button as AriaButton } from "react-aria-components"
+
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip } from "@/components/ui/tooltip"
 import type { GradeItemResult } from "@/types/grade.types"
 
 import { alignColumn, fmt, NumCell } from "./BreakdownCells"
@@ -96,22 +91,17 @@ export function GradeItemBreakdownPopover({
   )
 
   return (
-    <Popover>
+    <PopoverTrigger>
       {/* 表のマスを横切るたびに出ないよう、少し待ってから出す */}
-      <Tooltip delayDuration={CELL_TOOLTIP_DELAY_MS}>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={`w-12 cursor-pointer text-right text-xs tabular-nums hover:underline ${colorClass}`}
-            >
-              {pctText}
-            </button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent>クリックで内訳を表示</TooltipContent>
-      </Tooltip>
-      <PopoverContent className="w-160 p-3" align="start">
+      <TooltipTriggerIgnoringRestoredFocus delay={CELL_TOOLTIP_DELAY_MS}>
+        <AriaButton
+          className={`w-12 cursor-pointer text-right text-xs tabular-nums hover:underline ${colorClass}`}
+        >
+          {pctText}
+        </AriaButton>
+        <Tooltip>クリックで内訳を表示</Tooltip>
+      </TooltipTriggerIgnoringRestoredFocus>
+      <Popover className="w-160 p-3" placement="bottom start">
         <p className="mb-1 text-xs font-semibold">{itemResult.gradeItemName}</p>
         <p className="mb-2 text-[10px] text-muted-foreground">
           換算 = (素点 ÷ 配点) × 換算配点 ※欠点は除外／平均・標準偏差 =
@@ -139,27 +129,20 @@ export function GradeItemBreakdownPopover({
                 >
                   <td className="py-1 pr-1">
                     {sourceScore.isEstimated && sourceScore.estimation ? (
-                      <Popover>
-                        <Tooltip delayDuration={CELL_TOOLTIP_DELAY_MS}>
-                          <TooltipTrigger asChild>
-                            <PopoverTrigger asChild>
-                              <button
-                                type="button"
-                                className="cursor-pointer text-left text-amber-600 hover:underline"
-                              >
-                                {sourceScore.dataSourceName}
-                                <span className="ml-0.5">*</span>
-                              </button>
-                            </PopoverTrigger>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            クリックで推定の計算式を表示
-                          </TooltipContent>
-                        </Tooltip>
-                        <PopoverContent className="w-lg p-0" align="start">
+                      <PopoverTrigger>
+                        <TooltipTriggerIgnoringRestoredFocus
+                          delay={CELL_TOOLTIP_DELAY_MS}
+                        >
+                          <AriaButton className="cursor-pointer text-left text-amber-600 hover:underline">
+                            {sourceScore.dataSourceName}
+                            <span className="ml-0.5">*</span>
+                          </AriaButton>
+                          <Tooltip>クリックで推定の計算式を表示</Tooltip>
+                        </TooltipTriggerIgnoringRestoredFocus>
+                        <Popover className="w-lg p-0" placement="bottom start">
                           <EstimationExplain sourceScore={sourceScore} />
-                        </PopoverContent>
-                      </Popover>
+                        </Popover>
+                      </PopoverTrigger>
                     ) : (
                       sourceScore.dataSourceName
                     )}
@@ -204,7 +187,7 @@ export function GradeItemBreakdownPopover({
             </tr>
           </tfoot>
         </table>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }

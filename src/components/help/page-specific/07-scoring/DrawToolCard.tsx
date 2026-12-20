@@ -2,7 +2,7 @@
 
 import { Hand } from "lucide-react"
 
-import { Kbd } from "@/components/ui/kbd"
+import { TinyOutlinedKbd } from "@/components/common/TinyKbd"
 import { useScoringStatusColors } from "@/hooks/07-score-at-once/useScoringStatusColors"
 
 import { withHelp07Variables } from "./utils"
@@ -186,7 +186,7 @@ export function DrawToolCard({
       <div className="text-center">
         <div className="flex items-center justify-center gap-1.5">
           <span className="text-sm font-semibold text-gray-800">{name}</span>
-          <Kbd variant="tinyOutlined">{keyLabel}</Kbd>
+          <TinyOutlinedKbd>{keyLabel}</TinyOutlinedKbd>
         </div>
         <div className="mt-0.5 text-xs leading-snug text-gray-500">{desc}</div>
       </div>

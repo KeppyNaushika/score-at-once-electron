@@ -26,8 +26,9 @@ export function OMRMarkerSettings({
           OMRマーカー
         </h3>
         <Switch
-          checked={config.enabled}
-          onCheckedChange={(enabled) => onUpdate({ enabled })}
+          aria-label="OMRマーカー"
+          isSelected={config.enabled}
+          onChange={(enabled) => onUpdate({ enabled })}
         />
       </div>
 

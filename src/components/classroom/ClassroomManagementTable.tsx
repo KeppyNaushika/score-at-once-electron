@@ -187,18 +187,25 @@ export default function ClassroomManagementTable() {
 
   const visibilityFilter = (
     <Select
+      aria-label="表示設定で絞り込む"
       value={filterVisibility}
-      onValueChange={(value) => {
-        if (isOneOf(VISIBILITY_FILTERS, value)) setFilterVisibility(value)
+      placeholder="表示設定"
+      onChange={(key) => {
+        if (key !== null) {
+          const visibilityFilterKey = String(key)
+          if (isOneOf(VISIBILITY_FILTERS, visibilityFilterKey)) {
+            setFilterVisibility(visibilityFilterKey)
+          }
+        }
       }}
     >
       <SelectTrigger size="sm" className="w-36 rounded-lg">
-        <SelectValue placeholder="表示設定" />
+        <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="visible">表示中の学級</SelectItem>
-        <SelectItem value="hidden">非表示の学級</SelectItem>
-        <SelectItem value="all">すべて</SelectItem>
+        <SelectItem id="visible">表示中の学級</SelectItem>
+        <SelectItem id="hidden">非表示の学級</SelectItem>
+        <SelectItem id="all">すべて</SelectItem>
       </SelectContent>
     </Select>
   )
@@ -235,7 +242,7 @@ export default function ClassroomManagementTable() {
       priority: 80,
       icon: Plus,
       label: "学級追加",
-      onClick: handleAddNewClassroom,
+      onPress: handleAddNewClassroom,
     }),
   ]
   if (selectedClassroomIds.size > 0) {
@@ -248,7 +255,7 @@ export default function ClassroomManagementTable() {
         label: exportClassroomsExcel.isPending
           ? "出力中..."
           : `Excel出力（${selectedClassroomIds.size}学級）`,
-        onClick: handleExportExcel,
+        onPress: handleExportExcel,
         disabled: exportClassroomsExcel.isPending,
       })
     )

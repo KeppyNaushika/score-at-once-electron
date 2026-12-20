@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import type {
-  BorderLineStyle,
   GlobalSettings,
   MultiColumnConfig,
   PaperSettings,
@@ -42,8 +41,9 @@ export function MultiColumnSettings({
       <div className="flex items-center justify-between">
         <Label className="text-xs font-semibold">段組み</Label>
         <Switch
-          checked={multiColumn.enabled}
-          onCheckedChange={(enabled) => update({ enabled })}
+          aria-label="段組み"
+          isSelected={multiColumn.enabled}
+          onChange={(enabled) => update({ enabled })}
         />
       </div>
 
@@ -57,15 +57,18 @@ export function MultiColumnSettings({
           <div>
             <Label className="text-xs">段数</Label>
             <Select
-              value={String(multiColumn.columnCount)}
-              onValueChange={(v) => update({ columnCount: Number(v) as 2 | 3 })}
+              aria-label="段数"
+              value={multiColumn.columnCount}
+              onChange={(key) => {
+                if (key === 2 || key === 3) update({ columnCount: key })
+              }}
             >
               <SelectTrigger className="h-8 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="2">2段</SelectItem>
-                <SelectItem value="3">3段</SelectItem>
+                <SelectItem id={2}>2段</SelectItem>
+                <SelectItem id={3}>3段</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -82,21 +85,28 @@ export function MultiColumnSettings({
           <div>
             <Label className="text-xs">仕切り線</Label>
             <Select
+              aria-label="仕切り線"
               value={multiColumn.dividerLine ?? "none"}
-              onValueChange={(v) =>
-                update({
-                  dividerLine: v === "none" ? null : (v as BorderLineStyle),
-                })
-              }
+              onChange={(key) => {
+                if (key === "none") {
+                  update({ dividerLine: null })
+                } else if (
+                  key === "solid" ||
+                  key === "dashed" ||
+                  key === "dotted"
+                ) {
+                  update({ dividerLine: key })
+                }
+              }}
             >
               <SelectTrigger className="h-8 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">なし</SelectItem>
-                <SelectItem value="solid">実線</SelectItem>
-                <SelectItem value="dashed">破線</SelectItem>
-                <SelectItem value="dotted">点線</SelectItem>
+                <SelectItem id="none">なし</SelectItem>
+                <SelectItem id="solid">実線</SelectItem>
+                <SelectItem id="dashed">破線</SelectItem>
+                <SelectItem id="dotted">点線</SelectItem>
               </SelectContent>
             </Select>
           </div>

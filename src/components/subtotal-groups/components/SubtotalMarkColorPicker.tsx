@@ -4,11 +4,7 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { InlineColorPicker } from "@/components/ui/color-picker"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { OVERLAY_COLOR_PRESETS } from "@/types/scoringOverlay.types"
 
@@ -35,33 +31,31 @@ export function SubtotalMarkColorPicker({
   const [open, setOpen] = useState(false)
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 gap-2 px-2"
-          aria-label="採点マークの色を選択"
+    <PopoverTrigger isOpen={open} onOpenChange={setOpen}>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-9 gap-2 px-2"
+        aria-label="採点マークの色を選択"
+      >
+        <span
+          className="h-5 w-5 shrink-0 rounded border bg-background"
+          style={
+            markColor === null
+              ? NO_COLOR_SWATCH_STYLE
+              : { backgroundColor: markColor }
+          }
+        />
+        <span
+          className={cn(
+            "w-16 text-left text-xs",
+            markColor === null ? "text-muted-foreground" : "font-mono"
+          )}
         >
-          <span
-            className="h-5 w-5 shrink-0 rounded border bg-background"
-            style={
-              markColor === null
-                ? NO_COLOR_SWATCH_STYLE
-                : { backgroundColor: markColor }
-            }
-          />
-          <span
-            className={cn(
-              "w-16 text-left text-xs",
-              markColor === null ? "text-muted-foreground" : "font-mono"
-            )}
-          >
-            {markColor ?? "色なし"}
-          </span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto space-y-3" align="end">
+          {markColor ?? "色なし"}
+        </span>
+      </Button>
+      <Popover className="w-auto space-y-3" placement="bottom end">
         <InlineColorPicker
           value={markColor ?? ""}
           onChange={onChange}
@@ -71,8 +65,8 @@ export function SubtotalMarkColorPicker({
           type="button"
           variant="outline"
           size="sm"
-          disabled={markColor === null}
-          onClick={() => {
+          isDisabled={markColor === null}
+          onPress={() => {
             onChange(null)
             setOpen(false)
           }}
@@ -83,7 +77,7 @@ export function SubtotalMarkColorPicker({
           />
           色なし（試験全体の色で描く）
         </Button>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }

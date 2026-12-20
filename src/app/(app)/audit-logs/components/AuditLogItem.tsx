@@ -6,11 +6,7 @@ import { GuardedLink } from "@/components/common/GuardedLink"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { getAuditActionDef } from "@/lib/shared/auditActions"
 import type { AuditLogRow, AuditMetadata } from "@/types/auditLog.types"
 
@@ -162,17 +158,15 @@ export function AuditLogItem({
           （updatedAt）で、一覧の並び（auditQuery.ts）も同じ時刻で決まる */}
       <div className="flex shrink-0 items-center gap-2">
         {hasChanges && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-7 px-2">
-                <ChevronDown className="h-4 w-4" />
-                <span className="ml-1 text-xs">変更内容</span>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-96">
+          <PopoverTrigger>
+            <Button variant="ghost" size="sm" className="h-7 px-2">
+              <ChevronDown className="h-4 w-4" />
+              <span className="ml-1 text-xs">変更内容</span>
+            </Button>
+            <Popover placement="bottom end" className="w-96">
               <ChangeDiff metadata={metadata} />
-            </PopoverContent>
-          </Popover>
+            </Popover>
+          </PopoverTrigger>
         )}
         <span
           className="w-20 text-right text-xs text-muted-foreground"

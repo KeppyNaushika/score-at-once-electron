@@ -4,7 +4,6 @@ import { useState } from "react"
 
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -35,27 +34,26 @@ export function UnifiedArchiveExportDialog({
 
   return (
     <Dialog
-      open={open}
+      isOpen={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && isExporting) return
         onOpenChange(nextOpen)
       }}
+      className="flex max-h-[90vh] min-w-4xl flex-col gap-0 p-0 *:data-[slot=dialog]:min-h-0 *:data-[slot=dialog]:flex-1 *:data-[slot=dialog]:flex-col"
     >
-      <DialogContent className="flex max-h-[90vh] min-w-4xl flex-col gap-0 p-0">
-        <DialogHeader className="border-b bg-muted/30 px-6 py-4">
-          <DialogTitle className="text-xl font-semibold">
-            .sao 書き出し
-          </DialogTitle>
-          <DialogDescription>
-            選んだものと、それに関連するデータをまとめて1つのファイルに書き出します。
-          </DialogDescription>
-        </DialogHeader>
-        <UnifiedArchiveExportPanel
-          initialSelection={initialSelection}
-          onExportingChange={setIsExporting}
-          onClose={() => onOpenChange(false)}
-        />
-      </DialogContent>
+      <DialogHeader className="border-b bg-muted/30 px-6 py-4">
+        <DialogTitle className="text-xl font-semibold">
+          .sao 書き出し
+        </DialogTitle>
+        <DialogDescription>
+          選んだものと、それに関連するデータをまとめて1つのファイルに書き出します。
+        </DialogDescription>
+      </DialogHeader>
+      <UnifiedArchiveExportPanel
+        initialSelection={initialSelection}
+        onExportingChange={setIsExporting}
+        onClose={() => onOpenChange(false)}
+      />
     </Dialog>
   )
 }

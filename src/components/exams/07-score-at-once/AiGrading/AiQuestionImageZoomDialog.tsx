@@ -7,7 +7,6 @@ import type { KeyboardEvent } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -44,15 +43,16 @@ export function AiQuestionImageZoomDialog({
   }
 
   return (
-    <Dialog
-      open={index !== null}
-      onOpenChange={(open) => {
-        if (!open) onIndexChange(null)
-      }}
-    >
-      <DialogContent
+    // Dialog は onKeyDown を受けないので、外側で受ける。React のキーイベントは
+    // portal の中から React の親へ伝わるので、開いた直後に窓そのものへフォーカスが
+    // あっても ← → が届く。置き場所の DOM に箱を作らないよう display: contents にする。
+    <div className="contents" onKeyDown={handleKeyDown}>
+      <Dialog
+        isOpen={index !== null}
+        onOpenChange={(open) => {
+          if (!open) onIndexChange(null)
+        }}
         className="max-h-[95vh] max-w-5xl overflow-y-auto"
-        onKeyDown={handleKeyDown}
       >
         <DialogHeader>
           <DialogTitle>
@@ -67,8 +67,8 @@ export function AiQuestionImageZoomDialog({
             variant="outline"
             size="icon"
             aria-label="前の画像"
-            disabled={!canGoPrevious}
-            onClick={() => index !== null && onIndexChange(index - 1)}
+            isDisabled={!canGoPrevious}
+            onPress={() => index !== null && onIndexChange(index - 1)}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -90,13 +90,13 @@ export function AiQuestionImageZoomDialog({
             variant="outline"
             size="icon"
             aria-label="次の画像"
-            disabled={!canGoNext}
-            onClick={() => index !== null && onIndexChange(index + 1)}
+            isDisabled={!canGoNext}
+            onPress={() => index !== null && onIndexChange(index + 1)}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </Dialog>
+    </div>
   )
 }

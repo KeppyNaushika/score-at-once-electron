@@ -3,6 +3,7 @@
 import { Gavel, PanelsTopLeft, RefreshCw, SquarePen } from "lucide-react"
 
 import { GuardedLink } from "@/components/common/GuardedLink"
+import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
 import type { ScaleQuestionState } from "@/components/exams/07-score-at-once/ScaleLevel/hooks/useScaleScoringGate"
 import NavigationControls from "@/components/exams/07-score-at-once/ScoringSidePanel/NavigationControls"
 import QuestionNavigator from "@/components/exams/07-score-at-once/ScoringSidePanel/QuestionNavigator"
@@ -19,6 +20,7 @@ import type {
 } from "@/components/exams/08-finalize/types"
 import { Button } from "@/components/ui/button"
 import { examWorkflowSteps, workflowStepHref } from "@/lib/shared/workflowSteps"
+import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
 import type { QuestionAnswerRegionRow } from "@/queries/cropRegion"
 import type {
   ExamDecisionSummary,
@@ -114,6 +116,7 @@ export function FinalizeSidePanel({
   onDecisionCommentChange,
   onDecisionCommentCommit,
 }: FinalizeSidePanelProps) {
+  const { keyBindings } = useKeyBindings()
   const pendingCount =
     (summary?.conflictCount ?? 0) + (summary?.staleCount ?? 0)
 
@@ -144,12 +147,15 @@ export function FinalizeSidePanel({
         icon={Gavel}
         title="裁定"
         rightElement={
-          <ShortcutTooltip description="一覧を更新" keys={["R"]}>
+          <ShortcutTooltip
+            description="一覧を更新"
+            keys={[formatKeyForDisplay(keyBindings["filter.refresh"])]}
+          >
             <Button
               variant="ghost"
               size="sm"
               className="h-6 px-1"
-              onClick={onRefresh}
+              onPress={onRefresh}
               aria-label="一覧を更新"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -238,7 +244,7 @@ export function FinalizeSidePanel({
                     ? button.activeClassName
                     : "text-gray-500"
                 }`}
-                onClick={() => onToggleFilter(button.reason)}
+                onPress={() => onToggleFilter(button.reason)}
               >
                 {button.label} {countOf(button.reason)}
               </Button>
@@ -269,7 +275,7 @@ export function FinalizeSidePanel({
         }
       >
         <DecisionVerdictButtons
-          disabled={readOnlyReason !== null || selectedCount === 0}
+          readOnlyReason={readOnlyReason}
           selectedCount={selectedCount}
           onDecide={onDecide}
           scaleQuestion={scaleQuestion}

@@ -179,7 +179,7 @@ export function BoundaryEditor({ gradeId, gradeItem }: BoundaryEditorProps) {
       )}
 
       <div className="flex items-center gap-3">
-        <Button variant="outline" size="sm" onClick={addRow}>
+        <Button variant="outline" size="sm" onPress={addRow}>
           <Plus className="mr-1 h-3 w-3" />
           行を追加
         </Button>
@@ -262,7 +262,7 @@ function BoundaryRow({
         variant="ghost"
         size="icon"
         className="h-8 w-8 text-destructive"
-        onClick={() => onRemove(boundary)}
+        onPress={() => onRemove(boundary)}
       >
         <Trash className="h-3 w-3" />
       </TooltipButton>

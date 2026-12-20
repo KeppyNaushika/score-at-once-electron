@@ -91,6 +91,8 @@ export interface FilePreviewCellProps {
   hasExistingAnswer?: boolean
   allowOverwrite?: boolean
   isCorrecting?: boolean
+  // 補正スキップの理由を開くボタンを出すか（ドラッグ中の複製では押せないので出さない）
+  showsCorrectionSkipReason?: boolean
 }
 
 // アップロード（方式A）専用の並べ替えセル props。
@@ -139,6 +141,8 @@ export interface TableHeaderProps {
   markerCorrectionEnabled?: boolean
   markerCorrectionAvailable?: boolean
   markerDiagnostics?: string
+  // upload のみ: マスに置かれた答案のうち OMR マーカー補正をスキップした数
+  markerCorrectionSkippedCount?: number
   onMarkerCorrectionChange?: (enabled: boolean) => void
 }
 

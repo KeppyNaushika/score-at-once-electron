@@ -6,7 +6,6 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -32,20 +31,19 @@ export function AiQuestionPdfPageDialog({
 }: AiQuestionPdfPageDialogProps) {
   return (
     <Dialog
-      open={choice !== null}
+      isOpen={choice !== null}
       onOpenChange={(open) => {
         if (!open) onChoose(new Set())
       }}
+      className="max-h-[90vh] max-w-3xl overflow-y-auto"
     >
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
-        {choice && (
-          <PageChoiceForm
-            key={choice.fileName}
-            choice={choice}
-            onChoose={onChoose}
-          />
-        )}
-      </DialogContent>
+      {choice && (
+        <PageChoiceForm
+          key={choice.fileName}
+          choice={choice}
+          onChoose={onChoose}
+        />
+      )}
     </Dialog>
   )
 }
@@ -85,12 +83,14 @@ function PageChoiceForm({
           const isChosen = chosenKeys.has(page.key)
           return (
             <li key={page.key}>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 aria-pressed={isChosen}
-                onClick={() => toggle(page.key)}
-                className={`w-full rounded border-2 p-1 text-xs ${
-                  isChosen ? "border-blue-600 bg-blue-50" : "border-transparent"
+                onPress={() => toggle(page.key)}
+                className={`block h-auto w-full rounded border-2 p-1 text-xs font-normal whitespace-normal ${
+                  isChosen
+                    ? "border-blue-600 bg-blue-50 hover:bg-blue-50"
+                    : "border-transparent hover:bg-transparent"
                 }`}
               >
                 <Image
@@ -105,18 +105,18 @@ function PageChoiceForm({
                   {page.label}
                   {isChosen && "（選択中）"}
                 </span>
-              </button>
+              </Button>
             </li>
           )
         })}
       </ul>
       <DialogFooter>
-        <Button variant="outline" onClick={() => onChoose(new Set())}>
+        <Button variant="outline" onPress={() => onChoose(new Set())}>
           やめる
         </Button>
         <Button
-          onClick={() => onChoose(chosenKeys)}
-          disabled={chosenKeys.size === 0}
+          onPress={() => onChoose(chosenKeys)}
+          isDisabled={chosenKeys.size === 0}
         >
           {chosenKeys.size} ページを切り出しへ
         </Button>

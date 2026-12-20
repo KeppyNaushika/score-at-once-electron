@@ -1,19 +1,21 @@
 "use client"
 
+import { CornerDownLeftIcon, Loader2Icon } from "lucide-react"
+import { type FormEvent, type KeyboardEvent, useState } from "react"
+
 import {
-  PromptInput,
-  PromptInputBody,
-  PromptInputFooter,
-  type PromptInputMessage,
-  PromptInputSelect,
-  PromptInputSelectContent,
-  PromptInputSelectItem,
-  PromptInputSelectTrigger,
-  PromptInputSelectValue,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  PromptInputTools,
-} from "@/components/ai-elements/prompt-input"
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 import type { AiGradingQuestionRow } from "./utils/aiProposals"
 
@@ -40,50 +42,93 @@ export function AiChatComposer({
   isSending,
   onSubmit,
 }: AiChatComposerProps) {
-  const submit = async (message: PromptInputMessage) => {
-    const text = message.text.trim()
-    if (text === "") return
-    await onSubmit(text)
+  const [draft, setDraft] = useState("")
+  /** 日本語入力の変換中（変換を確定する Enter で送らないため） */
+  const [isComposing, setIsComposing] = useState(false)
+
+  const send = async () => {
+    const text = draft.trim()
+    if (text === "" || isSending) return
+    // 送ったらすぐ欄を空ける（送っている間も次の発言を書ける）
+    setDraft("")
+    try {
+      await onSubmit(text)
+    } catch {
+      // 送れなかったら、まだ何も書き足していなければ書いた発言を戻す（書き直さずに送り直せる）
+      setDraft((current) => (current === "" ? text : current))
+    }
   }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void send()
+  }
+
+  // Enter で送る。Shift+Enter は改行、変換中の Enter は変換の確定
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== "Enter") return
+    if (isComposing || event.nativeEvent.isComposing) return
+    if (event.shiftKey) return
+    event.preventDefault()
+    void send()
+  }
+
   return (
     <div className="space-y-1">
-      <PromptInput onSubmit={submit}>
-        <PromptInputBody>
-          <PromptInputTextarea
+      <form className="w-full" onSubmit={handleSubmit}>
+        <InputGroup className="overflow-hidden">
+          <InputGroupTextarea
             aria-label="AI への発言"
             placeholder="採点の基準を伝える（例：誤字は1字まで許す）"
+            className="field-sizing-content max-h-48 min-h-16"
+            value={draft}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onKeyDown={handleKeyDown}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={() => setIsComposing(false)}
           />
-        </PromptInputBody>
-        <PromptInputFooter>
-          <PromptInputTools>
-            <PromptInputSelect
-              value={targetQuestionId ?? ALL_QUESTIONS}
-              onValueChange={(value) =>
-                onTargetQuestionIdChange(value === ALL_QUESTIONS ? null : value)
-              }
+          <InputGroupAddon align="block-end" className="justify-between gap-1">
+            <div className="flex items-center gap-1">
+              <Select
+                aria-label="発言を向ける設問"
+                value={targetQuestionId ?? ALL_QUESTIONS}
+                onChange={(selectedKey) => {
+                  if (selectedKey === null) return
+                  const questionId = String(selectedKey)
+                  onTargetQuestionIdChange(
+                    questionId === ALL_QUESTIONS ? null : questionId
+                  )
+                }}
+              >
+                <SelectTrigger className="border-none bg-transparent font-medium text-muted-foreground shadow-none transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem id={ALL_QUESTIONS}>すべての設問</SelectItem>
+                  {questions.map((question) => (
+                    <SelectItem key={question.id} id={question.id}>
+                      {question.cropRegion.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <InputGroupButton
+              type="submit"
+              size="icon-sm"
+              variant="default"
+              aria-label="送る"
+              isDisabled={isSending}
             >
-              <PromptInputSelectTrigger aria-label="発言を向ける設問">
-                <PromptInputSelectValue />
-              </PromptInputSelectTrigger>
-              <PromptInputSelectContent>
-                <PromptInputSelectItem value={ALL_QUESTIONS}>
-                  すべての設問
-                </PromptInputSelectItem>
-                {questions.map((question) => (
-                  <PromptInputSelectItem key={question.id} value={question.id}>
-                    {question.cropRegion.label}
-                  </PromptInputSelectItem>
-                ))}
-              </PromptInputSelectContent>
-            </PromptInputSelect>
-          </PromptInputTools>
-          <PromptInputSubmit
-            aria-label="送る"
-            status={isSending ? "submitted" : undefined}
-            disabled={isSending}
-          />
-        </PromptInputFooter>
-      </PromptInput>
+              {isSending ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <CornerDownLeftIcon className="size-4" />
+              )}
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </form>
     </div>
   )
 }

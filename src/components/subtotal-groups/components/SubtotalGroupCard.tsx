@@ -35,7 +35,8 @@ export function SubtotalGroupCard({
             <Button
               variant="ghost"
               size="sm"
-              onClick={onEdit}
+              aria-label={`「${group.name}」を編集`}
+              onPress={onEdit}
               className="h-8 w-8 p-0"
             >
               <SquarePen className="h-4 w-4" />
@@ -43,7 +44,8 @@ export function SubtotalGroupCard({
             <Button
               variant="ghost"
               size="sm"
-              onClick={onDelete}
+              aria-label={`「${group.name}」を削除`}
+              onPress={onDelete}
               className="h-8 w-8 p-0 text-destructive hover:text-destructive"
             >
               <Trash className="h-4 w-4" />

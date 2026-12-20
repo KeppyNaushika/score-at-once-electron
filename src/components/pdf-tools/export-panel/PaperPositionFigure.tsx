@@ -27,7 +27,7 @@ export default function PaperPositionFigure({
       role="img"
       aria-label={label}
       className={cn(
-        "block shrink-0 rounded-[2px] border border-primary-foreground/70 p-px",
+        "block shrink-0 rounded-xs border border-primary-foreground/70 p-px",
         isLandscape ? "h-4 w-5.5" : "h-5.5 w-4"
       )}
     >

@@ -47,17 +47,20 @@ export function AiPendingConfirmations({
       aria-label="答え待ちの確認"
       className="max-h-[45vh] overflow-y-auto rounded-xl border bg-muted/40 p-3 text-sm"
     >
-      <Tabs value={activeId} onValueChange={setSelectedId}>
+      <Tabs
+        selectedKey={activeId}
+        onSelectionChange={(key) => setSelectedId(String(key))}
+      >
         <TabsList className="h-auto flex-wrap">
           {pending.map(({ question, confirmation }) => (
-            <TabsTrigger key={confirmation.id} value={confirmation.id}>
+            <TabsTrigger key={confirmation.id} id={confirmation.id}>
               {showsQuestionLabel && `${question.cropRegion.label}・`}
               {confirmation.title}
             </TabsTrigger>
           ))}
         </TabsList>
         {pending.map(({ question, confirmation }) => (
-          <TabsContent key={confirmation.id} value={confirmation.id}>
+          <TabsContent key={confirmation.id} id={confirmation.id}>
             <AiConfirmationBody
               question={question}
               confirmation={confirmation}

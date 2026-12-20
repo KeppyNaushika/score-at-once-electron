@@ -70,8 +70,8 @@ export function PageNavigation({
         <Button
           variant="outline"
           size="sm"
-          onClick={goToPreviousPage}
-          disabled={isLoading || isSaving || currentIndex === 0}
+          onPress={goToPreviousPage}
+          isDisabled={isLoading || isSaving || currentIndex === 0}
           aria-label="前のページ"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -79,16 +79,24 @@ export function PageNavigation({
 
         {/* ページ選択ドロップダウン */}
         <Select
-          value={selectedMasterImage?.id ?? ""}
-          onValueChange={onImageChange}
-          disabled={isLoading || isSaving}
+          value={selectedMasterImage?.id ?? null}
+          onChange={(selectedKey) => {
+            if (selectedKey !== null) onImageChange(String(selectedKey))
+          }}
+          isDisabled={isLoading || isSaving}
+          placeholder="ページを選択"
+          aria-label="ページ"
         >
           <SelectTrigger className="w-50">
-            <SelectValue placeholder="ページを選択" />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {masterImages.map((masterImage) => (
-              <SelectItem key={masterImage.id} value={masterImage.id}>
+              <SelectItem
+                key={masterImage.id}
+                id={masterImage.id}
+                textValue={`ページ ${masterImage.pageNumber}`}
+              >
                 ページ {masterImage.pageNumber}
               </SelectItem>
             ))}
@@ -99,8 +107,8 @@ export function PageNavigation({
         <Button
           variant="outline"
           size="sm"
-          onClick={goToNextPage}
-          disabled={
+          onPress={goToNextPage}
+          isDisabled={
             isLoading || isSaving || currentIndex === masterImages.length - 1
           }
           aria-label="次のページ"

@@ -2,7 +2,7 @@
 
 import type { MasterAnswerGalleryProps } from "@/components/exams/01-upload/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 import { MasterAnswerCard } from "./MasterAnswerCard"
 
@@ -60,7 +60,6 @@ export function MasterAnswerGallery({
               />
             ))}
           </div>
-          <ScrollBar orientation="horizontal" />
         </ScrollArea>
       </CardContent>
     </Card>

@@ -244,7 +244,7 @@ function FinalizeHarness() {
           : ""}
       </span>
       <DecisionVerdictButtons
-        disabled={finalizeScreen.readOnlyReason !== null}
+        readOnlyReason={finalizeScreen.readOnlyReason}
         selectedCount={finalizeScreen.selectedIds.size}
         onDecide={finalizeScreen.decide}
         scaleQuestion={finalizeScreen.scaleQuestion}

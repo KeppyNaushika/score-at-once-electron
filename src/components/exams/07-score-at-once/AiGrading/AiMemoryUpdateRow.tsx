@@ -1,13 +1,10 @@
 "use client"
 
 import { BookmarkPlus } from "lucide-react"
+import { Focusable } from "react-aria-components"
 
 import { Button } from "@/components/ui/button"
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card"
+import { HoverCard, HoverCardTrigger } from "@/components/ui/hover-card"
 import { Spinner } from "@/components/ui/spinner"
 import type { AiPricing } from "@/electron-src/lib/aiGrading/providerCredentialStore"
 import { formatUsd, summarizeRunCosts } from "@/lib/aiUsageCost"
@@ -78,8 +75,8 @@ export function AiMemoryUpdateRow({
 
   return (
     <div className="space-y-1" data-testid="ai-memory-update">
-      <HoverCard openDelay={200}>
-        <HoverCardTrigger asChild>
+      <HoverCardTrigger delay={200}>
+        <Focusable>
           <div
             className="flex cursor-default items-start gap-2 rounded px-1 py-0.5 text-xs text-muted-foreground hover:bg-muted/60"
             tabIndex={0}
@@ -120,20 +117,20 @@ export function AiMemoryUpdateRow({
               {formatChatTime(update.endedAt ?? update.createdAt, now)}
             </span>
           </div>
-        </HoverCardTrigger>
-        <HoverCardContent align="start" className="w-96 space-y-1 text-xs">
+        </Focusable>
+        <HoverCard placement="bottom start" className="w-96 space-y-1 text-xs">
           {details.map((detail) => (
             <p key={detail}>{detail}</p>
           ))}
-        </HoverCardContent>
-      </HoverCard>
+        </HoverCard>
+      </HoverCardTrigger>
       {update.status === "proposed" && (
         <div className="flex gap-2 pl-6">
           <Button
             type="button"
             size="sm"
-            disabled={isBusy}
-            onClick={() => onApply(update.id)}
+            isDisabled={isBusy}
+            onPress={() => onApply(update.id)}
           >
             {isAddOnly ? "追加する" : "変える"}
           </Button>
@@ -141,8 +138,8 @@ export function AiMemoryUpdateRow({
             type="button"
             size="sm"
             variant="ghost"
-            disabled={isBusy}
-            onClick={() => onDismiss(update.id)}
+            isDisabled={isBusy}
+            onPress={() => onDismiss(update.id)}
           >
             {isAddOnly ? "追加しない" : "変えない"}
           </Button>

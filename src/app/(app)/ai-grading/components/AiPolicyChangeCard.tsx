@@ -76,10 +76,10 @@ export function AiPolicyChangeCard({
       </ul>
       {state === "open" && (
         <div className="flex justify-end gap-1 pt-1">
-          <Button size="sm" variant="ghost" onClick={onDismiss}>
+          <Button size="sm" variant="ghost" onPress={onDismiss}>
             適用しない
           </Button>
-          <Button size="sm" disabled={isApplying} onClick={onApply}>
+          <Button size="sm" isDisabled={isApplying} onPress={onApply}>
             適用する
           </Button>
         </div>

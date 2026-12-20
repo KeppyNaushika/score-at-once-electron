@@ -1,18 +1,29 @@
+import { cn } from "cn"
 import * as React from "react"
+import {
+  Cell as CellPrimitive,
+  type CellProps,
+  Column as ColumnPrimitive,
+  type ColumnProps,
+  Row as RowPrimitive,
+  type RowProps,
+  Table as TablePrimitive,
+  TableBody as TableBodyPrimitive,
+  type TableBodyProps,
+  TableFooter as TableFooterPrimitive,
+  type TableFooterProps,
+  TableHeader as TableHeaderPrimitive,
+  type TableHeaderProps,
+  type TableProps,
+} from "react-aria-components"
 
-import { cn } from "@/lib/utils"
-
-interface TableProps extends React.ComponentProps<"table"> {
-  wrapperClassName?: string
-}
-
-function Table({ className, wrapperClassName, ...props }: TableProps) {
+function Table({ className, ...props }: TableProps) {
   return (
     <div
       data-slot="table-container"
-      className={cn("relative w-full overflow-auto", wrapperClassName)}
+      className="relative w-full overflow-x-auto"
     >
-      <table
+      <TablePrimitive
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
@@ -21,9 +32,9 @@ function Table({ className, wrapperClassName, ...props }: TableProps) {
   )
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+function TableHeader<T>({ className, ...props }: TableHeaderProps<T>) {
   return (
-    <thead
+    <TableHeaderPrimitive
       data-slot="table-header"
       className={cn("[&_tr]:border-b", className)}
       {...props}
@@ -31,19 +42,22 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   )
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+function TableBody<T>({ className, ...props }: TableBodyProps<T>) {
   return (
-    <tbody
+    <TableBodyPrimitive
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn(
+        "data-empty:h-24 data-empty:text-center [&_tr:last-child]:border-0",
+        className
+      )}
       {...props}
     />
   )
 }
 
-function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
+function TableFooter<T>({ className, ...props }: TableFooterProps<T>) {
   return (
-    <tfoot
+    <TableFooterPrimitive
       data-slot="table-footer"
       className={cn(
         "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
@@ -54,12 +68,12 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   )
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+function TableRow<T>({ className, ...props }: RowProps<T>) {
   return (
-    <tr
+    <RowPrimitive
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors duration-150 hover:bg-muted/40 data-[state=selected]:bg-muted",
+        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted data-selected:bg-muted",
         className
       )}
       {...props}
@@ -67,14 +81,12 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+function TableHead({ className, ...props }: ColumnProps) {
   return (
-    <th
+    <ColumnPrimitive
       data-slot="table-head"
       className={cn(
-        "h-12 px-4 text-left align-middle font-medium whitespace-nowrap text-foreground",
-        "bg-card first:rounded-tl-lg last:rounded-tr-lg",
-        "has-[[role=checkbox]]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground has-data-[slot=checkbox]:pr-0 has-[[role=checkbox]]:pr-0",
         className
       )}
       {...props}
@@ -82,13 +94,12 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({ className, ...props }: CellProps) {
   return (
-    <td
+    <CellPrimitive
       data-slot="table-cell"
       className={cn(
-        "px-4 py-3.5 align-middle whitespace-nowrap",
-        "has-[[role=checkbox]]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
+        "p-2 align-middle whitespace-nowrap has-data-[slot=checkbox]:pr-0 has-[[role=checkbox]]:pr-0",
         className
       )}
       {...props}
@@ -99,11 +110,14 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 function TableCaption({
   className,
   ...props
-}: React.ComponentProps<"caption">) {
+}: React.ComponentProps<"figcaption">) {
   return (
-    <caption
+    <figcaption
       data-slot="table-caption"
-      className={cn("mt-4 text-sm text-muted-foreground", className)}
+      className={cn(
+        "mt-4 text-center text-sm text-muted-foreground",
+        className
+      )}
       {...props}
     />
   )

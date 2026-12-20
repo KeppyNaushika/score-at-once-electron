@@ -53,25 +53,27 @@ export function ListPaginationFooter({
       <span className="text-sm text-muted-foreground">
         {total} 件中 {firstRowNumber}〜{lastRowNumber} 件
       </span>
+      {/*
+        選択肢の id は件数そのもの（数）と「自動」（文字）。どちらでもない値は来ないが、
+        `Key` は型の上では何でも入るので、合わないものは捨てる
+      */}
       <Select
-        value={
-          pageSizeChoice === AUTO_PAGE_SIZE
-            ? AUTO_PAGE_SIZE
-            : String(pageSizeChoice)
-        }
-        onValueChange={(value) =>
-          onPageSizeChoiceChange(
-            value === AUTO_PAGE_SIZE ? AUTO_PAGE_SIZE : Number(value)
-          )
-        }
+        aria-label="1ページの件数"
+        value={pageSizeChoice}
+        onChange={(key) => {
+          if (key === AUTO_PAGE_SIZE) onPageSizeChoiceChange(AUTO_PAGE_SIZE)
+          else if (typeof key === "number") onPageSizeChoiceChange(key)
+        }}
       >
         <SelectTrigger className="w-32">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={AUTO_PAGE_SIZE}>自動（{pageSize} 件）</SelectItem>
+          <SelectItem id={AUTO_PAGE_SIZE} textValue={`自動（${pageSize} 件）`}>
+            自動（{pageSize} 件）
+          </SelectItem>
           {LIST_PAGE_SIZES.map((size) => (
-            <SelectItem key={size} value={String(size)}>
+            <SelectItem key={size} id={size} textValue={`${size} 件ずつ`}>
               {size} 件ずつ
             </SelectItem>
           ))}

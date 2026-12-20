@@ -225,24 +225,27 @@ export function IntegrationItemRow({
 
       <div className="flex flex-col gap-2">
         <Select
-          value={selectedKind || undefined}
-          onValueChange={handleKindChange}
+          value={selectedKind || null}
+          onChange={(key) => {
+            if (key !== null) handleKindChange(String(key))
+          }}
+          placeholder="選択してください..."
+          aria-label={`${row.displayLabel}の扱い`}
         >
           <SelectTrigger
             className={cn(
               "w-full",
               selectedKind === "" && "border-amber-400 dark:border-amber-600"
             )}
-            aria-label={`${row.displayLabel}の扱い`}
           >
-            <SelectValue placeholder="選択してください..." />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {existingOptions.length > 0 && (
-              <SelectItem value="same_person">{labels.samePerson}</SelectItem>
+              <SelectItem id="same_person">{labels.samePerson}</SelectItem>
             )}
-            <SelectItem value="create_new">{labels.createNew}</SelectItem>
-            <SelectItem value="skip">{labels.skip}</SelectItem>
+            <SelectItem id="create_new">{labels.createNew}</SelectItem>
+            <SelectItem id="skip">{labels.skip}</SelectItem>
           </SelectContent>
         </Select>
 

@@ -11,7 +11,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -201,7 +200,7 @@ export function SyncSettingsPanel() {
           </p>
           <Button
             size="sm"
-            onClick={() => setPendingConsent({ kind: "consent-only" })}
+            onPress={() => setPendingConsent({ kind: "consent-only" })}
           >
             確認して同意する
           </Button>
@@ -213,7 +212,7 @@ export function SyncSettingsPanel() {
           <p className="text-sm text-amber-800">
             起動の設定を変えました。再起動すると切り替わります。
           </p>
-          <Button size="sm" onClick={() => void relaunch()}>
+          <Button size="sm" onPress={() => void relaunch()}>
             <RotateCw className="mr-2 h-4 w-4" />
             今すぐ再起動
           </Button>
@@ -278,8 +277,8 @@ export function SyncSettingsPanel() {
       {/* 手動同期 */}
       <div className="flex items-center gap-4">
         <Button
-          onClick={handleTriggerSync}
-          disabled={!isSharedRunning || status.state === "syncing"}
+          onPress={handleTriggerSync}
+          isDisabled={!isSharedRunning || status.state === "syncing"}
         >
           {status.state === "syncing" ? (
             <Spinner className="mr-2" />
@@ -317,57 +316,51 @@ export function SyncSettingsPanel() {
       />
 
       <AlertDialog
-        open={migrationSource !== null}
+        isOpen={migrationSource !== null}
         onOpenChange={(open) => {
           if (!open && !isMigratingToLocal) setMigrationSource(null)
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="warning">
-              <AlertDialogTitle>
-                ローカルモードへ移行しますか？
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription className="break-all whitespace-pre-line">
-              {`${migrationSource?.sharedFolderPath ?? ""}\n\nこの共有プロファイルのデータ（データベースと画像）を、このPCのローカルモードへ写します。移せるのは、ローカルモードにまだデータが無いときだけです。共有フォルダには何も書きません。まとめたい場合は、アーカイブの書き出しと取り込みを使ってください。`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isMigratingToLocal}>
-              キャンセル
-            </AlertDialogCancel>
-            <Button
-              disabled={isMigratingToLocal}
-              onClick={() => void handleMigrateToLocal()}
-            >
-              {isMigratingToLocal && <Spinner className="mr-2" />}
-              移行する
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="warning">
+            <AlertDialogTitle>ローカルモードへ移行しますか？</AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription className="break-all whitespace-pre-line">
+            {`${migrationSource?.sharedFolderPath ?? ""}\n\nこの共有プロファイルのデータ（データベースと画像）を、このPCのローカルモードへ写します。移せるのは、ローカルモードにまだデータが無いときだけです。共有フォルダには何も書きません。まとめたい場合は、アーカイブの書き出しと取り込みを使ってください。`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel isDisabled={isMigratingToLocal}>
+            キャンセル
+          </AlertDialogCancel>
+          <Button
+            isDisabled={isMigratingToLocal}
+            onPress={() => void handleMigrateToLocal()}
+          >
+            {isMigratingToLocal && <Spinner className="mr-2" />}
+            移行する
+          </Button>
+        </AlertDialogFooter>
       </AlertDialog>
 
       <AlertDialog
-        open={isRestartPromptOpen}
+        isOpen={isRestartPromptOpen}
         onOpenChange={setIsRestartPromptOpen}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="default">
-              <AlertDialogTitle>再起動して切り替えますか？</AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
-              起動するデータの設定を保存しました。切り替わるのは再起動したときです。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>あとで</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void relaunch()}>
-              今すぐ再起動
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="default">
+            <AlertDialogTitle>再起動して切り替えますか？</AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            起動するデータの設定を保存しました。切り替わるのは再起動したときです。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>あとで</AlertDialogCancel>
+          <AlertDialogAction onPress={() => void relaunch()}>
+            今すぐ再起動
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
 
       {/* スキーマバージョン不一致の通知 */}

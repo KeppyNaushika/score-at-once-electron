@@ -1,13 +1,12 @@
 "use client"
 
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -81,7 +80,12 @@ export function AiGradingStartDialog(props: AiGradingStartDialogProps) {
   }
 
   return (
-    <Dialog open={props.open} onOpenChange={handleOpenChange}>
+    <Dialog
+      isOpen={props.open}
+      onOpenChange={handleOpenChange}
+      isDismissable={false}
+      className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+    >
       {props.open && (
         <AiGradingStartForm
           {...props}
@@ -123,6 +127,8 @@ function AiGradingStartForm({
     () => new Set(initialCropRegionId ? [initialCropRegionId] : [])
   )
   const [includeScored, setIncludeScored] = useState(false)
+  const questionLabelIdPrefix = useId()
+  const includeScoredLabelId = useId()
   /** 設問ごとに変えた部分点の刻み（変えていない設問は「既定値」の刻み） */
   const [stepChoices, setStepChoices] = useState<
     ReadonlyMap<string, PartialScoreStep>
@@ -200,10 +206,7 @@ function AiGradingStartForm({
   }
 
   return (
-    <DialogContent
-      className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
-      onInteractOutside={(event) => event.preventDefault()}
-    >
+    <>
       <DialogHeader>
         <DialogTitle>AI採点を始める</DialogTitle>
         <DialogDescription>
@@ -223,15 +226,17 @@ function AiGradingStartForm({
               <li key={cropRegion.id} className="flex items-center gap-2">
                 <Checkbox
                   id={`ai-question-${cropRegion.id}`}
-                  checked={selectedIds.has(cropRegion.id)}
-                  onCheckedChange={(checked) => {
+                  aria-labelledby={`${questionLabelIdPrefix}-${cropRegion.id}`}
+                  isSelected={selectedIds.has(cropRegion.id)}
+                  onChange={(isSelected) => {
                     const next = new Set(selectedIds)
-                    if (checked === true) next.add(cropRegion.id)
+                    if (isSelected) next.add(cropRegion.id)
                     else next.delete(cropRegion.id)
                     setSelectedIds(next)
                   }}
                 />
                 <label
+                  id={`${questionLabelIdPrefix}-${cropRegion.id}`}
                   htmlFor={`ai-question-${cropRegion.id}`}
                   className="text-sm"
                 >
@@ -251,10 +256,11 @@ function AiGradingStartForm({
                   <li key={cropRegion.id} className="flex items-center gap-2">
                     <span className="w-16 text-sm">{cropRegion.label}</span>
                     <Select
+                      aria-label={`${cropRegion.label} の部分点の刻み`}
                       value={String(stepOf(cropRegion.id))}
-                      onValueChange={(value) => {
+                      onChange={(key) => {
                         const step = PARTIAL_SCORE_STEPS.find(
-                          (candidate) => String(candidate) === value
+                          (candidate) => String(candidate) === String(key)
                         )
                         if (step === undefined) return
                         setStepChoices((prev) =>
@@ -271,7 +277,11 @@ function AiGradingStartForm({
                       </SelectTrigger>
                       <SelectContent>
                         {PARTIAL_SCORE_STEPS.map((step) => (
-                          <SelectItem key={step} value={String(step)}>
+                          <SelectItem
+                            key={step}
+                            id={String(step)}
+                            textValue={`${step} 点`}
+                          >
                             {step} 点
                           </SelectItem>
                         ))}
@@ -285,10 +295,15 @@ function AiGradingStartForm({
           <div className="flex items-center gap-2">
             <Checkbox
               id="ai-include-scored"
-              checked={includeScored}
-              onCheckedChange={(checked) => setIncludeScored(checked === true)}
+              aria-labelledby={includeScoredLabelId}
+              isSelected={includeScored}
+              onChange={setIncludeScored}
             />
-            <label htmlFor="ai-include-scored" className="text-sm">
+            <label
+              id={includeScoredLabelId}
+              htmlFor="ai-include-scored"
+              className="text-sm"
+            >
               自分で採点済みの答案も AI採点する
             </label>
           </div>
@@ -321,10 +336,12 @@ function AiGradingStartForm({
             <div className="space-y-1">
               <Label>事業者</Label>
               <Select
-                value={provider ?? undefined}
-                onValueChange={(value) => {
+                aria-label="事業者"
+                value={provider}
+                placeholder="選んでください"
+                onChange={(key) => {
                   const next = unlockedProviders.find(
-                    (unlocked) => unlocked === value
+                    (unlocked) => unlocked === key
                   )
                   if (next) {
                     setProviderChoice(next)
@@ -333,11 +350,11 @@ function AiGradingStartForm({
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="選んでください" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {unlockedProviders.map((unlocked) => (
-                    <SelectItem key={unlocked} value={unlocked}>
+                    <SelectItem key={unlocked} id={unlocked}>
                       {PROVIDER_LABELS[unlocked]}
                     </SelectItem>
                   ))}
@@ -355,9 +372,11 @@ function AiGradingStartForm({
             <div className="space-y-1">
               <Label>推論の手間</Label>
               <Select
+                aria-label="推論の手間"
                 value={effort}
-                onValueChange={(value) => {
-                  if (isEffort(value)) setEffortChoice(value)
+                onChange={(key) => {
+                  const effortKey = String(key)
+                  if (isEffort(effortKey)) setEffortChoice(effortKey)
                 }}
               >
                 <SelectTrigger>
@@ -365,7 +384,7 @@ function AiGradingStartForm({
                 </SelectTrigger>
                 <SelectContent>
                   {Object.entries(EFFORT_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
+                    <SelectItem key={value} id={value}>
                       {label}
                     </SelectItem>
                   ))}
@@ -375,17 +394,18 @@ function AiGradingStartForm({
             <div className="space-y-1">
               <Label>送り方</Label>
               <Select
+                aria-label="送り方"
                 value={mode}
-                onValueChange={(value) =>
-                  setModeChoice(value === "batch" ? "batch" : "realtime")
+                onChange={(key) =>
+                  setModeChoice(key === "batch" ? "batch" : "realtime")
                 }
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="realtime">すぐに</SelectItem>
-                  <SelectItem value="batch">
+                  <SelectItem id="realtime">すぐに</SelectItem>
+                  <SelectItem id="batch">
                     バッチ（安い・時間がかかる）
                   </SelectItem>
                 </SelectContent>
@@ -396,14 +416,14 @@ function AiGradingStartForm({
       )}
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onPress={onClose}>
           やめる
         </Button>
         {step === "questions" ? (
           <Button
             type="button"
-            disabled={selectedIds.size === 0}
-            onClick={() => setStep("materials")}
+            isDisabled={selectedIds.size === 0}
+            onPress={() => setStep("materials")}
           >
             次へ
           </Button>
@@ -412,20 +432,20 @@ function AiGradingStartForm({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setStep("questions")}
+              onPress={() => setStep("questions")}
             >
               戻る
             </Button>
             <Button
               type="button"
-              disabled={!provider || model.trim() === "" || start.isPending}
-              onClick={startGrading}
+              isDisabled={!provider || model.trim() === "" || start.isPending}
+              onPress={startGrading}
             >
               採点を始める（{orderedSelectedIds.length}問）
             </Button>
           </>
         )}
       </DialogFooter>
-    </DialogContent>
+    </>
   )
 }

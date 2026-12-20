@@ -7,7 +7,6 @@ import { UserProfileFields } from "@/components/auth/UserProfileFields"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -66,36 +65,38 @@ export function UserEditModal({
   if (!user) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-106.25">
-        <DialogHeader>
-          <DialogTitle>ユーザー情報を編集</DialogTitle>
-          <DialogDescription>
-            ユーザー名と表示名を変更できます。
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <UserProfileFields
-            username={formData.username}
-            name={formData.name}
-            onUsernameChange={(username) =>
-              setFormData({ ...formData, username })
-            }
-            onNameChange={(name) => setFormData({ ...formData, name })}
-          />
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={handleClose}
+      className="sm:max-w-106.25"
+    >
+      <DialogHeader>
+        <DialogTitle>ユーザー情報を編集</DialogTitle>
+        <DialogDescription>
+          ユーザー名と表示名を変更できます。
+        </DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <UserProfileFields
+          username={formData.username}
+          name={formData.name}
+          onUsernameChange={(username) =>
+            setFormData({ ...formData, username })
+          }
+          onNameChange={(name) => setFormData({ ...formData, name })}
+        />
 
-          {error && <div className="text-sm text-red-500">{error}</div>}
+        {error && <div className="text-sm text-red-500">{error}</div>}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              キャンセル
-            </Button>
-            <Button type="submit" disabled={updateUser.isPending}>
-              {updateUser.isPending ? "更新中..." : "更新"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+        <DialogFooter>
+          <Button type="button" variant="outline" onPress={handleClose}>
+            キャンセル
+          </Button>
+          <Button type="submit" isDisabled={updateUser.isPending}>
+            {updateUser.isPending ? "更新中..." : "更新"}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   )
 }

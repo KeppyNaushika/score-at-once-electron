@@ -2,17 +2,14 @@
 
 import type { LucideIcon } from "lucide-react"
 import { Search, Tag, XIcon } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Label } from "@/components/ui/label"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { useFiscalYearStart } from "@/hooks/useFiscalYearStart"
 import { fiscalYearRange, type FiscalYearStart } from "@/lib/fiscalYear"
 import { cn } from "@/lib/utils"
@@ -96,30 +93,42 @@ export function MultiSelectFilterPanel({
   clearLabel?: string
 }) {
   const { options, selectedIds, onToggle, onClear } = config
+  // Checkbox はそれ自体が <label> なので外側を <label> で包まず、文字は htmlFor で結ぶ
+  const checkboxIdPrefix = useId()
+  const labelIdPrefix = useId()
   return (
     <>
       <div className="max-h-48 space-y-1 overflow-y-auto">
-        {options.map((option) => (
-          <label
-            key={option.id}
-            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-accent"
-          >
-            <Checkbox
-              checked={selectedIds.has(option.id)}
-              onCheckedChange={(checked) =>
-                onToggle(option.id, checked === true)
-              }
-            />
-            {option.name}
-          </label>
-        ))}
+        {options.map((option) => {
+          const checkboxId = `${checkboxIdPrefix}-${option.id}`
+          return (
+            <div
+              key={option.id}
+              className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-accent"
+            >
+              <Checkbox
+                id={checkboxId}
+                aria-labelledby={`${labelIdPrefix}-${option.id}`}
+                isSelected={selectedIds.has(option.id)}
+                onChange={(isSelected) => onToggle(option.id, isSelected)}
+              />
+              <Label
+                id={`${labelIdPrefix}-${option.id}`}
+                htmlFor={checkboxId}
+                className="flex-1 cursor-pointer leading-normal font-normal"
+              >
+                {option.name}
+              </Label>
+            </div>
+          )
+        })}
       </div>
       {selectedIds.size > 0 && (
         <Button
           variant="ghost"
           size="sm"
           className="mt-1 w-full text-xs"
-          onClick={onClear}
+          onPress={onClear}
         >
           <XIcon className="mr-1 h-3 w-3" />
           {clearLabel}
@@ -141,31 +150,29 @@ function MultiSelectFilterButton({
 }) {
   if (config.options.length === 0) return null
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={
-            config.selectedIds.size > 0 ? "border-primary text-primary" : ""
-          }
-        >
-          <Icon className="mr-1.5 h-3.5 w-3.5" />
-          {label}
-          {config.selectedIds.size > 0 && (
-            <Badge
-              variant="secondary"
-              className="ml-1.5 h-5 min-w-5 px-1 text-xs"
-            >
-              {config.selectedIds.size}
-            </Badge>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-48 p-2" align="start">
+    <PopoverTrigger>
+      <Button
+        variant="outline"
+        size="sm"
+        className={
+          config.selectedIds.size > 0 ? "border-primary text-primary" : ""
+        }
+      >
+        <Icon className="mr-1.5 h-3.5 w-3.5" />
+        {label}
+        {config.selectedIds.size > 0 && (
+          <Badge
+            variant="secondary"
+            className="ml-1.5 h-5 min-w-5 px-1 text-xs"
+          >
+            {config.selectedIds.size}
+          </Badge>
+        )}
+      </Button>
+      <Popover className="w-48 gap-0 p-2" placement="bottom start">
         <MultiSelectFilterPanel config={config} />
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }
 
@@ -293,7 +300,7 @@ export function DateRangeFilterPanel({
             variant="outline"
             size="sm"
             className="h-7 flex-1 text-xs"
-            onClick={() => {
+            onPress={() => {
               const range = preset.toRange(new Date(), fiscalYearStart)
               onFromChange(range.from)
               onToChange(range.to)
@@ -320,7 +327,7 @@ export function DateRangeFilterPanel({
           variant="ghost"
           size="sm"
           className="w-full text-xs"
-          onClick={() => {
+          onPress={() => {
             onFromChange("")
             onToChange("")
           }}

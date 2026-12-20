@@ -19,11 +19,11 @@ export const ENTITY_LIST_CREATE_PRIORITY = 80
  */
 export function entityListCreateAction({
   label,
-  onClick,
+  onPress,
   disabled = false,
 }: {
   label: string
-  onClick: () => void
+  onPress: () => void
   disabled?: boolean
 }): ToolbarAction {
   return toolbarButtonAction({
@@ -31,7 +31,7 @@ export function entityListCreateAction({
     priority: ENTITY_LIST_CREATE_PRIORITY,
     icon: Plus,
     label,
-    onClick,
+    onPress,
     disabled,
   })
 }
@@ -60,7 +60,7 @@ export function entityListBulkUnifiedExportAction({
     priority: 50,
     icon: FileArchive,
     label: `.sao 書き出し（${selectedIds.size}件）`,
-    onClick: () => {
+    onPress: () => {
       const roots: Partial<Record<ArchiveRootTable, string[]>> = {}
       roots[rootTable] = [...selectedIds]
       openUnifiedExport({ roots })

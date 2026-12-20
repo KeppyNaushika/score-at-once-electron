@@ -25,7 +25,10 @@ interface PageCardActionsProps {
  * focus-within で出すと、クリックやドロップの後もフォーカスが残ったカードが
  * 暗いままになる。キーボードで来たとき（focus-visible）だけ出す。ポインタで
  * フォーカスしたカードでも R・Delete は効き、キーを押せば focus-visible になる。
- * ボタンは Tab で止まらない（キー操作はカードが受ける）
+ * ボタンは Tab で止まらない（キー操作はカードが受ける）。キーは一覧の上（OutputPreview）に出している。
+ *
+ * 素の <button> のままにしているのは、カードに付いた dnd-kit のドラッグをボタンの上からも
+ * 始められるようにするため（react-aria の Button は pointerdown の伝わりを止める）
  */
 export default function PageCardActions({
   disabled,
@@ -59,6 +62,7 @@ export default function PageCardActions({
         }}
         disabled={disabled}
         title="左に90°回転（Shift+R）"
+        aria-label="左に90°回転"
       >
         <RotateCcwSquare className={ICON_CLASS} />
       </button>
@@ -75,6 +79,7 @@ export default function PageCardActions({
         }}
         disabled={disabled}
         title="右に90°回転（R）"
+        aria-label="右に90°回転"
       >
         <RotateCwSquare className={ICON_CLASS} />
       </button>
@@ -88,6 +93,7 @@ export default function PageCardActions({
         }}
         disabled={disabled}
         title="除外（Delete）"
+        aria-label="除外"
       >
         <Trash className={ICON_CLASS} />
       </button>

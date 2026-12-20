@@ -38,8 +38,8 @@ export function FileSelectStep({ wizard }: FileSelectStepProps) {
 
       {/* ファイル選択ボタン */}
       <Button
-        onClick={selectFile}
-        disabled={state.isProcessing}
+        onPress={selectFile}
+        isDisabled={state.isProcessing}
         size="lg"
         className="h-12 gap-2 px-8 text-base"
       >

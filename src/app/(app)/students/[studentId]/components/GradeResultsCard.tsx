@@ -4,17 +4,17 @@ import { ChartColumn, ChevronRight, Lock } from "lucide-react"
 
 import type { useStudentGradeResults } from "@/app/(app)/students/[studentId]/hooks/useStudentGradeResults"
 import { GuardedLink } from "@/components/common/GuardedLink"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   gradeWorkflowSteps,
   workflowStepHref,
@@ -113,24 +113,34 @@ export function GradeResultsCard({
                   </p>
                 ) : (
                   <div className="overflow-hidden rounded-xl border border-border/50">
-                    <Table>
-                      <TableHeader className="bg-card">
-                        <TableRow className="hover:bg-transparent">
-                          <TableHead>成績評価項目</TableHead>
-                          <TableHead className="w-28">成績評価記号</TableHead>
-                          <TableHead className="w-36">得点</TableHead>
-                          <TableHead className="w-24">得点率</TableHead>
-                          <TableHead className="w-40" />
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
+                    <VegaNonReactAriaTable>
+                      <VegaNonReactAriaTableHeader className="bg-card">
+                        <VegaNonReactAriaTableRow className="hover:bg-transparent">
+                          <VegaNonReactAriaTableHead>
+                            成績評価項目
+                          </VegaNonReactAriaTableHead>
+                          <VegaNonReactAriaTableHead className="w-28">
+                            成績評価記号
+                          </VegaNonReactAriaTableHead>
+                          <VegaNonReactAriaTableHead className="w-36">
+                            得点
+                          </VegaNonReactAriaTableHead>
+                          <VegaNonReactAriaTableHead className="w-24">
+                            得点率
+                          </VegaNonReactAriaTableHead>
+                          <VegaNonReactAriaTableHead className="w-40" />
+                        </VegaNonReactAriaTableRow>
+                      </VegaNonReactAriaTableHeader>
+                      <VegaNonReactAriaTableBody>
                         {studentResult.gradeItemResults.map(
                           (gradeItemResult) => (
-                            <TableRow key={gradeItemResult.gradeItemId}>
-                              <TableCell className="font-medium">
+                            <VegaNonReactAriaTableRow
+                              key={gradeItemResult.gradeItemId}
+                            >
+                              <VegaNonReactAriaTableCell className="font-medium">
                                 {gradeItemResult.gradeItemName}
-                              </TableCell>
-                              <TableCell>
+                              </VegaNonReactAriaTableCell>
+                              <VegaNonReactAriaTableCell>
                                 {gradeItemResult.isExcluded ? (
                                   <span className="text-muted-foreground">
                                     —
@@ -147,23 +157,23 @@ export function GradeResultsCard({
                                     —
                                   </span>
                                 )}
-                              </TableCell>
-                              <TableCell className="tabular-nums">
+                              </VegaNonReactAriaTableCell>
+                              <VegaNonReactAriaTableCell className="tabular-nums">
                                 {gradeItemResult.isExcluded
                                   ? "—"
                                   : formatScore(
                                       gradeItemResult.weightedScore,
                                       gradeItemResult.weightedMaxScore
                                     )}
-                              </TableCell>
-                              <TableCell className="tabular-nums">
+                              </VegaNonReactAriaTableCell>
+                              <VegaNonReactAriaTableCell className="tabular-nums">
                                 {gradeItemResult.isExcluded
                                   ? "—"
                                   : formatPercentage(
                                       gradeItemResult.percentage
                                     )}
-                              </TableCell>
-                              <TableCell>
+                              </VegaNonReactAriaTableCell>
+                              <VegaNonReactAriaTableCell>
                                 <div className="flex flex-wrap gap-1">
                                   {gradeItemResult.isExcluded && (
                                     <Badge
@@ -207,12 +217,12 @@ export function GradeResultsCard({
                                       </Badge>
                                     )}
                                 </div>
-                              </TableCell>
-                            </TableRow>
+                              </VegaNonReactAriaTableCell>
+                            </VegaNonReactAriaTableRow>
                           )
                         )}
-                      </TableBody>
-                    </Table>
+                      </VegaNonReactAriaTableBody>
+                    </VegaNonReactAriaTable>
                   </div>
                 )}
               </section>

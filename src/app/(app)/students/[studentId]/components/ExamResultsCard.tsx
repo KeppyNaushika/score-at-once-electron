@@ -4,18 +4,18 @@ import { ClipboardList } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
 
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { scoreRatePercent } from "@/components/score-trend/scoreRate"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SortableTableHead } from "@/components/ui/SortableTableHead"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type { StudentExamResult } from "@/electron-src/lib/prisma/student"
 import { useTableSort } from "@/hooks/useTableSort"
 import { examWorkflowSteps, workflowStepHref } from "@/lib/shared/workflowSteps"
@@ -118,9 +118,9 @@ export function ExamResultsCard({ results }: ExamResultsCardProps) {
       <CardContent>
         {sortedData.length > 0 ? (
           <div className="overflow-hidden rounded-xl border border-border/50">
-            <Table>
-              <TableHeader className="bg-card">
-                <TableRow className="hover:bg-transparent">
+            <VegaNonReactAriaTable>
+              <VegaNonReactAriaTableHeader className="bg-card">
+                <VegaNonReactAriaTableRow className="hover:bg-transparent">
                   <SortableTableHead
                     sortKey="examName"
                     currentSortKey={sortConfig.key}
@@ -131,7 +131,7 @@ export function ExamResultsCard({ results }: ExamResultsCardProps) {
                   >
                     試験名
                   </SortableTableHead>
-                  <TableHead>タグ</TableHead>
+                  <VegaNonReactAriaTableHead>タグ</VegaNonReactAriaTableHead>
                   <SortableTableHead
                     sortKey="referenceDate"
                     currentSortKey={sortConfig.key}
@@ -152,12 +152,12 @@ export function ExamResultsCard({ results }: ExamResultsCardProps) {
                   >
                     得点
                   </SortableTableHead>
-                  <TableHead>状態</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  <VegaNonReactAriaTableHead>状態</VegaNonReactAriaTableHead>
+                </VegaNonReactAriaTableRow>
+              </VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableBody>
                 {sortedData.map(({ original: result }) => (
-                  <TableRow
+                  <VegaNonReactAriaTableRow
                     key={result.examId}
                     className="group cursor-pointer"
                     onClick={() =>
@@ -170,10 +170,10 @@ export function ExamResultsCard({ results }: ExamResultsCardProps) {
                       )
                     }
                   >
-                    <TableCell className="font-medium">
+                    <VegaNonReactAriaTableCell className="font-medium">
                       {result.examName}
-                    </TableCell>
-                    <TableCell>
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell>
                       {result.tags.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {result.tags.map((tag) => (
@@ -189,16 +189,20 @@ export function ExamResultsCard({ results }: ExamResultsCardProps) {
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
-                    </TableCell>
-                    <TableCell className="tabular-nums">
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="tabular-nums">
                       {formatDate(result.referenceDate)}
-                    </TableCell>
-                    <TableCell>{getScoreDisplay(result)}</TableCell>
-                    <TableCell>{getStatusBadge(result)}</TableCell>
-                  </TableRow>
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell>
+                      {getScoreDisplay(result)}
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell>
+                      {getStatusBadge(result)}
+                    </VegaNonReactAriaTableCell>
+                  </VegaNonReactAriaTableRow>
                 ))}
-              </TableBody>
-            </Table>
+              </VegaNonReactAriaTableBody>
+            </VegaNonReactAriaTable>
           </div>
         ) : (
           <div className="py-12 text-center text-muted-foreground">

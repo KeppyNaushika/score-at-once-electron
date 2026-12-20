@@ -2,23 +2,20 @@
 
 import type React from "react"
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
+import { Tooltip } from "@/components/ui/tooltip"
 
 interface WithTooltipProps {
   /** Tooltip に出す説明 */
   content: React.ReactNode
-  /** Tooltip を付ける要素（ref とイベントを受け取れる1要素） */
+  /** Tooltip を付ける要素（ref とイベントを受け取れる、フォーカスできる1要素） */
   children: React.ReactElement
   /** 出す向き（既定は上） */
-  side?: React.ComponentProps<typeof TooltipContent>["side"]
+  side?: "top" | "bottom" | "left" | "right"
   sideOffset?: number
 }
 
-/** 1つの要素に Tooltip を付ける。Tooltip・TooltipTrigger・TooltipContent の手書きを畳む */
+/** 1つの要素に Tooltip を付ける。TooltipTriggerIgnoringRestoredFocus・Tooltip の手書きを畳む */
 export function WithTooltip({
   content,
   children,
@@ -26,11 +23,11 @@ export function WithTooltip({
   sideOffset,
 }: WithTooltipProps) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} sideOffset={sideOffset}>
+    <TooltipTriggerIgnoringRestoredFocus>
+      {children}
+      <Tooltip placement={side} offset={sideOffset}>
         {content}
-      </TooltipContent>
-    </Tooltip>
+      </Tooltip>
+    </TooltipTriggerIgnoringRestoredFocus>
   )
 }

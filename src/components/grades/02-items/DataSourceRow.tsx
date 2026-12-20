@@ -2,14 +2,13 @@
 
 import { useMutation } from "@tanstack/react-query"
 import { Check, ExternalLink, Pencil, Trash, X } from "lucide-react"
-import Link from "next/link"
 import { useState } from "react"
 
 import ConfirmationModal from "@/components/common/ConfirmationModal"
 import { DragHandle, useSortableRow } from "@/components/common/sortable-table"
 import { TooltipButton } from "@/components/common/TooltipButton"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, LinkButton } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { GRADE_DATA_SOURCE_TYPE_LABEL } from "@/lib/shared/gradeReferenceMessages"
@@ -91,8 +90,9 @@ export function DataSourceRow({
         <div className="flex items-center gap-2">
           {batchMode && (
             <Checkbox
-              checked={selected}
-              onCheckedChange={() => onToggleSelect(dataSource.id)}
+              aria-label={`「${dataSource.name}」を選ぶ`}
+              isSelected={selected}
+              onChange={() => onToggleSelect(dataSource.id)}
             />
           )}
           <Input
@@ -118,7 +118,7 @@ export function DataSourceRow({
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            onClick={handleSave}
+            onPress={handleSave}
           >
             <Check className="h-4 w-4" />
           </TooltipButton>
@@ -128,7 +128,7 @@ export function DataSourceRow({
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            onClick={() => setEditing(false)}
+            onPress={() => setEditing(false)}
           >
             <X className="h-4 w-4" />
           </TooltipButton>
@@ -164,8 +164,9 @@ export function DataSourceRow({
         <DragHandle dragHandleProps={dragHandleProps} />
         {batchMode && (
           <Checkbox
-            checked={selected}
-            onCheckedChange={() => onToggleSelect(dataSource.id)}
+            aria-label={`「${dataSource.name}」を選ぶ`}
+            isSelected={selected}
+            onChange={() => onToggleSelect(dataSource.id)}
           />
         )}
         <Badge variant={isCoursework ? "secondary" : "default"}>
@@ -197,18 +198,19 @@ export function DataSourceRow({
               入力済み: {courseworkInput.enteredCount}/
               {courseworkInput.studentCount}名
             </span>
-            <Button asChild variant="ghost" size="sm" className="h-7">
-              <Link
-                href={workflowStepHref(
-                  `/coursework/${dataSource.courseworkItem.coursework.id}`,
-                  courseworkWorkflowSteps,
-                  "04-scores"
-                )}
-              >
-                <ExternalLink className="mr-1 h-3 w-3" />
-                資料を開く
-              </Link>
-            </Button>
+            <LinkButton
+              variant="ghost"
+              size="sm"
+              className="h-7"
+              href={workflowStepHref(
+                `/coursework/${dataSource.courseworkItem.coursework.id}`,
+                courseworkWorkflowSteps,
+                "04-scores"
+              )}
+            >
+              <ExternalLink className="mr-1 h-3 w-3" />
+              資料を開く
+            </LinkButton>
           </>
         )}
         <span className="text-xs text-muted-foreground">
@@ -220,7 +222,7 @@ export function DataSourceRow({
           variant="ghost"
           size="icon"
           className="h-7 w-7"
-          onClick={() => setEditing(true)}
+          onPress={() => setEditing(true)}
         >
           <Pencil className="h-3 w-3" />
         </TooltipButton>
@@ -228,7 +230,7 @@ export function DataSourceRow({
           variant="ghost"
           size="icon"
           className="h-7 w-7 text-destructive"
-          onClick={() => setIsDeleteConfirmOpen(true)}
+          onPress={() => setIsDeleteConfirmOpen(true)}
           aria-label={`データソース「${dataSource.name}」を外す`}
         >
           <Trash className="h-3 w-3" />

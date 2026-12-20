@@ -113,9 +113,9 @@ export default function StudentDetailPage() {
       priority: 60,
       icon: SquarePen,
       label: "編集",
-      onClick: handleEditStudentClick,
+      onPress: handleEditStudentClick,
     }),
-    toolbarDeleteAction({ onClick: () => setIsDeleteModalOpen(true) }),
+    toolbarDeleteAction({ onPress: () => setIsDeleteModalOpen(true) }),
   ]
 
   return (
@@ -143,19 +143,19 @@ export default function StudentDetailPage() {
 
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="container mx-auto max-w-6xl px-6 py-6">
-          <Tabs defaultValue="analytics">
+          <Tabs defaultSelectedKey="analytics">
             <TabsList className="mb-6 w-full">
-              <TabsTrigger value="analytics" className="flex-1">
+              <TabsTrigger id="analytics" className="flex-1">
                 <ChartColumn className="mr-1.5 h-4 w-4" />
                 成績分析
               </TabsTrigger>
-              <TabsTrigger value="membership" className="flex-1">
+              <TabsTrigger id="membership" className="flex-1">
                 <Users className="mr-1.5 h-4 w-4" />
                 学級の在籍
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="analytics">
+            <TabsContent id="analytics">
               {examResultsLoading ? (
                 <div className="flex items-center justify-center py-24">
                   <Spinner className="size-6" />
@@ -174,7 +174,7 @@ export default function StudentDetailPage() {
               )}
             </TabsContent>
 
-            <TabsContent value="membership">
+            <TabsContent id="membership">
               <MembershipsCard
                 student={student}
                 onAddMembership={handleAddMembership}

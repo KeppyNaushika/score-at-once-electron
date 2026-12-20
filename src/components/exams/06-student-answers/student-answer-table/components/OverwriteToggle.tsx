@@ -1,6 +1,7 @@
 "use client"
 
 import { TriangleAlert } from "lucide-react"
+import { useId } from "react"
 
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -14,14 +15,17 @@ export function OverwriteToggle({
   allowOverwrite,
   onAllowOverwriteChange,
 }: OverwriteToggleProps) {
+  const overwriteLabelId = useId()
   return (
     <div className="flex items-center gap-2">
       <Switch
         id="overwrite-toggle"
-        checked={allowOverwrite}
-        onCheckedChange={onAllowOverwriteChange}
+        aria-labelledby={overwriteLabelId}
+        isSelected={allowOverwrite}
+        onChange={onAllowOverwriteChange}
       />
       <Label
+        id={overwriteLabelId}
         htmlFor="overwrite-toggle"
         className="flex items-center gap-1 text-sm"
       >

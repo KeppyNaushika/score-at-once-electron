@@ -4,12 +4,7 @@ import { Circle, CircleCheck, CircleX } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { useIsWebRuntime } from "@/hooks/useIsWebRuntime"
@@ -150,252 +145,255 @@ export default function ExportProgressModal({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent
-        className={`transition-opacity duration-300 sm:max-w-md ${
-          isClosing ? "opacity-0" : "opacity-100"
-        }`}
-      >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {status === "processing" && (
-              <Spinner className="size-5 text-blue-600" />
-            )}
-            {status === "completed" && (
-              <CircleCheck className="h-5 w-5 text-green-600" />
-            )}
-            {status === "error" && <CircleX className="h-5 w-5 text-red-600" />}
-            PDF出力
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4">
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose()
+      }}
+      className={`transition-opacity duration-300 sm:max-w-md ${
+        isClosing ? "opacity-0" : "opacity-100"
+      }`}
+    >
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
           {status === "processing" && (
-            <>
-              {/* 全体プログレス */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>全体の進行状況</span>
-                  <span className="font-medium">{progress}%</span>
-                </div>
-                <Progress value={progress} className="h-3 w-full" />
+            <Spinner className="size-5 text-blue-600" />
+          )}
+          {status === "completed" && (
+            <CircleCheck className="h-5 w-5 text-green-600" />
+          )}
+          {status === "error" && <CircleX className="h-5 w-5 text-red-600" />}
+          PDF出力
+        </DialogTitle>
+      </DialogHeader>
+
+      <div className="space-y-4">
+        {status === "processing" && (
+          <>
+            {/* 全体プログレス */}
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>全体の進行状況</span>
+                <span className="font-medium">{progress}%</span>
               </div>
+              <Progress
+                aria-label="全体の進行状況"
+                value={progress}
+                className="h-3 w-full"
+              />
+            </div>
 
-              {/* フェーズインジケーター */}
-              <div className="flex items-center justify-center gap-1 text-xs">
-                {PHASES.map((phase, index) => {
-                  const isCompleted = index < currentPhaseIndex
-                  const isCurrent = index === currentPhaseIndex
-                  const isPending = index > currentPhaseIndex
+            {/* フェーズインジケーター */}
+            <div className="flex items-center justify-center gap-1 text-xs">
+              {PHASES.map((phase, index) => {
+                const isCompleted = index < currentPhaseIndex
+                const isCurrent = index === currentPhaseIndex
+                const isPending = index > currentPhaseIndex
 
-                  return (
-                    <div key={phase.id} className="flex items-center">
-                      <div
-                        className={`flex items-center gap-1 rounded-full px-2 py-1 ${
-                          isCurrent
-                            ? "bg-blue-100 font-medium text-blue-700"
-                            : isCompleted
-                              ? "bg-green-100 text-green-700"
-                              : "bg-gray-100 text-gray-400"
-                        }`}
-                      >
-                        {isCompleted && <CircleCheck className="h-3 w-3" />}
-                        {isCurrent && <Spinner className="size-3" />}
-                        {isPending && <Circle className="h-3 w-3" />}
-                        <span>{phase.label}</span>
-                      </div>
-                      {index < PHASES.length - 1 && (
-                        <div
-                          className={`mx-1 h-0.5 w-4 ${
-                            index < currentPhaseIndex
-                              ? "bg-green-400"
-                              : "bg-gray-200"
-                          }`}
-                        />
-                      )}
+                return (
+                  <div key={phase.id} className="flex items-center">
+                    <div
+                      className={`flex items-center gap-1 rounded-full px-2 py-1 ${
+                        isCurrent
+                          ? "bg-blue-100 font-medium text-blue-700"
+                          : isCompleted
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-400"
+                      }`}
+                    >
+                      {isCompleted && <CircleCheck className="h-3 w-3" />}
+                      {isCurrent && <Spinner className="size-3" />}
+                      {isPending && <Circle className="h-3 w-3" />}
+                      <span>{phase.label}</span>
                     </div>
-                  )
-                })}
-              </div>
+                    {index < PHASES.length - 1 && (
+                      <div
+                        className={`mx-1 h-0.5 w-4 ${
+                          index < currentPhaseIndex
+                            ? "bg-green-400"
+                            : "bg-gray-200"
+                        }`}
+                      />
+                    )}
+                  </div>
+                )
+              })}
+            </div>
 
-              {/* 保存先選択待ち + 埋め込み進行中でない場合の特別表示 */}
-              {isWaitingForSavePath &&
-                !(
-                  canvasRenderingComplete &&
-                  totalPagesCount > 0 &&
-                  embeddedPagesCount < totalPagesCount
-                ) && (
-                  <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3">
-                    <div className="flex items-start space-x-3">
-                      <Spinner className="mt-0.5 size-5 shrink-0 text-amber-600" />
-                      <div className="flex-1">
-                        <p className="font-medium text-amber-800">
-                          保存先を選択してください
-                        </p>
-                        <p className="mt-1 text-xs text-amber-700">
-                          バックグラウンドで処理を進めています
-                        </p>
-                      </div>
+            {/* 保存先選択待ち + 埋め込み進行中でない場合の特別表示 */}
+            {isWaitingForSavePath &&
+              !(
+                canvasRenderingComplete &&
+                totalPagesCount > 0 &&
+                embeddedPagesCount < totalPagesCount
+              ) && (
+                <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3">
+                  <div className="flex items-start space-x-3">
+                    <Spinner className="mt-0.5 size-5 shrink-0 text-amber-600" />
+                    <div className="flex-1">
+                      <p className="font-medium text-amber-800">
+                        保存先を選択してください
+                      </p>
+                      <p className="mt-1 text-xs text-amber-700">
+                        バックグラウンドで処理を進めています
+                      </p>
                     </div>
                   </div>
-                )}
+                </div>
+              )}
 
-              {/* 描画フェーズの詳細表示（Canvas完了後の埋め込み中も表示） */}
-              {(currentPhase === "rendering" ||
-                (canvasRenderingComplete &&
+            {/* 描画フェーズの詳細表示（Canvas完了後の埋め込み中も表示） */}
+            {(currentPhase === "rendering" ||
+              (canvasRenderingComplete &&
+                totalPagesCount > 0 &&
+                embeddedPagesCount < totalPagesCount)) && (
+              <div className="space-y-4 rounded-lg bg-gray-50 p-3">
+                {/* Canvas描画完了・埋め込み待機中の表示 */}
+                {canvasRenderingComplete &&
                   totalPagesCount > 0 &&
-                  embeddedPagesCount < totalPagesCount)) && (
-                <div className="space-y-4 rounded-lg bg-gray-50 p-3">
-                  {/* Canvas描画完了・埋め込み待機中の表示 */}
-                  {canvasRenderingComplete &&
-                    totalPagesCount > 0 &&
-                    embeddedPagesCount < totalPagesCount && (
-                      <div className="rounded-lg border border-blue-200 bg-blue-50 p-2">
-                        <div className="flex items-center gap-2 text-sm text-blue-700">
-                          <CircleCheck className="h-4 w-4 text-green-600" />
-                          <span>Canvas描画完了</span>
-                          <span className="text-blue-500">→</span>
-                          <Spinner />
-                          <span>PDF埋め込み中...</span>
-                        </div>
-                      </div>
-                    )}
-
-                  {/* 並列処理状況 */}
-                  {progressDetails.canvasTotal > 0 &&
-                    !canvasRenderingComplete && (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-gray-600">Canvas描画</span>
-                          <span className="font-medium">
-                            {progressDetails.canvasCompleted}/
-                            {progressDetails.canvasTotal}ページ
-                          </span>
-                        </div>
-                        <Progress
-                          value={
-                            (progressDetails.canvasCompleted /
-                              progressDetails.canvasTotal) *
-                            100
-                          }
-                          className="h-2"
-                        />
-                        {progressDetails.parallelCount > 0 && (
-                          <div className="flex items-center gap-2 text-xs text-blue-600">
-                            <div className="flex gap-1">
-                              {Array.from({
-                                length: progressDetails.parallelCount,
-                              }).map((_, i) => (
-                                <div
-                                  key={i}
-                                  className="h-3 w-3 animate-pulse rounded bg-blue-400"
-                                />
-                              ))}
-                            </div>
-                            <span>
-                              {progressDetails.parallelCount}並列描画中
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                  {/* ページ完了グリッド */}
-                  {gridInfo && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-gray-600">PDF埋め込み進捗</span>
-                        <span className="font-medium">
-                          {gridInfo.pdfEmbedded}/{gridInfo.canvasTotal}ページ
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-0.5">
-                        {Array.from({ length: gridInfo.displayCount }).map(
-                          (_, i) => {
-                            const pageIndex = i * gridInfo.groupSize
-                            // 全ページ埋め込み完了時は全て緑に
-                            const isEmbedded =
-                              gridInfo.pdfEmbedded >= gridInfo.canvasTotal ||
-                              pageIndex < gridInfo.pdfEmbedded
-                            return (
-                              <div
-                                key={i}
-                                className={`h-2 w-2 rounded-sm ${
-                                  isEmbedded ? "bg-green-500" : "bg-gray-200"
-                                }`}
-                                title={
-                                  gridInfo.groupSize > 1
-                                    ? `ページ ${pageIndex + 1}-${Math.min((i + 1) * gridInfo.groupSize, gridInfo.canvasTotal)}`
-                                    : `ページ ${i + 1}`
-                                }
-                              />
-                            )
-                          }
-                        )}
+                  embeddedPagesCount < totalPagesCount && (
+                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-2">
+                      <div className="flex items-center gap-2 text-sm text-blue-700">
+                        <CircleCheck className="h-4 w-4 text-green-600" />
+                        <span>Canvas描画完了</span>
+                        <span className="text-blue-500">→</span>
+                        <Spinner />
+                        <span>PDF埋め込み中...</span>
                       </div>
                     </div>
                   )}
-                </div>
-              )}
 
-              {/* 保存フェーズ */}
-              {currentPhase === "saving" && (
-                <div className="rounded-lg bg-blue-50 p-3">
-                  <div className="flex items-center space-x-3">
-                    <Spinner className="size-5 text-blue-600" />
-                    <div>
-                      <p className="font-medium text-blue-800">
-                        PDFを保存中...
-                      </p>
-                      <p className="text-xs text-blue-600">
-                        しばらくお待ちください
-                      </p>
+                {/* 並列処理状況 */}
+                {progressDetails.canvasTotal > 0 &&
+                  !canvasRenderingComplete && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-gray-600">Canvas描画</span>
+                        <span className="font-medium">
+                          {progressDetails.canvasCompleted}/
+                          {progressDetails.canvasTotal}ページ
+                        </span>
+                      </div>
+                      <Progress
+                        aria-label="Canvas描画"
+                        value={
+                          (progressDetails.canvasCompleted /
+                            progressDetails.canvasTotal) *
+                          100
+                        }
+                        className="h-2"
+                      />
+                      {progressDetails.parallelCount > 0 && (
+                        <div className="flex items-center gap-2 text-xs text-blue-600">
+                          <div className="flex gap-1">
+                            {Array.from({
+                              length: progressDetails.parallelCount,
+                            }).map((_, i) => (
+                              <div
+                                key={i}
+                                className="h-3 w-3 animate-pulse rounded bg-blue-400"
+                              />
+                            ))}
+                          </div>
+                          <span>{progressDetails.parallelCount}並列描画中</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                {/* ページ完了グリッド */}
+                {gridInfo && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-gray-600">PDF埋め込み進捗</span>
+                      <span className="font-medium">
+                        {gridInfo.pdfEmbedded}/{gridInfo.canvasTotal}ページ
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-0.5">
+                      {Array.from({ length: gridInfo.displayCount }).map(
+                        (_, i) => {
+                          const pageIndex = i * gridInfo.groupSize
+                          // 全ページ埋め込み完了時は全て緑に
+                          const isEmbedded =
+                            gridInfo.pdfEmbedded >= gridInfo.canvasTotal ||
+                            pageIndex < gridInfo.pdfEmbedded
+                          return (
+                            <div
+                              key={i}
+                              className={`h-2 w-2 rounded-sm ${
+                                isEmbedded ? "bg-green-500" : "bg-gray-200"
+                              }`}
+                              title={
+                                gridInfo.groupSize > 1
+                                  ? `ページ ${pageIndex + 1}-${Math.min((i + 1) * gridInfo.groupSize, gridInfo.canvasTotal)}`
+                                  : `ページ ${i + 1}`
+                              }
+                            />
+                          )
+                        }
+                      )}
                     </div>
                   </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {status === "completed" && (
-            <div className="space-y-4">
-              <div className="text-center">
-                <CircleCheck className="mx-auto mb-2 h-12 w-12 text-green-600" />
-                <p className="font-medium">PDF出力が完了しました</p>
-                {outputPath && (
-                  <p className="mt-1 text-sm break-all text-muted-foreground">
-                    {isWeb ? "ダウンロードしたファイル" : "保存先"}:{" "}
-                    {savedFileLocationText(outputPath, isWeb)}
-                  </p>
                 )}
               </div>
-            </div>
-          )}
-
-          {status === "error" && (
-            <div className="space-y-4">
-              <div className="text-center">
-                <CircleX className="mx-auto mb-2 h-12 w-12 text-red-600" />
-                <p className="font-medium">PDF出力に失敗しました</p>
-              </div>
-              <div className="rounded-lg bg-red-50 p-3">
-                <p className="text-sm text-red-700">{currentStep}</p>
-                {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-end">
-            {status === "processing" ? (
-              <Button variant="outline" disabled>
-                処理中...
-              </Button>
-            ) : (
-              <Button onClick={handleClose}>閉じる</Button>
             )}
+
+            {/* 保存フェーズ */}
+            {currentPhase === "saving" && (
+              <div className="rounded-lg bg-blue-50 p-3">
+                <div className="flex items-center space-x-3">
+                  <Spinner className="size-5 text-blue-600" />
+                  <div>
+                    <p className="font-medium text-blue-800">PDFを保存中...</p>
+                    <p className="text-xs text-blue-600">
+                      しばらくお待ちください
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {status === "completed" && (
+          <div className="space-y-4">
+            <div className="text-center">
+              <CircleCheck className="mx-auto mb-2 h-12 w-12 text-green-600" />
+              <p className="font-medium">PDF出力が完了しました</p>
+              {outputPath && (
+                <p className="mt-1 text-sm break-all text-muted-foreground">
+                  {isWeb ? "ダウンロードしたファイル" : "保存先"}:{" "}
+                  {savedFileLocationText(outputPath, isWeb)}
+                </p>
+              )}
+            </div>
           </div>
+        )}
+
+        {status === "error" && (
+          <div className="space-y-4">
+            <div className="text-center">
+              <CircleX className="mx-auto mb-2 h-12 w-12 text-red-600" />
+              <p className="font-medium">PDF出力に失敗しました</p>
+            </div>
+            <div className="rounded-lg bg-red-50 p-3">
+              <p className="text-sm text-red-700">{currentStep}</p>
+              {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+            </div>
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          {status === "processing" ? (
+            <Button variant="outline" isDisabled>
+              処理中...
+            </Button>
+          ) : (
+            <Button onPress={handleClose}>閉じる</Button>
+          )}
         </div>
-      </DialogContent>
+      </div>
     </Dialog>
   )
 }

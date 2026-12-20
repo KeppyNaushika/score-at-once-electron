@@ -4,7 +4,7 @@
  */
 import { useEffect } from "react"
 
-import { isTextEntryTarget } from "@/lib/textEntryTarget"
+import { isKeyForTextEntry } from "@/lib/textEntryTarget"
 
 /** キーボードフックのプロパティ */
 interface UseKeyboardHandlersProps {
@@ -58,7 +58,7 @@ export function useKeyboard({
       // 入力欄（テキスト編集モーダルのtextarea等）にフォーカスがある場合は
       // 削除ショートカットを抑制する（モーダルでテキスト編集中のBackspaceで
       // アノテーションごと削除されるのを防ぐ）
-      const isEditableTarget = isTextEntryTarget(e.target)
+      const isEditableTarget = isKeyForTextEntry(e)
 
       // Delete/Backspaceで選択要素を削除（複数選択対応）
       if (

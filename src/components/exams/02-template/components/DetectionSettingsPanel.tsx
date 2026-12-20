@@ -6,6 +6,7 @@
 
 import { memo, useCallback } from "react"
 
+import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -57,16 +58,19 @@ export const DetectionSettingsPanel = memo(function DetectionSettingsPanel({
           <span>罫線の最短の長さ</span>
           <span className="font-mono">{settings.minLineLengthMm}mm</span>
         </label>
-        <Slider
-          min={1}
-          max={30}
-          step={1}
-          value={[settings.minLineLengthMm]}
-          onValueChange={([nextMinLineLengthMm]) =>
-            handleChange("minLineLengthMm", nextMinLineLengthMm)
-          }
-          title="この長さ（用紙上の mm）以上の黒い線を罫線とみなす"
-        />
+        {/* react-aria の Slider は title を受け取らないので、包みの div に付ける */}
+        <div title="この長さ（用紙上の mm）以上の黒い線を罫線とみなす">
+          <Slider
+            minValue={1}
+            maxValue={30}
+            step={1}
+            value={settings.minLineLengthMm}
+            onChange={(nextMinLineLengthMm) =>
+              handleChange("minLineLengthMm", nextMinLineLengthMm)
+            }
+            aria-label="罫線の最短の長さ"
+          />
+        </div>
         <div className="mt-0.5 flex justify-between text-[10px] text-gray-400">
           <span>短い線も拾う</span>
           <span>長い線だけ</span>
@@ -81,16 +85,18 @@ export const DetectionSettingsPanel = memo(function DetectionSettingsPanel({
             {Math.round(settings.minDividerLength * 100)}%
           </span>
         </label>
-        <Slider
-          min={0.5}
-          max={1}
-          step={0.05}
-          value={[settings.minDividerLength]}
-          onValueChange={([nextMinDividerLength]) =>
-            handleChange("minDividerLength", nextMinDividerLength)
-          }
-          title="枠の幅（高さ）に対してこの割合以上の長さがある線は、壁に届いていなくても仕切りとみなして枠を割る。100%なら壁から壁まで届く線だけ"
-        />
+        <div title="枠の幅（高さ）に対してこの割合以上の長さがある線は、壁に届いていなくても仕切りとみなして枠を割る。100%なら壁から壁まで届く線だけ">
+          <Slider
+            minValue={0.5}
+            maxValue={1}
+            step={0.05}
+            value={settings.minDividerLength}
+            onChange={(nextMinDividerLength) =>
+              handleChange("minDividerLength", nextMinDividerLength)
+            }
+            aria-label="仕切り線の長さ"
+          />
+        </div>
         <div className="mt-0.5 flex justify-between text-[10px] text-gray-400">
           <span>途切れた線も仕切りに</span>
           <span>届く線だけ</span>
@@ -103,16 +109,18 @@ export const DetectionSettingsPanel = memo(function DetectionSettingsPanel({
           <span>最小幅</span>
           <span className="font-mono">{settings.minWidthMm}mm</span>
         </label>
-        <Slider
-          min={1}
-          max={30}
-          step={1}
-          value={[settings.minWidthMm]}
-          onValueChange={([nextMinWidthMm]) =>
-            handleChange("minWidthMm", nextMinWidthMm)
-          }
-          title="これより幅の狭い枠は出さない（用紙上の mm）。縦の仕切り線で割るとこれより狭い枠ができるときは割らない"
-        />
+        <div title="これより幅の狭い枠は出さない（用紙上の mm）。縦の仕切り線で割るとこれより狭い枠ができるときは割らない">
+          <Slider
+            minValue={1}
+            maxValue={30}
+            step={1}
+            value={settings.minWidthMm}
+            onChange={(nextMinWidthMm) =>
+              handleChange("minWidthMm", nextMinWidthMm)
+            }
+            aria-label="最小幅"
+          />
+        </div>
       </div>
 
       {/* 最小高さ */}
@@ -121,26 +129,28 @@ export const DetectionSettingsPanel = memo(function DetectionSettingsPanel({
           <span>最小高さ</span>
           <span className="font-mono">{settings.minHeightMm}mm</span>
         </label>
-        <Slider
-          min={1}
-          max={30}
-          step={1}
-          value={[settings.minHeightMm]}
-          onValueChange={([nextMinHeightMm]) =>
-            handleChange("minHeightMm", nextMinHeightMm)
-          }
-          title="これより高さの低い枠は出さない（用紙上の mm）。横の仕切り線で割るとこれより低い枠ができるときは割らない"
-        />
+        <div title="これより高さの低い枠は出さない（用紙上の mm）。横の仕切り線で割るとこれより低い枠ができるときは割らない">
+          <Slider
+            minValue={1}
+            maxValue={30}
+            step={1}
+            value={settings.minHeightMm}
+            onChange={(nextMinHeightMm) =>
+              handleChange("minHeightMm", nextMinHeightMm)
+            }
+            aria-label="最小高さ"
+          />
+        </div>
       </div>
 
       {onReset && (
-        <button
-          type="button"
-          className="w-full rounded border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50"
-          onClick={onReset}
+        <Button
+          variant="outline"
+          className="h-auto w-full rounded border-gray-300 bg-transparent px-2 py-1 text-xs font-normal text-gray-600 shadow-none hover:bg-gray-50 hover:text-gray-600"
+          onPress={onReset}
         >
           デフォルトに戻す
-        </button>
+        </Button>
       )}
     </section>
   )

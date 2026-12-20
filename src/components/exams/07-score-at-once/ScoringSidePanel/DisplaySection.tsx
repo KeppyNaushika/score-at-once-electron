@@ -1,7 +1,9 @@
 "use client"
 
 import { PanelsTopLeft } from "lucide-react"
+import { useId } from "react"
 
+import { TinyKbd } from "@/components/common/TinyKbd"
 import { useScoringAnonymity } from "@/components/exams/07-score-at-once/anonymity/ScoringAnonymityContext"
 import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
 import NavigationControls from "@/components/exams/07-score-at-once/ScoringSidePanel/NavigationControls"
@@ -9,7 +11,6 @@ import type {
   AnswerSortOrder,
   LayoutDirection,
 } from "@/components/exams/07-score-at-once/types"
-import { Kbd } from "@/components/ui/kbd"
 import { Switch } from "@/components/ui/switch"
 import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
 import type { ScoringStatus } from "@/types/scoringStatus.types"
@@ -69,6 +70,7 @@ export function DisplaySection({
   onToggle,
 }: DisplaySectionProps) {
   const { isEnforcedForMe } = useScoringAnonymity()
+  const showStudentNamesLabelId = useId()
   const { keyBindings } = useKeyBindings()
   const toggleStudentNamesKey = formatKeyForDisplay(
     keyBindings["view.toggleStudentNames"] || "N"
@@ -107,6 +109,7 @@ export function DisplaySection({
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <label
+              id={showStudentNamesLabelId}
               htmlFor={SHOW_STUDENT_NAMES_SWITCH_ID}
               className="text-xs text-gray-500"
             >
@@ -114,13 +117,14 @@ export function DisplaySection({
             </label>
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-gray-400">
-                <Kbd variant="tiny">{toggleStudentNamesKey}</Kbd>
+                <TinyKbd>{toggleStudentNamesKey}</TinyKbd>
               </span>
               <Switch
                 id={SHOW_STUDENT_NAMES_SWITCH_ID}
-                checked={showStudentNames}
-                disabled={isEnforcedForMe}
-                onCheckedChange={onToggleStudentNames}
+                aria-labelledby={showStudentNamesLabelId}
+                isSelected={showStudentNames}
+                isDisabled={isEnforcedForMe}
+                onChange={onToggleStudentNames}
               />
             </div>
           </div>

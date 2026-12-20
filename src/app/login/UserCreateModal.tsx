@@ -9,7 +9,6 @@ import { UserProfileFields } from "@/components/auth/UserProfileFields"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -74,47 +73,46 @@ export function UserCreateModal({
 
   return (
     <Dialog
-      open={isOpen}
+      isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) handleClose()
       }}
+      className="sm:max-w-106.25"
     >
-      <DialogContent className="sm:max-w-106.25">
-        <DialogHeader>
-          <DialogTitle>新しいユーザーを作成</DialogTitle>
-          <DialogDescription>
-            新しいユーザーアカウントを作成します。パスコードは任意で設定できます。
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <UserProfileFields
-            username={formData.username}
-            name={formData.name}
-            onUsernameChange={(username) =>
-              setFormData({ ...formData, username })
-            }
-            onNameChange={(name) => setFormData({ ...formData, name })}
-          />
+      <DialogHeader>
+        <DialogTitle>新しいユーザーを作成</DialogTitle>
+        <DialogDescription>
+          新しいユーザーアカウントを作成します。パスコードは任意で設定できます。
+        </DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <UserProfileFields
+          username={formData.username}
+          name={formData.name}
+          onUsernameChange={(username) =>
+            setFormData({ ...formData, username })
+          }
+          onNameChange={(name) => setFormData({ ...formData, name })}
+        />
 
-          <PasscodeSettingsCard
-            passcodeType={passcodeSettings.passcodeType}
-            passcode={passcodeSettings.passcode}
-            onPasscodeTypeChange={passcodeSettings.changePasscodeType}
-            onPasscodeChange={passcodeSettings.setPasscode}
-          />
+        <PasscodeSettingsCard
+          passcodeType={passcodeSettings.passcodeType}
+          passcode={passcodeSettings.passcode}
+          onPasscodeTypeChange={passcodeSettings.changePasscodeType}
+          onPasscodeChange={passcodeSettings.setPasscode}
+        />
 
-          {error && <div className="text-sm text-red-500">{error}</div>}
+        {error && <div className="text-sm text-red-500">{error}</div>}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              キャンセル
-            </Button>
-            <Button type="submit" disabled={createUser.isPending}>
-              {createUser.isPending ? "作成中..." : "作成"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+        <DialogFooter>
+          <Button type="button" variant="outline" onPress={handleClose}>
+            キャンセル
+          </Button>
+          <Button type="submit" isDisabled={createUser.isPending}>
+            {createUser.isPending ? "作成中..." : "作成"}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   )
 }

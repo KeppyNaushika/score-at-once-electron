@@ -2,14 +2,10 @@
 
 import type { LucideIcon } from "lucide-react"
 import type React from "react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover } from "@/components/ui/popover"
 import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
 
 import { PaletteTooltip } from "./PaletteTooltip"
@@ -21,7 +17,7 @@ interface DrawingToolPopoverProps {
   currentTool: CanvasTool
   onToolChange: (tool: CanvasTool) => void
   icon: LucideIcon
-  /** Tooltip に出すツール名 */
+  /** ボタンの名前（aria-label）と Tooltip に出すツール名 */
   tooltipLabel: string
   /** Tooltip に出す使い方の補足 */
   tooltipNote: string
@@ -62,11 +58,36 @@ export function DrawingToolPopover({
   children,
 }: DrawingToolPopoverProps) {
   const [isOpen, setIsOpen] = useState(false)
+  /** Popover の位置の基準（ボタンの押下はツールの選択も兼ねるので、PopoverTrigger に開閉を任せない） */
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  /** 小窓の中身。外を押したかを、小窓の箱（中身を囲む要素）で見分ける */
+  const contentRef = useRef<HTMLDivElement>(null)
 
-  const handleClick = (e: React.MouseEvent) => {
-    // イベント伝播を停止（キャンバスのクリックハンドラに伝播しないように）
-    e.stopPropagation()
+  // 小窓は画面を止めない（isNonModal）。開いたまま答案を押せば、その押下で描ける。
+  // react-aria の非モーダルの小窓は外を押しても閉じないので、外の押下で閉じるのはここで聞く
+  // （押下は止めないので答案へ届く）。ボタンの押下はボタン自身が開閉を決める
+  useEffect(() => {
+    if (!isOpen) return
+    const closeOnPointerDownOutside = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return
+      if (buttonRef.current?.contains(event.target)) return
+      const popoverElement =
+        contentRef.current?.closest("[data-slot='popover-content']") ??
+        contentRef.current
+      if (popoverElement?.contains(event.target)) return
+      setIsOpen(false)
+    }
+    document.addEventListener("pointerdown", closeOnPointerDownOutside, true)
+    return () =>
+      document.removeEventListener(
+        "pointerdown",
+        closeOnPointerDownOutside,
+        true
+      )
+  }, [isOpen])
 
+  // 押下はキャンバスのクリックハンドラに伝播しない（React Aria の press は既定で伝播を止める）
+  const handlePress = () => {
     // このタイプの要素が選択されていない場合のみ選択を解除
     if (!hasSelectedElement && hasOtherTypeSelected && onClearSelection) {
       onClearSelection()
@@ -89,39 +110,46 @@ export function DrawingToolPopover({
   const isActive = currentTool === tool || hasSelectedElement
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <>
       <PaletteTooltip
         label={tooltipLabel}
         note={tooltipNote}
         shortcutKey={shortcutKey && formatKeyForDisplay(shortcutKey)}
         open={isOpen ? false : undefined}
       >
-        <PopoverTrigger asChild>
-          <Button
-            size="sm"
-            variant={isActive ? "default" : "ghost"}
-            onClick={handleClick}
-            onPointerDown={(e) => e.stopPropagation()}
-            style={{
-              backgroundColor: isActive ? activeColor : undefined,
-              borderColor: isActive ? activeColor : undefined,
-            }}
-          >
-            <ToolIcon
-              className="h-4 w-4"
-              style={{ color: isActive ? "white" : undefined }}
-            />
-          </Button>
-        </PopoverTrigger>
+        <Button
+          ref={buttonRef}
+          size="sm"
+          variant={isActive ? "default" : "ghost"}
+          aria-label={tooltipLabel}
+          onPress={handlePress}
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            backgroundColor: isActive ? activeColor : undefined,
+            borderColor: isActive ? activeColor : undefined,
+          }}
+        >
+          <ToolIcon
+            className="h-4 w-4"
+            style={{ color: isActive ? "white" : undefined }}
+          />
+        </Button>
       </PaletteTooltip>
-      <PopoverContent className="w-64" side="right">
-        <div className="space-y-3">
+      <Popover
+        triggerRef={buttonRef}
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        isNonModal
+        placement="right"
+        className="w-64"
+      >
+        <div ref={contentRef} className="space-y-3">
           <h4 className="text-sm font-medium">
             {hasSelectedElement ? selectedHeading : toolHeading}
           </h4>
           {children}
         </div>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </>
   )
 }

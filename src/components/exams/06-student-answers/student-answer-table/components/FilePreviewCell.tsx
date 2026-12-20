@@ -1,6 +1,6 @@
 "use client"
 
-import { CircleCheck, CircleX, FileImage } from "lucide-react"
+import { CircleCheck, CircleX, FileImage, TriangleAlert } from "lucide-react"
 import Image from "next/image"
 import { useEffect, useRef, useState } from "react"
 
@@ -9,13 +9,15 @@ import {
   getCachedStudentAnswerImage,
   loadStudentAnswerImageSource,
 } from "@/components/exams/06-student-answers/student-answer-table/utils/studentAnswerImageCache"
-import { Spinner } from "@/components/ui/spinner"
+import { Button } from "@/components/ui/button"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+  Popover,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Spinner } from "@/components/ui/spinner"
 
 /**
  * ファイルプレビューセルコンポーネント
@@ -208,6 +210,7 @@ export function FilePreviewCell({
   hasExistingAnswer = false,
   allowOverwrite = false,
   isCorrecting = false,
+  showsCorrectionSkipReason = true,
 }: FilePreviewCellProps) {
   /**
    * 読み込み状態インジケーターをレンダリング
@@ -270,25 +273,40 @@ export function FilePreviewCell({
         />
       )}
       {correctionStatus === "skipped" && (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div
-                className={`absolute z-20 border-2 border-amber-500 ${
-                  hasExistingAnswer && allowOverwrite
-                    ? "inset-[3px]"
-                    : "inset-0"
-                }`}
-              />
-            </TooltipTrigger>
-            <TooltipContent className="max-w-sm">
-              <p className="font-medium">OMRマーカー補正スキップ</p>
-              {correctionError && (
-                <p className="mt-1 text-xs text-gray-300">{correctionError}</p>
-              )}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <div
+          className={`pointer-events-none absolute z-20 border-2 border-amber-500 ${
+            hasExistingAnswer && allowOverwrite ? "inset-[3px]" : "inset-0"
+          }`}
+        />
+      )}
+      {/* 理由はタッチでも読めるよう、押すと開く小窓で出す。右上は読み込み済みの ✓ が
+          使うので左上に置く。react-aria の押下は pointerdown の伝わりを止めるので、
+          押してもセル（dnd-kit の掴む要素）のドラッグは始まらない */}
+      {correctionStatus === "skipped" && showsCorrectionSkipReason && (
+        <PopoverTrigger>
+          <Button
+            variant="outline"
+            size="icon-xs"
+            className="absolute top-1 left-1 z-30 size-5 border-amber-500 bg-white text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+            aria-label="OMRマーカー補正をスキップした理由"
+          >
+            <TriangleAlert />
+          </Button>
+          <Popover placement="bottom start" className="max-w-sm">
+            {/* 小窓は portal へ出るが React の木ではセルの中にあるので、文字を選ぶ
+                ドラッグがセルのドラッグを始めないよう、ここで pointerdown を止める */}
+            <div onPointerDown={(event) => event.stopPropagation()}>
+              <PopoverHeader>
+                <PopoverTitle>OMRマーカー補正スキップ</PopoverTitle>
+                {correctionError && (
+                  <PopoverDescription className="text-xs">
+                    {correctionError}
+                  </PopoverDescription>
+                )}
+              </PopoverHeader>
+            </div>
+          </Popover>
+        </PopoverTrigger>
       )}
 
       {renderLoadingState()}

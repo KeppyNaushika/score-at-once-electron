@@ -30,8 +30,8 @@ export function FileSelectStep({ wizard }: FileSelectStepProps) {
 
       <Button
         size="lg"
-        onClick={selectFile}
-        disabled={state.isProcessing}
+        onPress={selectFile}
+        isDisabled={state.isProcessing}
         className="gap-2"
       >
         {state.isProcessing ? (

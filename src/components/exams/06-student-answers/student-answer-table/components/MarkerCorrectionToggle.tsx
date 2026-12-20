@@ -1,15 +1,17 @@
 "use client"
 
 import { Crosshair } from "lucide-react"
+import { useId } from "react"
 
+import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+  Popover,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Switch } from "@/components/ui/switch"
 
 interface MarkerCorrectionToggleProps {
   enabled: boolean
@@ -24,15 +26,18 @@ export function MarkerCorrectionToggle({
   diagnostics,
   onChange,
 }: MarkerCorrectionToggleProps) {
-  const toggle = (
+  const markerCorrectionLabelId = useId()
+  return (
     <div className="flex items-center gap-2">
       <Switch
         id="marker-correction-toggle"
-        checked={enabled}
-        onCheckedChange={onChange}
-        disabled={!available}
+        aria-labelledby={markerCorrectionLabelId}
+        isSelected={enabled}
+        onChange={onChange}
+        isDisabled={!available}
       />
       <Label
+        id={markerCorrectionLabelId}
         htmlFor="marker-correction-toggle"
         className={`flex items-center gap-1 text-sm ${
           !available ? "text-gray-400" : ""
@@ -47,26 +52,32 @@ export function MarkerCorrectionToggle({
         />
         OMRマーカー補正
       </Label>
+      {/* 使えない理由は画面に短く出す（横に並ぶ欄が崩れないよう短く留める）。
+          診断の全文は押すと開く小窓で読む */}
+      {!available && (
+        <span className="text-xs whitespace-nowrap text-gray-500">
+          （模範解答にマーカーなし）
+        </span>
+      )}
+      {!available && diagnostics && (
+        <PopoverTrigger>
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-label="OMRマーカーを検出できない理由の詳細"
+          >
+            詳細
+          </Button>
+          <Popover placement="bottom end" className="w-96 max-w-[90vw]">
+            <PopoverHeader>
+              <PopoverTitle>模範解答にOMRマーカーが検出できません</PopoverTitle>
+            </PopoverHeader>
+            <pre className="max-h-64 overflow-auto text-xs whitespace-pre-wrap text-muted-foreground">
+              {diagnostics}
+            </pre>
+          </Popover>
+        </PopoverTrigger>
+      )}
     </div>
   )
-
-  if (!available) {
-    return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>{toggle}</TooltipTrigger>
-          <TooltipContent className="max-w-sm">
-            <p className="font-medium">模範解答にOMRマーカーが検出できません</p>
-            {diagnostics && (
-              <pre className="mt-1 text-xs whitespace-pre-wrap text-gray-300">
-                {diagnostics}
-              </pre>
-            )}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    )
-  }
-
-  return toggle
 }

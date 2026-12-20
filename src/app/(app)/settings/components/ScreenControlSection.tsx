@@ -163,9 +163,10 @@ export function ScreenControlSection() {
               )}
             </div>
             <Switch
-              checked={projectorMode}
-              onCheckedChange={handleProjectorModeToggle}
-              disabled={isProjectorModeUnavailable}
+              aria-label="プロジェクターモード"
+              isSelected={projectorMode}
+              onChange={handleProjectorModeToggle}
+              isDisabled={isProjectorModeUnavailable}
             />
           </div>
 
@@ -180,8 +181,9 @@ export function ScreenControlSection() {
               </p>
             </div>
             <Switch
-              checked={blackoutEnabled}
-              onCheckedChange={handleBlackoutToggle}
+              aria-label="画面消灯"
+              isSelected={blackoutEnabled}
+              onChange={handleBlackoutToggle}
             />
           </div>
 
@@ -219,8 +221,9 @@ export function ScreenControlSection() {
                   </p>
                 </div>
                 <Switch
-                  checked={autoFullScreen}
-                  onCheckedChange={handleAutoFullScreenToggle}
+                  aria-label="消灯時に自動フルスクリーン"
+                  isSelected={autoFullScreen}
+                  onChange={handleAutoFullScreenToggle}
                 />
               </div>
             </>

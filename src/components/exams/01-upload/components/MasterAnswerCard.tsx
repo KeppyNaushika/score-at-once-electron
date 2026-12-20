@@ -12,15 +12,13 @@ import { TooltipButton } from "@/components/common/TooltipButton"
 import type { MasterAnswerCardProps } from "@/components/exams/01-upload/types"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
@@ -188,27 +186,26 @@ const MasterAnswerCard = React.memo<MasterAnswerCardProps>(
           className={`absolute inset-0 flex flex-col items-center justify-center bg-black/50 ${
             isBusy
               ? "opacity-0"
-              : "opacity-0 transition-opacity group-hover:opacity-100 has-data-[state=open]:opacity-100"
+              : "opacity-0 transition-opacity group-hover:opacity-100 has-data-open:opacity-100"
           }`}
         >
           <p className="text-sm font-semibold text-white">
             ページ {answer.pageNumber}
           </p>
           <Select
+            aria-label="用紙サイズ"
             value={answer.pageSize}
-            onValueChange={onPageSizeChange}
-            disabled={isBusy}
+            onChange={(selectedKey) => {
+              if (selectedKey !== null) onPageSizeChange(String(selectedKey))
+            }}
+            isDisabled={isBusy}
           >
-            <SelectTrigger
-              aria-label="用紙サイズ"
-              className="mt-1 gap-1 rounded border-0 bg-white/20 px-1.5 py-0.5 text-xs text-white shadow-none backdrop-blur-sm data-[size=default]:h-auto [&_svg:not([class*='text-'])]:text-white"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <SelectTrigger className="mt-1 gap-1 rounded border-0 bg-white/20 px-1.5 py-0.5 text-xs text-white shadow-none backdrop-blur-sm data-[size=default]:h-auto [&_svg:not([class*='text-'])]:text-white">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {PAGE_SIZE_OPTIONS.map((pageSize) => (
-                <SelectItem key={pageSize} value={pageSize}>
+                <SelectItem key={pageSize} id={pageSize}>
                   {pageSize}
                 </SelectItem>
               ))}
@@ -217,33 +214,30 @@ const MasterAnswerCard = React.memo<MasterAnswerCardProps>(
           <div className="mt-2 flex space-x-1">
             <TooltipButton
               label="左へ移動"
-
               size="icon"
               variant="ghost"
               className="h-7 w-7 text-white hover:bg-white/20"
-              onClick={onMoveLeft}
-              disabled={!canMoveLeft || isBusy}
+              onPress={onMoveLeft}
+              isDisabled={!canMoveLeft || isBusy}
             >
               <ArrowLeft className="h-4 w-4" />
             </TooltipButton>
             <TooltipButton
               label="模範解答画像を差し替え（答案・採点結果は残る）"
-
               size="icon"
               variant="ghost"
               className="h-7 w-7 text-white hover:bg-white/20"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isBusy}
+              onPress={() => fileInputRef.current?.click()}
+              isDisabled={isBusy}
             >
               <ImageUp className="h-4 w-4" />
             </TooltipButton>
             <TooltipButton
               label="このページを削除"
-
               size="icon"
               variant="destructive"
               className="h-7 w-7"
-              onClick={() => {
+              onPress={() => {
                 if (hasLinkedContent) {
                   setConfirmingDelete(true)
                   return
@@ -254,86 +248,86 @@ const MasterAnswerCard = React.memo<MasterAnswerCardProps>(
                   if (!deleted) setConfirmingDelete(true)
                 })
               }}
-              disabled={isBusy}
+              isDisabled={isBusy}
             >
               <Trash className="h-4 w-4" />
             </TooltipButton>
             <TooltipButton
               label="右へ移動"
-
               size="icon"
               variant="ghost"
               className="h-7 w-7 text-white hover:bg-white/20"
-              onClick={onMoveRight}
-              disabled={!canMoveRight || isBusy}
+              onPress={onMoveRight}
+              isDisabled={!canMoveRight || isBusy}
             >
               <ArrowRight className="h-4 w-4" />
             </TooltipButton>
           </div>
         </div>
 
-        <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <ConfirmationTitleRow variant="destructive">
-                <AlertDialogTitle>
-                  ページ {answer.pageNumber} を削除しますか？
-                </AlertDialogTitle>
-              </ConfirmationTitleRow>
-              <AlertDialogDescription className="space-y-2">
-                <span className="block">
-                  このページと一緒に、以下も削除されます：
-                </span>
-                <span className="block pl-4 text-muted-foreground">
-                  {answerImageCount > 0 && (
-                    <span className="block">
-                      ・このページに取り込まれている
-                      {DELETION_COUNT_NAME.pageAnswerSheet} {answerImageCount}{" "}
-                      件と、その採点結果
-                    </span>
-                  )}
-                  {cropRegionCount > 0 && (
-                    <span className="block">
-                      ・ページ上の設問（採点領域） {cropRegionCount} 個
-                    </span>
-                  )}
-                </span>
-                <span className="block font-medium">
-                  この操作は元に戻すことができません。
-                </span>
-                <span className="block">
-                  模範解答の画像を取り替えたいだけなら、削除ではなく差し替えを使ってください。
-                </span>
-              </AlertDialogDescription>
-              {gradeWarning && <CautionNotice>{gradeWarning}</CautionNotice>}
-              {/* 数えた後に他の教員が取り込んでいれば main が中止する。閉じずに
+        <AlertDialog
+          isOpen={confirmingDelete}
+          onOpenChange={setConfirmingDelete}
+        >
+          <AlertDialogHeader>
+            <ConfirmationTitleRow variant="destructive">
+              <AlertDialogTitle>
+                ページ {answer.pageNumber} を削除しますか？
+              </AlertDialogTitle>
+            </ConfirmationTitleRow>
+            <AlertDialogDescription className="space-y-2">
+              <span className="block">
+                このページと一緒に、以下も削除されます：
+              </span>
+              <span className="block pl-4 text-muted-foreground">
+                {answerImageCount > 0 && (
+                  <span className="block">
+                    ・このページに取り込まれている
+                    {DELETION_COUNT_NAME.pageAnswerSheet} {answerImageCount}{" "}
+                    件と、その採点結果
+                  </span>
+                )}
+                {cropRegionCount > 0 && (
+                  <span className="block">
+                    ・ページ上の設問（採点領域） {cropRegionCount} 個
+                  </span>
+                )}
+              </span>
+              <span className="block font-medium">
+                この操作は元に戻すことができません。
+              </span>
+              <span className="block">
+                模範解答の画像を取り替えたいだけなら、削除ではなく差し替えを使ってください。
+              </span>
+            </AlertDialogDescription>
+            {gradeWarning && <CautionNotice>{gradeWarning}</CautionNotice>}
+            {/* 数えた後に他の教員が取り込んでいれば main が中止する。閉じずに
                   文言を出し、利用者にもう一度決めてもらう */}
-              {refusalMessage && (
-                <p className="rounded bg-amber-50 p-3 text-sm font-medium text-amber-900">
-                  {refusalMessage}
-                </p>
-              )}
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>キャンセル</AlertDialogCancel>
-              <AlertDialogAction
-                // 既定の「クリックで閉じる」を止める。中止されたときに開いたままにする
-                onClick={(event) => {
-                  event.preventDefault()
-                  void confirmDeletion().then((deleted) => {
-                    if (deleted) setConfirmingDelete(false)
-                  })
-                }}
-                // 試験の詳細が読めるまでは押させない（影響を見せる前に消さない）
-                disabled={
-                  !canConfirm || (cropRegionCount > 0 && examDetail.isPending)
-                }
-                className={buttonVariants({ variant: "destructive" })}
-              >
-                削除する
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
+            {refusalMessage && (
+              <p className="rounded bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                {refusalMessage}
+              </p>
+            )}
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>キャンセル</AlertDialogCancel>
+            {/* AlertDialogAction は押すと必ず閉じる（slot="close"）ので使わない。
+                  中止されたときに開いたままにする */}
+            <Button
+              variant="destructive"
+              onPress={() => {
+                void confirmDeletion().then((deleted) => {
+                  if (deleted) setConfirmingDelete(false)
+                })
+              }}
+              // 試験の詳細が読めるまでは押させない（影響を見せる前に消さない）
+              isDisabled={
+                !canConfirm || (cropRegionCount > 0 && examDetail.isPending)
+              }
+            >
+              削除する
+            </Button>
+          </AlertDialogFooter>
         </AlertDialog>
       </div>
     )

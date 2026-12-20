@@ -147,7 +147,7 @@ export default function ExamDetailPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setShowMemberDialog(true)}
+              onPress={() => setShowMemberDialog(true)}
             >
               <Users className="mr-2 h-4 w-4" />
               メンバー

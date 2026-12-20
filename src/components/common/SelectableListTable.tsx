@@ -3,26 +3,26 @@
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { CheckboxWithIndeterminateMinus } from "@/components/common/CheckboxWithIndeterminateMinus"
 import { ListPaginationFooter } from "@/components/common/ListPaginationFooter"
 import {
   type ColumnHeadDefinition,
   SortableColumnHeads,
 } from "@/components/common/SortableColumnHeads"
-import { Checkbox } from "@/components/ui/checkbox"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import {
   Empty,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useListPagination } from "@/hooks/useListPagination"
 import type { SortDirection } from "@/hooks/useTableSort"
 
@@ -102,38 +102,31 @@ export function SelectableListTable<
       <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border/50 shadow-sm">
         {/* 「自動」はこの箱の高さを1行の高さで割る。縦に流すのは中の Table の側 */}
         <div ref={viewportRef} className="min-h-0 flex-1">
-          <Table wrapperClassName="h-full">
-            <TableHeader className="sticky top-0 z-10 bg-card">
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-10">
-                  <Checkbox
-                    checked={
-                      allSelected
-                        ? true
-                        : someSelected
-                          ? "indeterminate"
-                          : false
-                    }
-                    onCheckedChange={(checked) =>
-                      onToggleSelectAll(checked === true)
-                    }
+          <VegaNonReactAriaTable wrapperClassName="h-full">
+            <VegaNonReactAriaTableHeader className="sticky top-0 z-10 bg-card">
+              <VegaNonReactAriaTableRow className="hover:bg-transparent">
+                <VegaNonReactAriaTableHead className="w-10">
+                  <CheckboxWithIndeterminateMinus
+                    isSelected={allSelected}
+                    isIndeterminate={someSelected}
+                    onChange={onToggleSelectAll}
                     aria-label="全選択"
                   />
-                </TableHead>
+                </VegaNonReactAriaTableHead>
                 <SortableColumnHeads
                   columns={columns}
                   currentSortKey={currentSortKey}
                   currentDirection={currentDirection}
                   onSort={onSort}
                 />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+              </VegaNonReactAriaTableRow>
+            </VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableBody>
               {pageRows.map((row) => renderRow(row))}
               {rows.length === 0 && (
-                <TableRow>
+                <VegaNonReactAriaTableRow>
                   {/* 先頭のチェックボックス列の分を足す */}
-                  <TableCell colSpan={columns.length + 1}>
+                  <VegaNonReactAriaTableCell colSpan={columns.length + 1}>
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -142,11 +135,11 @@ export function SelectableListTable<
                         <EmptyTitle>{emptyMessage}</EmptyTitle>
                       </EmptyHeader>
                     </Empty>
-                  </TableCell>
-                </TableRow>
+                  </VegaNonReactAriaTableCell>
+                </VegaNonReactAriaTableRow>
               )}
-            </TableBody>
-          </Table>
+            </VegaNonReactAriaTableBody>
+          </VegaNonReactAriaTable>
         </div>
         <ListPaginationFooter
           total={rows.length}

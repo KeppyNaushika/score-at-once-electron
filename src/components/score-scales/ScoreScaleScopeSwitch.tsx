@@ -29,6 +29,7 @@ export function ScoreScaleScopeSwitch({
   contextExamId,
 }: ScoreScaleScopeSwitchProps) {
   const switchId = useId()
+  const switchLabelId = useId()
   const { mutate: setScoreScaleExam, isPending } = useMutation(
     setScoreScaleExamMutation()
   )
@@ -53,11 +54,12 @@ export function ScoreScaleScopeSwitch({
     <div className="flex h-8 items-center gap-2">
       <Switch
         id={switchId}
-        checked={isGlobal}
-        onCheckedChange={handleCheckedChange}
-        disabled={isPending || blockedReason !== null}
+        aria-labelledby={switchLabelId}
+        isSelected={isGlobal}
+        onChange={handleCheckedChange}
+        isDisabled={isPending || blockedReason !== null}
       />
-      <Label htmlFor={switchId} className="text-xs">
+      <Label id={switchLabelId} htmlFor={switchId} className="text-xs">
         共通にする（ほかの試験でも使う）
       </Label>
       {blockedReason && (

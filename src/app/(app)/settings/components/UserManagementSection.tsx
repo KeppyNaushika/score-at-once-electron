@@ -2,7 +2,7 @@
 
 import { SquarePen, Trash, UserPen } from "lucide-react"
 
-import { WithTooltip } from "@/components/common/WithTooltip"
+import { ButtonShowingUnavailableReason } from "@/components/common/ButtonShowingUnavailableReason"
 import { Button } from "@/components/ui/button"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import type { PublicUser } from "@/queries/user"
@@ -63,7 +63,7 @@ export function UserManagementSection({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => onEditUser(user)}
+                onPress={() => onEditUser(user)}
               >
                 <SquarePen className="mr-2 h-4 w-4" />
                 ユーザー情報編集
@@ -71,33 +71,30 @@ export function UserManagementSection({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => onEditPasscode(user)}
+                onPress={() => onEditPasscode(user)}
               >
                 <UserPen className="mr-2 h-4 w-4" />
                 パスコード編集
               </Button>
-              {user.id === currentUser.id ? (
-                // ログイン中の本人は消せない（main も断る）。押せない理由を添える。
-                // 無効のボタンはポインタを拾わないので、外側の span で受ける
-                <WithTooltip content="ログイン中のユーザーは削除できません">
-                  <span tabIndex={0} className="inline-flex">
-                    <Button variant="outline" size="sm" disabled>
-                      <Trash className="mr-2 h-4 w-4" />
-                      削除
-                    </Button>
-                  </span>
-                </WithTooltip>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-destructive hover:text-destructive"
-                  onClick={() => onDeleteUser(user)}
-                >
-                  <Trash className="mr-2 h-4 w-4" />
-                  削除
-                </Button>
-              )}
+              {/* ログイン中の本人は消せない（main も断る）。押したら理由を toast で出す */}
+              <ButtonShowingUnavailableReason
+                variant="outline"
+                size="sm"
+                unavailableReason={
+                  user.id === currentUser.id
+                    ? "ログイン中のユーザーは削除できません"
+                    : null
+                }
+                className={
+                  user.id === currentUser.id
+                    ? undefined
+                    : "text-destructive hover:text-destructive"
+                }
+                onPress={() => onDeleteUser(user)}
+              >
+                <Trash className="mr-2 h-4 w-4" />
+                削除
+              </ButtonShowingUnavailableReason>
             </div>
           </div>
         ))}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import type { GlossaryTermId } from "./glossaryTerms"
@@ -83,21 +84,21 @@ function GlossaryIndexTerms({
     <ul className={cn("space-y-px", isNested && "ml-2.5 border-l pl-1.5")}>
       {terms.map((glossaryTerm) => (
         <li key={glossaryTerm.id}>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             data-index-term-id={glossaryTerm.id}
-            onClick={() => onJumpToTerm(glossaryTerm.id)}
+            onPress={() => onJumpToTerm(glossaryTerm.id)}
             aria-current={
               activeTermId === glossaryTerm.id ? "location" : undefined
             }
             className={cn(
-              "relative w-full truncate rounded-md px-2 py-1 text-left text-muted-foreground transition-colors hover:bg-background hover:text-foreground",
+              "relative block h-auto w-full truncate rounded-md px-2 py-1 text-left [font-size:inherit] font-normal text-muted-foreground transition-colors hover:bg-background hover:text-foreground",
               activeTermId === glossaryTerm.id &&
                 "bg-background font-medium text-foreground shadow-xs ring-1 ring-border/70"
             )}
           >
             {glossaryText.terms[glossaryTerm.id].label}
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

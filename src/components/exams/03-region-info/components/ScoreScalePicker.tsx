@@ -102,8 +102,8 @@ export function ScoreScalePicker({
           variant="outline"
           size="sm"
           className="h-8 text-xs"
-          disabled={disabled || creating}
-          onClick={() => void createAndSelect()}
+          isDisabled={disabled || creating}
+          onPress={() => void createAndSelect()}
         >
           <Plus className="mr-1 h-3 w-3" />
           新しく作る
@@ -120,7 +120,7 @@ export function ScoreScalePicker({
       {cropRegion.scoreScaleId === null && (
         <p className="flex items-center gap-1 text-xs text-amber-700">
           <TriangleAlert className="h-3.5 w-3.5" />
-          類型表を選んでいないので、この設問は類型を選べません。
+          類型表を選んでいないので、類型を選べません。類型表を選んでください
         </p>
       )}
     </div>

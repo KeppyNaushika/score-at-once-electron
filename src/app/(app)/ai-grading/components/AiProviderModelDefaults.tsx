@@ -94,8 +94,8 @@ export function AiProviderModelDefaults({
           type="button"
           variant="outline"
           size="sm"
-          disabled={!hasApiKey || fetchModels.isPending}
-          onClick={handleFetch}
+          isDisabled={!hasApiKey || fetchModels.isPending}
+          onPress={handleFetch}
         >
           {fetchModels.isPending ? (
             <Spinner className="mr-2" />

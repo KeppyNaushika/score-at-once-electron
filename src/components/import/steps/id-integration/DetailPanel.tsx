@@ -116,14 +116,14 @@ export function DetailPanel({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => linkAllMatched("use_existing_id")}
+                onPress={() => linkAllMatched("use_existing_id")}
               >
                 同じものとして、このPCのIDを使う
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => linkAllMatched("use_import_id")}
+                onPress={() => linkAllMatched("use_import_id")}
               >
                 同じものとして、ファイルのIDを使う
               </Button>
@@ -154,14 +154,14 @@ export function DetailPanel({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => decideAllUnmatched("create_new")}
+                onPress={() => decideAllUnmatched("create_new")}
               >
                 すべて新規作成
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => decideAllUnmatched("skip")}
+                onPress={() => decideAllUnmatched("skip")}
               >
                 すべて取り込まない
               </Button>

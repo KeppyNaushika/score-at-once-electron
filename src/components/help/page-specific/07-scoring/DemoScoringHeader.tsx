@@ -19,7 +19,7 @@ export function DemoScoringHeader({
         type="button"
         variant="outline"
         size="sm"
-        onClick={onReset}
+        onPress={onReset}
         className="h-7 gap-1 text-xs"
       >
         <RotateCcw className="h-3 w-3" />

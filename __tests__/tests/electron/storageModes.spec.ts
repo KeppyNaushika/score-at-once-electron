@@ -70,8 +70,10 @@ async function agreeToSyncConsent(page: Page) {
     name: /共有モードの注意事項への同意/,
   })
   await expect(dialog).toBeVisible()
+  // react-aria の Checkbox は、目に見える枠（label）の中に隠した input を持つ。押すのは枠
   for (const checkbox of await dialog.getByRole("checkbox").all()) {
-    await checkbox.check()
+    await checkbox.locator("xpath=ancestor::label[1]").click()
+    await expect(checkbox).toBeChecked()
   }
   await dialog.getByRole("button", { name: "同意する" }).click()
   await expect(dialog).toHaveCount(0)

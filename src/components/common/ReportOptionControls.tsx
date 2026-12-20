@@ -45,11 +45,8 @@ export function OptionCard({
       className={`${baseClasses} ${variantClasses}`}
       onClick={() => onChange(!checked)}
     >
-      <Checkbox
-        checked={checked}
-        onCheckedChange={(value) => onChange(value === true)}
-        onClick={(e) => e.stopPropagation()}
-      />
+      {/* 箱の押下は react-aria が伝播を止めるので、外の div のトグルと二重にならない */}
+      <Checkbox aria-label={label} isSelected={checked} onChange={onChange} />
       <Label className="cursor-pointer text-xs">{label}</Label>
     </div>
   )
@@ -76,11 +73,7 @@ export function OptionCardWithChildren({
         className="flex cursor-pointer items-center gap-2"
         onClick={() => onChange(!checked)}
       >
-        <Checkbox
-          checked={checked}
-          onCheckedChange={(value) => onChange(value === true)}
-          onClick={(e) => e.stopPropagation()}
-        />
+        <Checkbox aria-label={label} isSelected={checked} onChange={onChange} />
         <Label className="cursor-pointer text-xs">{label}</Label>
       </div>
       {children}

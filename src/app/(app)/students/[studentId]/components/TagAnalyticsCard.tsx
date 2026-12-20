@@ -20,7 +20,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -267,7 +266,7 @@ export function TagAnalyticsCard({ results }: TagAnalyticsCardProps) {
             variant="outline"
             size="sm"
             className="rounded-lg"
-            onClick={addSeries}
+            onPress={addSeries}
           >
             <Plus className="mr-1 h-4 w-4" />
             系列を追加
@@ -287,29 +286,27 @@ export function TagAnalyticsCard({ results }: TagAnalyticsCardProps) {
               />
 
               {/* 小計選択 */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-7 gap-1 rounded px-2 text-xs font-normal"
-                  >
-                    {series.subtotalId === "__total__"
-                      ? "合計得点率"
-                      : (() => {
-                          const matchedOption = subtotalOptions.find(
-                            (option) => option.id === series.subtotalId
-                          )
-                          return matchedOption
-                            ? matchedOption.label
-                            : "合計得点率"
-                        })()}
-                    <ChevronDown className="h-3 w-3 opacity-50" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
+              <DropdownMenuTrigger>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1 rounded px-2 text-xs font-normal"
+                >
+                  {series.subtotalId === "__total__"
+                    ? "合計得点率"
+                    : (() => {
+                        const matchedOption = subtotalOptions.find(
+                          (option) => option.id === series.subtotalId
+                        )
+                        return matchedOption
+                          ? matchedOption.label
+                          : "合計得点率"
+                      })()}
+                  <ChevronDown className="h-3 w-3 opacity-50" />
+                </Button>
+                <DropdownMenu placement="bottom start">
                   <DropdownMenuItem
-                    onClick={() => setSeriesSubtotal(series.id, "__total__")}
+                    onAction={() => setSeriesSubtotal(series.id, "__total__")}
                   >
                     合計得点率
                   </DropdownMenuItem>
@@ -322,7 +319,7 @@ export function TagAnalyticsCard({ results }: TagAnalyticsCardProps) {
                         {items.map((option) => (
                           <DropdownMenuItem
                             key={option.id}
-                            onClick={() =>
+                            onAction={() =>
                               setSeriesSubtotal(series.id, option.id)
                             }
                           >
@@ -332,8 +329,8 @@ export function TagAnalyticsCard({ results }: TagAnalyticsCardProps) {
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
                   ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                </DropdownMenu>
+              </DropdownMenuTrigger>
 
               {/* タグフィルタ */}
               {allTags.length > 0 && (
@@ -366,7 +363,7 @@ export function TagAnalyticsCard({ results }: TagAnalyticsCardProps) {
                   variant="ghost"
                   size="icon"
                   className="ml-auto h-6 w-6 shrink-0 text-muted-foreground hover:text-destructive"
-                  onClick={() => removeSeries(series.id)}
+                  onPress={() => removeSeries(series.id)}
                 >
                   <X className="h-3.5 w-3.5" />
                 </TooltipButton>

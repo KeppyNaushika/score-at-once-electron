@@ -24,13 +24,18 @@ export function TooltipButton({
   tooltipSideOffset,
   ...buttonProps
 }: TooltipButtonProps) {
+  const button = <Button aria-label={label} {...buttonProps} />
+  // 無効のボタンはフォーカスできないので、ツールチップの付け先にできない（開発中は react-aria が
+  // 「<Focusable> child must be focusable」と警告する）。名前は aria-label にあるので、無効の間は
+  // 包まない。押せない理由を伝えたいボタンは ButtonShowingUnavailableReason を使う
+  if (buttonProps.isDisabled) return button
   return (
     <WithTooltip
       content={label}
       side={tooltipSide}
       sideOffset={tooltipSideOffset}
     >
-      <Button aria-label={label} {...buttonProps} />
+      {button}
     </WithTooltip>
   )
 }

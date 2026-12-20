@@ -1086,7 +1086,10 @@ test.describe.serial("第2章: 試験準備", () => {
     await captureOptional(
       "ch2-exam-prep/26-regular-region-type-name.png",
       async () => {
-        await clickWhenReady(page.getByRole("combobox").first())
+        // react-aria の Select の開くボタンは role="button"（Radix では combobox だった）
+        await clickWhenReady(
+          page.locator('[data-slot="select-trigger"]').first()
+        )
         await clickWhenReady(page.getByRole("option", { name: "氏名" }))
         await page.waitForTimeout(800)
         await ss(page, "ch2-exam-prep/26-regular-region-type-name.png")
@@ -2153,7 +2156,7 @@ test.describe.serial("ブログ記事の図（2026-12）", () => {
     }
     const choosePagesPerSheet = async (option: string) => {
       await clickWhenReady(
-        page.getByRole("combobox", { name: "1面のページ数" }).first()
+        page.getByRole("button", { name: /1面のページ数$/ }).first()
       )
       await clickWhenReady(
         page.getByRole("option", { name: option, exact: true })
@@ -2221,7 +2224,7 @@ test.describe.serial("ブログ記事の図（2026-12）", () => {
       await page.waitForTimeout(1500)
       // 個表は1人2ページなので、個表のファイルを 2in1・2頁/組にする
       await clickWhenReady(
-        page.getByRole("combobox", { name: "1面のページ数" }).nth(1)
+        page.getByRole("button", { name: /1面のページ数$/ }).nth(1)
       )
       await clickWhenReady(
         page.getByRole("option", { name: "2in1", exact: true })

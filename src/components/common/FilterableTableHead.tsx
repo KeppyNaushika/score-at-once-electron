@@ -10,12 +10,11 @@ import {
 } from "lucide-react"
 import type { ReactNode } from "react"
 import { useState } from "react"
+import { Button as AriaButton } from "react-aria-components"
 
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { VegaNonReactAriaTableHead } from "@/components/common/VegaNonReactAriaTable"
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import type { SortDirection } from "@/hooks/useTableSort"
 import { cn } from "@/lib/utils"
@@ -31,7 +30,7 @@ export function ColumnDivider() {
   return (
     <Separator
       orientation="vertical"
-      className="my-2 data-[orientation=vertical]:h-8"
+      className="my-2 aria-[orientation=vertical]:h-8"
     />
   )
 }
@@ -91,11 +90,10 @@ export function FilterableTableHead<SortKey extends string>({
   const [isOpen, setIsOpen] = useState(false)
 
   return (
-    <th
-      data-slot="table-head"
+    <VegaNonReactAriaTableHead
       className={cn(
         // padding はボタン側が持つ（セル全体を当たり判定にするため）
-        "h-12 p-0 align-middle font-medium whitespace-nowrap text-foreground",
+        "h-12 p-0",
         "bg-card first:rounded-tl-lg last:rounded-tr-lg",
         className
       )}
@@ -109,23 +107,18 @@ export function FilterableTableHead<SortKey extends string>({
     >
       <div className="flex h-12 items-center">
         {showDivider && <ColumnDivider />}
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="flex h-12 flex-1 cursor-pointer items-center gap-1.5 px-4 text-left transition-colors select-none hover:bg-muted/60"
-            >
-              <span className="truncate">{label}</span>
-              <StateIcon direction={activeDirection} isFiltered={isFiltered} />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            className={cn("w-64 p-1", contentClassName)}
+        <PopoverTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
+          <AriaButton className="flex h-12 flex-1 cursor-pointer items-center gap-1.5 px-4 text-left transition-colors outline-none select-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
+            <span className="truncate">{label}</span>
+            <StateIcon direction={activeDirection} isFiltered={isFiltered} />
+          </AriaButton>
+          <Popover
+            placement="bottom start"
+            className={cn("w-64 gap-0 p-1", contentClassName)}
           >
             <SortMenuItem
               label="昇順"
-              icon={<ArrowUp className="h-3.5 w-3.5" />}
+              icon={<ArrowUp className="size-3.5" />}
               isActive={activeDirection === "asc"}
               onSelect={() => {
                 onSort(sortKey, "asc")
@@ -134,7 +127,7 @@ export function FilterableTableHead<SortKey extends string>({
             />
             <SortMenuItem
               label="降順"
-              icon={<ArrowDown className="h-3.5 w-3.5" />}
+              icon={<ArrowDown className="size-3.5" />}
               isActive={activeDirection === "desc"}
               onSelect={() => {
                 onSort(sortKey, "desc")
@@ -143,10 +136,10 @@ export function FilterableTableHead<SortKey extends string>({
             />
             <Separator className="my-2" />
             <div className="p-1">{children}</div>
-          </PopoverContent>
-        </Popover>
+          </Popover>
+        </PopoverTrigger>
       </div>
-    </th>
+    </VegaNonReactAriaTableHead>
   )
 }
 
@@ -189,14 +182,15 @@ function SortMenuItem({
   onSelect: () => void
 }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className="flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent"
+    <Button
+      variant="ghost"
+      onPress={onSelect}
+      aria-pressed={isActive}
+      className="flex h-auto w-full cursor-pointer justify-start gap-2 rounded border-0 px-2 py-1.5 text-sm font-normal hover:bg-accent"
     >
       <span className="text-muted-foreground">{icon}</span>
       <span>{label}</span>
-      {isActive && <Check className="ml-auto h-3.5 w-3.5 text-primary" />}
-    </button>
+      {isActive && <Check className="ml-auto size-3.5 text-primary" />}
+    </Button>
   )
 }

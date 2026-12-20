@@ -93,6 +93,12 @@ export function AnswerSheetPreview({
         totalPages={totalPages}
         onPageChange={handlePageChange}
       />
+      {/* 調整中は、何をすればよいかを出し続ける（ツールチップはタッチで開かない） */}
+      {interactive && (
+        <p className="border-b bg-muted/30 px-3 py-1 text-xs text-muted-foreground">
+          罫線をドラッグして微調整
+        </p>
+      )}
       <div className="flex-1 overflow-auto bg-gray-100 p-4 dark:bg-gray-900">
         <div
           className="mx-auto shadow-lg"

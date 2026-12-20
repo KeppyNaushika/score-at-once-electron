@@ -9,7 +9,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -63,35 +62,33 @@ export function ScoreScaleDeleteButton({
           variant="ghost"
           size="sm"
           className="h-7 text-xs text-destructive hover:text-destructive"
-          disabled={usedCount > 0 || isPending}
-          onClick={() => setConfirmOpen(true)}
+          isDisabled={usedCount > 0 || isPending}
+          onPress={() => setConfirmOpen(true)}
         >
           <Trash className="mr-1 h-3 w-3" />
           類型表を削除
         </Button>
       </div>
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="destructive">
-              <AlertDialogTitle>類型表を削除しますか？</AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
-              「{scoreScale.name || "名前なし"}」と、その類型
-              {scoreScale.levels.length}
-              件を削除します。この操作は元に戻すことができません。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={() => void confirmDelete()}
-            >
-              削除する
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+      <AlertDialog isOpen={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="destructive">
+            <AlertDialogTitle>類型表を削除しますか？</AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            「{scoreScale.name || "名前なし"}」と、その類型
+            {scoreScale.levels.length}
+            件を削除します。この操作は元に戻すことができません。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>キャンセル</AlertDialogCancel>
+          <AlertDialogAction
+            className={buttonVariants({ variant: "destructive" })}
+            onPress={() => void confirmDelete()}
+          >
+            削除する
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
     </>
   )

@@ -269,19 +269,19 @@ export default function StudentTable() {
       priority: 80,
       icon: Plus,
       label: "生徒追加",
-      onClick: handleAddNewStudent,
+      onPress: handleAddNewStudent,
     }),
     toolbarButtonAction({
       id: "spreadsheet-import",
       priority: 70,
       icon: ClipboardPaste,
       label: "Excel 貼付一括追加",
-      onClick: () => setIsSpreadsheetImportModalOpen(true),
+      onPress: () => setIsSpreadsheetImportModalOpen(true),
     }),
     archiveImportToolbarAction({
       priority: 60,
       isOpening: archiveImport.isOpening,
-      onClick: () => void archiveImport.start(),
+      onPress: () => void archiveImport.start(),
     }),
   ]
   if (selectedStudentIds.size > 0) {
@@ -294,7 +294,7 @@ export default function StudentTable() {
         label: exportStudentsExcel.isPending
           ? "出力中..."
           : `Excel出力（${selectedStudentIds.size}名）`,
-        onClick: handleExportExcel,
+        onPress: handleExportExcel,
         disabled: exportStudentsExcel.isPending,
       }),
       toolbarButtonAction({
@@ -302,7 +302,7 @@ export default function StudentTable() {
         priority: 40,
         icon: FileArchive,
         label: `.sao 書き出し（${selectedStudentIds.size}名）`,
-        onClick: () =>
+        onPress: () =>
           setUnifiedExportSelection({
             shared: { Student: [...selectedStudentIds] },
           }),

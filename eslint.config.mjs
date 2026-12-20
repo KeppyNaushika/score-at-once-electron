@@ -2,6 +2,38 @@ import js from "@eslint/js"
 import typescriptEslint from "@typescript-eslint/eslint-plugin"
 import typescriptParser from "@typescript-eslint/parser"
 import reactHooksPlugin from "eslint-plugin-react-hooks"
+
+/**
+ * 素の <button> を止める（react-aria の Button を使う）。react-aria の押下（onPress）は
+ * マウス・タッチ・キーボードの押し方を揃える。eslint-plugin-react は入れていないので、
+ * この1つだけをここに書く
+ */
+const rawButtonPlugin = {
+  rules: {
+    "no-raw-button": {
+      meta: {
+        type: "problem",
+        schema: [],
+        messages: {
+          rawButton:
+            "素の <button> は使わず、@/components/ui/button の Button（onPress）を使ってください（react-aria の押下がマウス・タッチ・キーボードの押し方を揃えるため）。",
+        },
+      },
+      create(context) {
+        return {
+          JSXOpeningElement(node) {
+            if (
+              node.name.type === "JSXIdentifier" &&
+              node.name.name === "button"
+            ) {
+              context.report({ node, messageId: "rawButton" })
+            }
+          },
+        }
+      },
+    },
+  },
+}
 import nextPlugin from "@next/eslint-plugin-next"
 import simpleImportSort from "eslint-plugin-simple-import-sort"
 import * as fs from "fs"
@@ -27,9 +59,10 @@ export default [
       "**/scripts/**",
       "**/generated/**",
       // shadcn が入れた部品は、原則としてそのまま使う（OWNER 2026-12-05）。
-      // チャットの部品（Vercel AI Elements。shadcn のレジストリから入れた）は、そのままでは
-      // このプロジェクトの lint を通らないので、手を入れずに lint の対象から外す
-      "src/components/ai-elements/**",
+      // aria-vega 版のうち、そのままではこのプロジェクトの lint を通らない部品だけを、
+      // 手を入れずに名指しで外す（alert-dialog: 使わない型の import、avatar: <img>）
+      "src/components/ui/alert-dialog.tsx",
+      "src/components/ui/avatar.tsx",
     ],
   },
   js.configs.recommended,
@@ -250,6 +283,22 @@ export default [
           message:
             "useMutation にオブジェクトを直接渡さないでください。src/queries の defineMutation を通してください（meta の書き忘れを型で止めるため）。",
         },
+        {
+          // shadcn の Checkbox は一部だけ（indeterminate）のときも色の無い ✓ を描き、
+          // 全部選んだときと見分けにくい。ui は CLI のまま置くので、横棒は外の部品で足す
+          selector:
+            'JSXOpeningElement[name.name="Checkbox"] > JSXAttribute[name.name="isIndeterminate"]',
+          message:
+            "一部だけ選んでいる状態を出す Checkbox は、src/components/common/CheckboxWithIndeterminateMinus を使ってください（ui の Checkbox は一部だけのときも ✓ を描くため）。",
+        },
+        {
+          // react-aria の押下（onPress）はマウス・タッチ・キーボードの押し方を揃える。
+          // onClick はその仕組みに乗らない古い書き方なので、ボタンの部品には渡さない
+          selector:
+            'JSXOpeningElement[name.name=/^(Button|LinkButton|TooltipButton|StepNextButton|ButtonShowingUnavailableReason|AriaButton|Toggle|ToggleGroupItem)$/] > JSXAttribute[name.name="onClick"]',
+          message:
+            "ボタンの部品には onClick でなく onPress を渡してください（react-aria の押下がマウス・タッチ・キーボードの押し方を揃えるため）。",
+        },
       ],
     },
   },
@@ -285,6 +334,48 @@ export default [
         },
       ],
     },
+  },
+  {
+    // shadcn の部品に足りないものは外の部品で足す（docs/coding-style.md）。ui は CLI で
+    // 入れたまま置くので、ui の部品を直接使うと足したものが抜ける。足す側の1ファイルだけは
+    // ui の部品を使ってよい（名指しで外す）
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/components/common/TooltipTriggerIgnoringRestoredFocus.tsx",
+      // shadcn の部品どうしの中（sidebar の畳んだメニューなど）は CLI が書いたまま置く
+      "src/components/ui/**",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/components/ui/tooltip",
+              importNames: ["TooltipTrigger"],
+              message:
+                "ui の TooltipTrigger は使わず、src/components/common/TooltipTriggerIgnoringRestoredFocus を使ってください（窓を閉じて戻ったフォーカスで Tooltip が開くのを止めるため）。",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // 素の <button> を止める。例外は OWNER の指定を受けて名指しでここに足す（2026-12-20 指定）。
+    // どちらも dnd-kit の掴む要素で、react-aria の Button は押し始め（pointerdown）の伝わりを
+    // 止めるので、ボタンの上からドラッグを始められなくなる
+    files: ["src/**/*.tsx"],
+    ignores: [
+      // PDF ツールのページの回転・除外（狭いカードではボタンがカードの大部分を覆う）
+      "src/components/pdf-tools/export-panel/PageCardActions.tsx",
+      // 小計点グループの並べ替えの取っ手（dnd-kit が押し始めとキー操作の属性をじかに付ける）
+      "src/components/subtotal-groups/components/SortableSubtotalGroupCard.tsx",
+      // shadcn の部品は CLI が書いたまま置く
+      "src/components/ui/**",
+    ],
+    plugins: { "raw-button": rawButtonPlugin },
+    rules: { "raw-button/no-raw-button": "error" },
   },
   {
     // main の画像処理は imageOps.ts の窓口だけを通す。web 版はこの1ファイルの中身を

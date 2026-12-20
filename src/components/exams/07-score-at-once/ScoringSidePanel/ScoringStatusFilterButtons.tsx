@@ -12,7 +12,6 @@ import {
 } from "lucide-react"
 
 import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import { useScoringStatusColors } from "@/hooks/07-score-at-once/useScoringStatusColors"
 import { filterCommandIdOf } from "@/lib/scoringKeybindings"
 import { SCORING_STATUS_LABELS } from "@/lib/shared/scoringStatusLabels"
@@ -98,32 +97,30 @@ export function ScoringStatusFilterButtons({
   const scoringColors = useScoringStatusColors()
 
   return (
-    <TooltipProvider delayDuration={300}>
-      <div style={GRID_4_3_STYLE} role="group" aria-label={groupLabel}>
-        {filterButtons.map((button) => {
-          const isActive = filterSettings[button.status] ?? false
-          // 類型採点済みの絞り込みには既定のキーが無い（無ければ「?」でなく「なし」と出す）
-          const keyBinding =
-            keyBindings[commandIdOf(button.status)] ||
-            (button.status === "evaluated" ? "なし" : "?")
-          const colors = scoringColors[button.status]
-          return (
-            <ShortcutTooltip
-              key={button.status}
-              description={`${button.label}を${isActive ? "非表示" : "表示"}`}
-              keys={[formatKeyForDisplay(keyBinding)]}
-            >
-              <FilterToggleButton
-                label={button.label}
-                icon={button.icon}
-                colors={colors}
-                isActive={isActive}
-                onToggle={() => onToggleFilter(button.status)}
-              />
-            </ShortcutTooltip>
-          )
-        })}
-      </div>
-    </TooltipProvider>
+    <div style={GRID_4_3_STYLE} role="group" aria-label={groupLabel}>
+      {filterButtons.map((button) => {
+        const isActive = filterSettings[button.status] ?? false
+        // 類型採点済みの絞り込みには既定のキーが無い（無ければ「?」でなく「なし」と出す）
+        const keyBinding =
+          keyBindings[commandIdOf(button.status)] ||
+          (button.status === "evaluated" ? "なし" : "?")
+        const colors = scoringColors[button.status]
+        return (
+          <ShortcutTooltip
+            key={button.status}
+            description={`${button.label}を${isActive ? "非表示" : "表示"}`}
+            keys={[formatKeyForDisplay(keyBinding)]}
+          >
+            <FilterToggleButton
+              label={button.label}
+              icon={button.icon}
+              colors={colors}
+              isActive={isActive}
+              onToggle={() => onToggleFilter(button.status)}
+            />
+          </ShortcutTooltip>
+        )
+      })}
+    </div>
   )
 }

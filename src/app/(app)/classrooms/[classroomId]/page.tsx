@@ -226,7 +226,7 @@ export default function ClassroomDetailPage() {
           <Button
             variant="outline"
             className="rounded-lg"
-            onClick={() => router.push("/classrooms")}
+            onPress={() => router.push("/classrooms")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             学級一覧に戻る
@@ -242,32 +242,32 @@ export default function ClassroomDetailPage() {
       priority: 80,
       icon: Plus,
       label: "在籍を登録",
-      onClick: handleAddMembership,
+      onPress: handleAddMembership,
     }),
     toolbarButtonAction({
       id: "spreadsheet-import",
       priority: 70,
       icon: ClipboardPaste,
       label: "Excel 貼付で在籍を登録",
-      onClick: () => setIsStudentImportModalOpen(true),
+      onPress: () => setIsStudentImportModalOpen(true),
     }),
     toolbarButtonAction({
       id: "edit",
       priority: 60,
       icon: SquarePen,
       label: "編集",
-      onClick: () => setIsClassroomModalOpen(true),
+      onPress: () => setIsClassroomModalOpen(true),
     }),
     toolbarButtonAction({
       id: "audit-log",
       priority: 20,
       icon: RotateCcwClock,
       label: "操作履歴",
-      onClick: () =>
+      onPress: () =>
         guardedNavigate(auditLogsHrefOfScope(classroomId, classroomData.name)),
     }),
     toolbarDeleteAction({
-      onClick: () => setIsDeleteClassroomConfirmOpen(true),
+      onPress: () => setIsDeleteClassroomConfirmOpen(true),
     }),
   ]
 
@@ -301,14 +301,14 @@ export default function ClassroomDetailPage() {
 
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="container mx-auto max-w-6xl px-6 py-6">
-          <Tabs defaultValue="analytics">
+          <Tabs defaultSelectedKey="analytics">
             <div className="mb-6 flex items-center gap-4">
               <TabsList className="flex-1">
-                <TabsTrigger value="analytics" className="flex-1">
+                <TabsTrigger id="analytics" className="flex-1">
                   <ChartColumn className="mr-1.5 h-4 w-4" />
                   成績分析
                 </TabsTrigger>
-                <TabsTrigger value="membership" className="flex-1">
+                <TabsTrigger id="membership" className="flex-1">
                   <Users className="mr-1.5 h-4 w-4" />
                   在籍管理
                 </TabsTrigger>
@@ -319,7 +319,7 @@ export default function ClassroomDetailPage() {
               />
             </div>
 
-            <TabsContent value="analytics">
+            <TabsContent id="analytics">
               {analyticsLoading ? (
                 <div className="flex items-center justify-center py-24">
                   <Spinner className="size-6" />
@@ -337,7 +337,7 @@ export default function ClassroomDetailPage() {
               )}
             </TabsContent>
 
-            <TabsContent value="membership">
+            <TabsContent id="membership">
               <MembershipTable
                 memberships={classroomData.memberships}
                 statusFilter={statusFilter}

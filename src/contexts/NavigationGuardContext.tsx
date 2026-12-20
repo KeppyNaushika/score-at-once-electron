@@ -16,7 +16,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -319,45 +318,39 @@ export function NavigationGuardProvider({
       {/* 閉じ方は「戻る」と「離れる」の2つだけではない（Escape でも閉じる）ので、
           閉じる道を1本にまとめて必ず `handleStay` を通す */}
       <AlertDialog
-        open={dialogOpen}
+        isOpen={dialogOpen}
         onOpenChange={(open) => {
           if (!open) handleStay()
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="warning">
-              <AlertDialogTitle>未保存のデータがあります</AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription asChild>
-              <div>
-                {details.length > 0 && (
-                  <ul className="my-2 list-inside list-disc">
-                    {details
-                      .filter((detail) => detail.count > 0)
-                      .map((detail) => (
-                        <li key={detail.label}>
-                          {detail.label}: {detail.count}件
-                        </li>
-                      ))}
-                  </ul>
-                )}
-                <p>このまま画面を離れるとこれらのデータは失われます。</p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleStay}>
-              キャンセル
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={handleLeave}
-            >
-              離れる
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="warning">
+            <AlertDialogTitle>未保存のデータがあります</AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            {details.length > 0 && (
+              <ul className="my-2 list-inside list-disc">
+                {details
+                  .filter((detail) => detail.count > 0)
+                  .map((detail) => (
+                    <li key={detail.label}>
+                      {detail.label}: {detail.count}件
+                    </li>
+                  ))}
+              </ul>
+            )}
+            <p>このまま画面を離れるとこれらのデータは失われます。</p>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onPress={handleStay}>キャンセル</AlertDialogCancel>
+          <AlertDialogAction
+            className={buttonVariants({ variant: "destructive" })}
+            onPress={handleLeave}
+          >
+            離れる
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
     </NavigationGuardContext.Provider>
   )

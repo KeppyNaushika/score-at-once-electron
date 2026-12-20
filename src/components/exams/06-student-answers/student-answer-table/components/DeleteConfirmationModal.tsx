@@ -5,15 +5,13 @@ import { useQuery } from "@tanstack/react-query"
 import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { useConfirmedDeletion } from "@/hooks/useConfirmedDeletion"
 import { studentAnswerDeletionCountsQuery } from "@/queries/answerSheet"
@@ -36,7 +34,7 @@ interface DeleteConfirmationModalProps {
 /**
  * 採点データの照会（開いている間だけの状態）。
  *
- * AlertDialog は閉じている間 Content をマウントしないので、開くたびの初期化は
+ * AlertDialog は閉じている間中身をマウントしないので、開くたびの初期化は
  * 作り直しで済む。全マス分を先読みすると採点データ量に比例して重くなるため、
  * 開いたときだけ照会する。
  */
@@ -139,21 +137,19 @@ function DeleteConfirmationBody({
         )}
       </div>
       <AlertDialogFooter>
-        <AlertDialogCancel onClick={onClose} disabled={isDeleting}>
+        {/* 閉じる口（slot="close"）なので、閉じると onOpenChange から onClose が呼ばれる */}
+        <AlertDialogCancel isDisabled={isDeleting}>
           キャンセル
         </AlertDialogCancel>
-        <AlertDialogAction
-          // 既定の「クリックで閉じる」を止める。中止されたときに開いたままにして
-          // 数え直した件数を見せるため
-          onClick={(event) => {
-            event.preventDefault()
-            void handleConfirm()
-          }}
-          disabled={!canConfirm}
-          className={buttonVariants({ variant: "destructive" })}
+        {/* AlertDialogAction は押すと必ず閉じる（slot="close"）ので使わない。中止された
+            ときに開いたままにして、数え直した件数を見せるため */}
+        <Button
+          variant="destructive"
+          onPress={() => void handleConfirm()}
+          isDisabled={!canConfirm}
         >
           削除する
-        </AlertDialogAction>
+        </Button>
       </AlertDialogFooter>
     </>
   )
@@ -164,10 +160,8 @@ export function DeleteConfirmationModal({
   ...bodyProps
 }: DeleteConfirmationModalProps) {
   return (
-    <AlertDialog open={isOpen} onOpenChange={bodyProps.onClose}>
-      <AlertDialogContent>
-        <DeleteConfirmationBody {...bodyProps} />
-      </AlertDialogContent>
+    <AlertDialog isOpen={isOpen} onOpenChange={bodyProps.onClose}>
+      <DeleteConfirmationBody {...bodyProps} />
     </AlertDialog>
   )
 }

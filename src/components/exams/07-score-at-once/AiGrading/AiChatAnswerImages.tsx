@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { useScoringAnonymity } from "@/components/exams/07-score-at-once/anonymity/ScoringAnonymityContext"
+import { Button } from "@/components/ui/button"
 import type { QuestionAnswerRegionRow } from "@/queries/cropRegion"
 import type { StudentAnswerImageWithExamPageAndStudent } from "@/types/prismaExtensions"
 
@@ -77,11 +78,11 @@ export function AiChatAnswerImages({
               </span>
             )}
             {answer.answerImage ? (
-              <button
-                type="button"
-                className="block w-full cursor-zoom-in rounded focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              <Button
+                variant="ghost"
+                className="block h-auto w-full cursor-zoom-in rounded border-0 p-0 font-normal whitespace-normal hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 aria-label={`${answer.studentName || "答案"}の答案を拡大`}
-                onClick={() =>
+                onPress={() =>
                   setZoomIndex(
                     zoomable.findIndex(
                       (candidate) =>
@@ -94,7 +95,7 @@ export function AiChatAnswerImages({
                   imagePath={answer.answerImage.imagePath}
                   cropRegion={cropRegion}
                 />
-              </button>
+              </Button>
             ) : (
               <p className="text-xs text-muted-foreground">
                 答案の画像がありません

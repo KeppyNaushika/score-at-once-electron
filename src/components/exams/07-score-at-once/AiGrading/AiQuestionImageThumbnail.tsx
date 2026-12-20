@@ -2,7 +2,8 @@
 
 import { ChevronLeft, ChevronRight, Crop, X } from "lucide-react"
 import Image from "next/image"
-import type { KeyboardEvent, Ref } from "react"
+import type { Ref } from "react"
+import type { KeyboardEvent } from "react-aria-components"
 
 import { Button } from "@/components/ui/button"
 import { getModifierKeyLabels } from "@/lib/platformUtils"
@@ -40,22 +41,26 @@ export function AiQuestionImageThumbnail({
 }: AiQuestionImageThumbnailProps) {
   const ordinal = `${index + 1}枚目`
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const handleKeyDown = (event: KeyboardEvent) => {
     const action = keyAction(event)
-    if (!action) return
+    if (!action) {
+      // react-aria はキーの伝わりを既定で止める。割り当ての無いキーは親へ渡す
+      event.continuePropagation()
+      return
+    }
     event.preventDefault()
     onAction(action)
   }
 
   return (
     <li className="w-28 rounded border bg-background p-1 text-xs">
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="ghost"
         aria-label={`資料の画像 ${ordinal}（Enter で拡大、${getModifierKeyLabels().alt}＋← → で並べ替え、Delete で外す）`}
-        onClick={() => onAction("zoom")}
+        onPress={() => onAction("zoom")}
         onKeyDown={handleKeyDown}
-        className="flex h-24 w-full items-center justify-center overflow-hidden rounded bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-24 w-full items-center justify-center overflow-hidden rounded border-0 bg-muted/40 p-0 text-xs font-normal outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {imageUrl ? (
           <Image
@@ -69,7 +74,7 @@ export function AiQuestionImageThumbnail({
         ) : (
           <span className="text-muted-foreground">読み込み中…</span>
         )}
-      </button>
+      </Button>
       <div className="mt-1 flex items-center justify-between">
         <span className="tabular-nums">{ordinal}</span>
         <span className="flex">
@@ -78,8 +83,8 @@ export function AiQuestionImageThumbnail({
             size="icon"
             className="h-6 w-6"
             aria-label={`${ordinal}を前へ`}
-            disabled={index === 0}
-            onClick={() => onAction("moveEarlier")}
+            isDisabled={index === 0}
+            onPress={() => onAction("moveEarlier")}
           >
             <ChevronLeft className="h-3 w-3" />
           </Button>
@@ -88,8 +93,8 @@ export function AiQuestionImageThumbnail({
             size="icon"
             className="h-6 w-6"
             aria-label={`${ordinal}を後へ`}
-            disabled={index === count - 1}
-            onClick={() => onAction("moveLater")}
+            isDisabled={index === count - 1}
+            onPress={() => onAction("moveLater")}
           >
             <ChevronRight className="h-3 w-3" />
           </Button>
@@ -98,8 +103,8 @@ export function AiQuestionImageThumbnail({
             size="icon"
             className="h-6 w-6"
             aria-label={`${ordinal}を切り出し直す`}
-            disabled={!imageUrl}
-            onClick={() => onAction("recrop")}
+            isDisabled={!imageUrl}
+            onPress={() => onAction("recrop")}
           >
             <Crop className="h-3 w-3" />
           </Button>
@@ -108,7 +113,7 @@ export function AiQuestionImageThumbnail({
             size="icon"
             className="h-6 w-6"
             aria-label={`${ordinal}を外す`}
-            onClick={() => onAction("remove")}
+            onPress={() => onAction("remove")}
           >
             <X className="h-3 w-3" />
           </Button>
@@ -119,9 +124,7 @@ export function AiQuestionImageThumbnail({
 }
 
 /** サムネイルの上のキーの動き。割り当てが無ければ null */
-function keyAction(
-  event: KeyboardEvent<HTMLButtonElement>
-): QuestionImageAction | null {
+function keyAction(event: KeyboardEvent): QuestionImageAction | null {
   if (event.key === "Delete" || event.key === "Backspace") return "remove"
   if (event.key === "ArrowLeft") {
     return event.altKey ? "moveEarlier" : "focusPrevious"

@@ -1,18 +1,14 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { ABSENT_METHOD_LABELS } from "@/components/grades/absentMethodLabels"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   Select,
@@ -22,10 +18,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { updateDataSourceEstimationMutation } from "@/queries/gradeStructure"
-import type {
-  AbsentMethod,
-  EstimationMode,
-  GradeDataSourceWithRelations,
+import {
+  type AbsentMethod,
+  type EstimationMode,
+  type GradeDataSourceWithRelations,
+  toAbsentMethod,
+  toEstimationMode,
 } from "@/types/grade.types"
 
 /** 他ソースを説明変数に使う推定方法（推定ソース選択UI・R表示の対象） */
@@ -53,6 +51,9 @@ export function EstimationSettingsPopover({
   allDataSources,
   sourceFit,
 }: EstimationSettingsPopoverProps) {
+  const treatExpectedLabelId = useId()
+  const modeAllLabelId = useId()
+  const modeSelectedLabelId = useId()
   const updateEstimation = useMutation(
     updateDataSourceEstimationMutation(gradeId)
   )
@@ -143,27 +144,25 @@ export function EstimationSettingsPopover({
   })()
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        {triggerLabel ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-6 rounded-full border-amber-300 bg-amber-50 px-2 text-xs text-amber-700 hover:bg-amber-100"
-          >
-            {triggerLabel}
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-6 rounded-full px-2 text-xs text-muted-foreground"
-          >
-            なし
-          </Button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent className="w-80" align="start">
+    <PopoverTrigger isOpen={open} onOpenChange={handleOpenChange}>
+      {triggerLabel ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-6 rounded-full border-amber-300 bg-amber-50 px-2 text-xs text-amber-700 hover:bg-amber-100"
+        >
+          {triggerLabel}
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-6 rounded-full px-2 text-xs text-muted-foreground"
+        >
+          なし
+        </Button>
+      )}
+      <Popover className="w-80" placement="bottom start">
         <div className="space-y-4">
           <h4 className="text-sm font-medium">欠測時推定設定</h4>
 
@@ -171,8 +170,11 @@ export function EstimationSettingsPopover({
           <div className="space-y-1.5">
             <Label className="text-xs">推定方法</Label>
             <Select
+              aria-label="推定方法"
               value={method}
-              onValueChange={(value) => setMethod(value as AbsentMethod)}
+              onChange={(key) => {
+                if (key !== null) setMethod(toAbsentMethod(String(key)))
+              }}
             >
               <SelectTrigger className="h-8 text-xs">
                 <SelectValue />
@@ -180,7 +182,7 @@ export function EstimationSettingsPopover({
               <SelectContent>
                 {Object.entries(ABSENT_METHOD_LABELS).map(
                   ([absentMethod, label]) => (
-                    <SelectItem key={absentMethod} value={absentMethod}>
+                    <SelectItem key={absentMethod} id={absentMethod}>
                       {label}
                     </SelectItem>
                   )
@@ -251,21 +253,35 @@ export function EstimationSettingsPopover({
                 <div className="space-y-2">
                   <Label className="text-xs">推定に使うデータソース</Label>
                   <RadioGroup
+                    aria-label="推定に使うデータソース"
                     value={estimationMode}
-                    onValueChange={(value) =>
-                      setEstimationMode(value as EstimationMode)
+                    onChange={(value) =>
+                      setEstimationMode(toEstimationMode(value))
                     }
                     className="gap-2"
                   >
                     <div className="flex items-center gap-2">
-                      <RadioGroupItem value="all" id="mode-all" />
-                      <Label htmlFor="mode-all" className="text-xs font-normal">
+                      <RadioGroupItem
+                        value="all"
+                        id="mode-all"
+                        aria-labelledby={modeAllLabelId}
+                      />
+                      <Label
+                        id={modeAllLabelId}
+                        htmlFor="mode-all"
+                        className="text-xs font-normal"
+                      >
                         自ソース以外の全て
                       </Label>
                     </div>
                     <div className="flex items-center gap-2">
-                      <RadioGroupItem value="selected" id="mode-selected" />
+                      <RadioGroupItem
+                        value="selected"
+                        id="mode-selected"
+                        aria-labelledby={modeSelectedLabelId}
+                      />
                       <Label
+                        id={modeSelectedLabelId}
                         htmlFor="mode-selected"
                         className="text-xs font-normal"
                       >
@@ -284,13 +300,14 @@ export function EstimationSettingsPopover({
                             className={`flex items-center gap-2 ${isSelf ? "opacity-40" : ""}`}
                           >
                             <Checkbox
-                              checked={selectedSourceIds.includes(
+                              aria-label={candidateSource.name}
+                              isSelected={selectedSourceIds.includes(
                                 candidateSource.id
                               )}
-                              onCheckedChange={() =>
+                              onChange={() =>
                                 !isSelf && toggleSourceId(candidateSource.id)
                               }
-                              disabled={isSelf}
+                              isDisabled={isSelf}
                               className="h-3.5 w-3.5"
                             />
                             <span className="truncate text-xs">
@@ -308,14 +325,16 @@ export function EstimationSettingsPopover({
               {isExamSource && (
                 <div className="flex items-center gap-2 border-t pt-3">
                   <Checkbox
-                    checked={treatExpectedAsMissing}
-                    onCheckedChange={(value) =>
+                    isSelected={treatExpectedAsMissing}
+                    onChange={(value) =>
                       setTreatExpectedAsMissing(value === true)
                     }
                     id="treat-expected"
+                    aria-labelledby={treatExpectedLabelId}
                     className="h-3.5 w-3.5"
                   />
                   <Label
+                    id={treatExpectedLabelId}
                     htmlFor="treat-expected"
                     className="text-xs font-normal"
                   >
@@ -331,16 +350,16 @@ export function EstimationSettingsPopover({
               variant="ghost"
               size="sm"
               className="h-7 text-xs"
-              onClick={() => setOpen(false)}
+              onPress={() => setOpen(false)}
             >
               取消
             </Button>
-            <Button size="sm" className="h-7 text-xs" onClick={handleSave}>
+            <Button size="sm" className="h-7 text-xs" onPress={handleSave}>
               適用
             </Button>
           </div>
         </div>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }

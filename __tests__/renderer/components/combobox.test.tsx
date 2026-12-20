@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Combobox（Popover + cmdk の、打って絞り込んで1つ選ぶ部品）のテスト
+ * Combobox（Popover + react-aria の Autocomplete の、打って絞り込んで1つ選ぶ部品）のテスト
  *
  * - 絞り込みは label と keywords だけを見る（value = id では引っかからない）
  * - カタカナで持っている語にひらがなで打っても引っかかる
@@ -15,6 +15,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -24,13 +25,12 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import { Combobox, type ComboboxOption } from "@/components/common/Combobox"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog"
 
 beforeAll(() => {
-  // cmdk は選択中の項目を scrollIntoView する。jsdom は持たない
+  // 一覧は今いる項目を scrollIntoView する。jsdom は持たない
   Element.prototype.scrollIntoView = () => {}
 })
 
@@ -68,6 +68,7 @@ function renderCombobox(
           handleValueChange(nextValue)
         }}
         placeholder="生徒を選択"
+        aria-label="生徒"
         searchPlaceholder="氏名で検索"
         emptyText="該当する生徒がいません"
       />
@@ -79,26 +80,30 @@ function renderCombobox(
 
 /** 一覧に今見えている選択肢の文言 */
 function visibleOptionLabels() {
-  return within(screen.getByRole("listbox"))
-    .queryAllByRole("option")
-    .map((option) => option.textContent)
+  return (
+    within(screen.getByRole("listbox"))
+      .queryAllByRole("option")
+      // react-aria は空の文言も role="option" の箱に入れる。選択肢（data-key を持つ）だけを数える
+      .filter((option) => option.hasAttribute("data-key"))
+      .map((option) => option.textContent)
+  )
 }
 
 describe("Combobox", () => {
   it("未選択なら placeholder を、選択中ならその label をボタンに出す", () => {
     renderCombobox(studentOptions, "")
-    expect(screen.getByRole("combobox")).toHaveTextContent("生徒を選択")
+    expect(screen.getByRole("button", { name: "生徒" })).toHaveTextContent("生徒を選択")
     cleanup()
 
     renderCombobox(studentOptions, "a1b2c3d4-0002")
-    expect(screen.getByRole("combobox")).toHaveTextContent("佐藤 花子 (1002)")
-    expect(screen.getByRole("combobox")).not.toHaveTextContent("生徒を選択")
+    expect(screen.getByRole("button", { name: "生徒" })).toHaveTextContent("佐藤 花子 (1002)")
+    expect(screen.getByRole("button", { name: "生徒" })).not.toHaveTextContent("生徒を選択")
   })
 
   it("label で絞り込める", async () => {
     const user = userEvent.setup()
     renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
     expect(visibleOptionLabels()).toHaveLength(3)
 
     await user.type(screen.getByPlaceholderText("氏名で検索"), "佐藤")
@@ -108,7 +113,7 @@ describe("Combobox", () => {
   it("keywords で絞り込める（カタカナの語にひらがなで打っても当たる）", async () => {
     const user = userEvent.setup()
     renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
 
     await user.type(screen.getByPlaceholderText("氏名で検索"), "すずき")
     expect(visibleOptionLabels()).toEqual(["鈴木 一郎 (1003)"])
@@ -117,7 +122,7 @@ describe("Combobox", () => {
   it("空白を挟まずに姓名を続けて打っても当たる", async () => {
     const user = userEvent.setup()
     renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
 
     await user.type(screen.getByPlaceholderText("氏名で検索"), "山田太郎")
     expect(visibleOptionLabels()).toEqual(["山田 太郎 (1001)"])
@@ -126,7 +131,7 @@ describe("Combobox", () => {
   it("value（id）の文字列では引っかからない", async () => {
     const user = userEvent.setup()
     renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
 
     // どの id にも含まれるが、label にも keywords にも無い
     await user.type(screen.getByPlaceholderText("氏名で検索"), "a1b2c3d4")
@@ -137,7 +142,7 @@ describe("Combobox", () => {
   it("絞り込んでも並び順は元のまま", async () => {
     const user = userEvent.setup()
     renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
 
     await user.type(screen.getByPlaceholderText("氏名で検索"), "100")
     expect(visibleOptionLabels()).toEqual([
@@ -150,12 +155,12 @@ describe("Combobox", () => {
   it("クリックで選ぶと value を渡して閉じる", async () => {
     const user = userEvent.setup()
     const { handleValueChange } = renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
     await user.click(screen.getByRole("option", { name: "鈴木 一郎 (1003)" }))
 
     expect(handleValueChange).toHaveBeenCalledWith("a1b2c3d4-0003")
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
-    expect(screen.getByRole("combobox")).toHaveTextContent("鈴木 一郎 (1003)")
+    expect(screen.getByRole("button", { name: "生徒" })).toHaveTextContent("鈴木 一郎 (1003)")
   })
 
   it("キーボードだけで、開く・打つ・選ぶができ、閉じるとボタンへ戻る", async () => {
@@ -163,7 +168,7 @@ describe("Combobox", () => {
     const { handleValueChange } = renderCombobox()
 
     await user.tab()
-    expect(screen.getByRole("combobox")).toHaveFocus()
+    expect(screen.getByRole("button", { name: "生徒" })).toHaveFocus()
 
     await user.keyboard("{Enter}")
     const searchInput = screen.getByPlaceholderText("氏名で検索")
@@ -174,24 +179,30 @@ describe("Combobox", () => {
 
     expect(handleValueChange).toHaveBeenCalledWith("a1b2c3d4-0002")
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
-    expect(screen.getByRole("combobox")).toHaveFocus()
+    // react-aria はフォーカスを次の描画の前（requestAnimationFrame）で戻す
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "生徒" })).toHaveFocus()
+    )
   })
 
   it("Esc で閉じると何も選ばずボタンへ戻る", async () => {
     const user = userEvent.setup()
     const { handleValueChange } = renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
 
     await user.keyboard("{Escape}")
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
     expect(handleValueChange).not.toHaveBeenCalled()
-    expect(screen.getByRole("combobox")).toHaveFocus()
+    // react-aria はフォーカスを次の描画の前（requestAnimationFrame）で戻す
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "生徒" })).toHaveFocus()
+    )
   })
 
   it("開いたときは選択中の項目が当たっている", async () => {
     const user = userEvent.setup()
     renderCombobox(studentOptions, "a1b2c3d4-0003")
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
 
     expect(
       screen.getByRole("option", { name: "鈴木 一郎 (1003)" })
@@ -201,7 +212,7 @@ describe("Combobox", () => {
   it("日本語入力の変換中の Enter では選ばない", async () => {
     const user = userEvent.setup()
     const { handleValueChange } = renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
     const searchInput = screen.getByPlaceholderText("氏名で検索")
 
     fireEvent.keyDown(searchInput, { key: "Enter", isComposing: true })
@@ -217,7 +228,7 @@ describe("Combobox", () => {
   it("変換中の Esc では閉じない", async () => {
     const user = userEvent.setup()
     renderCombobox()
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
     const searchInput = screen.getByPlaceholderText("氏名で検索")
 
     fireEvent.keyDown(searchInput, { key: "Escape", isComposing: true })
@@ -235,7 +246,7 @@ describe("Combobox", () => {
     })
     const user = userEvent.setup()
     renderCombobox(manyOptions)
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
     expect(visibleOptionLabels()).toHaveLength(1000)
 
     const startedAt = performance.now()
@@ -253,37 +264,38 @@ describe("Combobox", () => {
     function DialogHarness() {
       const [value, setValue] = useState("")
       return (
-        <Dialog open>
-          <DialogContent>
-            <DialogTitle>学級所属を追加</DialogTitle>
-            <DialogDescription>生徒を選ぶ</DialogDescription>
-            <Combobox
-              options={studentOptions}
-              value={value}
-              onValueChange={(nextValue) => {
-                setValue(nextValue)
-                handleValueChange(nextValue)
-              }}
-              placeholder="生徒を選択"
-              searchPlaceholder="氏名で検索"
-              emptyText="該当する生徒がいません"
-            />
-          </DialogContent>
+        <Dialog isOpen>
+          <DialogTitle>学級所属を追加</DialogTitle>
+          <DialogDescription>生徒を選ぶ</DialogDescription>
+          <Combobox
+            options={studentOptions}
+            value={value}
+            onValueChange={(nextValue) => {
+              setValue(nextValue)
+              handleValueChange(nextValue)
+            }}
+            placeholder="生徒を選択"
+            aria-label="生徒"
+            searchPlaceholder="氏名で検索"
+            emptyText="該当する生徒がいません"
+          />
         </Dialog>
       )
     }
     render(<DialogHarness />)
 
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
     expect(screen.getByPlaceholderText("氏名で検索")).toHaveFocus()
     await user.keyboard("{Escape}")
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
     expect(screen.getByRole("dialog")).toBeInTheDocument()
 
-    await user.click(screen.getByRole("combobox"))
+    await user.click(screen.getByRole("button", { name: "生徒" }))
     await user.keyboard("はなこ{Enter}")
     expect(handleValueChange).toHaveBeenCalledWith("a1b2c3d4-0002")
-    expect(screen.getByRole("combobox")).toHaveFocus()
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "生徒" })).toHaveFocus()
+    )
   })
 
   it("disabled ならボタンを押せない", () => {
@@ -293,12 +305,13 @@ describe("Combobox", () => {
         value="a1b2c3d4-0001"
         onValueChange={() => {}}
         placeholder="生徒を選択"
+        aria-label="生徒"
         searchPlaceholder="氏名で検索"
         emptyText="該当する生徒がいません"
         disabled
       />
     )
-    expect(screen.getByRole("combobox")).toBeDisabled()
-    expect(screen.getByRole("combobox")).toHaveTextContent("山田 太郎 (1001)")
+    expect(screen.getByRole("button", { name: "生徒" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "生徒" })).toHaveTextContent("山田 太郎 (1001)")
   })
 })

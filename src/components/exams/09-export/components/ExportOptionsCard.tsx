@@ -15,9 +15,16 @@ import { Slider } from "@/components/ui/slider"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { IndividualReportOptions } from "@/types/individualReport.types"
 import type { AnswerOverlaySettings } from "@/types/scoringOverlay.types"
+import { isOneOf } from "@/types/stringUnion"
 
 export type ExportTabType =
   "scored-answers" | "grading-data" | "individual-reports"
+
+const EXPORT_TABS: readonly ExportTabType[] = [
+  "scored-answers",
+  "grading-data",
+  "individual-reports",
+]
 
 interface ExportOptionsCardProps {
   examId: string
@@ -65,8 +72,8 @@ function DownloadRow({
         <Button
           className="flex-1"
           size="lg"
-          onClick={onDownload}
-          disabled={disabled}
+          onPress={onDownload}
+          isDisabled={disabled}
         >
           <Download className="mr-2 h-4 w-4" />
           {downloadLabel}
@@ -121,33 +128,36 @@ export function ExportOptionsCard({
     })
   }
 
-  const handleParallelCountChange = (value: number[]) => {
+  const handleParallelCountChange = (parallelCount: number) => {
     setExportOptions({
       ...exportOptions,
-      parallelCount: value[0],
+      parallelCount,
     })
   }
 
   return (
     <Tabs
-      value={activeTab}
-      onValueChange={(v) => onTabChange(v as ExportTabType)}
+      selectedKey={activeTab}
+      onSelectionChange={(key) => {
+        const selectedTab = String(key)
+        if (isOneOf(EXPORT_TABS, selectedTab)) onTabChange(selectedTab)
+      }}
       className="flex h-full w-full flex-col"
     >
       <TabsList className="grid w-full shrink-0 grid-cols-3">
-        <TabsTrigger value="scored-answers" className="text-xs">
+        <TabsTrigger id="scored-answers" className="text-xs">
           採点済み答案PDF
         </TabsTrigger>
-        <TabsTrigger value="grading-data" className="text-xs">
+        <TabsTrigger id="grading-data" className="text-xs">
           採点データExcel
         </TabsTrigger>
-        <TabsTrigger value="individual-reports" className="text-xs">
+        <TabsTrigger id="individual-reports" className="text-xs">
           試験採点結果個表PDF
         </TabsTrigger>
       </TabsList>
 
       <TabsContent
-        value="scored-answers"
+        id="scored-answers"
         className="mt-4 flex min-h-0 flex-1 flex-col gap-4"
       >
         {/* ダウンロードボタン（スクロール外に固定） */}
@@ -175,7 +185,7 @@ export function ExportOptionsCard({
                       : "outline"
                   }
                   size="sm"
-                  onClick={() => handleOrientationChange("portrait")}
+                  onPress={() => handleOrientationChange("portrait")}
                 >
                   A4縦 (ポートレート)
                 </Button>
@@ -186,7 +196,7 @@ export function ExportOptionsCard({
                       : "outline"
                   }
                   size="sm"
-                  onClick={() => handleOrientationChange("landscape")}
+                  onPress={() => handleOrientationChange("landscape")}
                 >
                   A4横 (ランドスケープ)
                 </Button>
@@ -205,10 +215,11 @@ export function ExportOptionsCard({
                 </span>
               </div>
               <Slider
-                value={[exportOptions.parallelCount]}
-                onValueChange={handleParallelCountChange}
-                min={1}
-                max={8}
+                aria-label="並列処理数"
+                value={exportOptions.parallelCount}
+                onChange={handleParallelCountChange}
+                minValue={1}
+                maxValue={8}
                 step={1}
                 className="mt-2"
               />
@@ -227,7 +238,7 @@ export function ExportOptionsCard({
       </TabsContent>
 
       <TabsContent
-        value="grading-data"
+        id="grading-data"
         className="mt-4 flex min-h-0 flex-1 flex-col gap-4"
       >
         {/* ダウンロードボタン（スクロール外に固定） */}
@@ -261,8 +272,8 @@ export function ExportOptionsCard({
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={() => onExportRData("csv")}
-                disabled={selectedStudents.size === 0 || isExporting}
+                onPress={() => onExportRData("csv")}
+                isDisabled={selectedStudents.size === 0 || isExporting}
               >
                 <Download className="mr-2 h-4 w-4" />
                 CSV
@@ -270,8 +281,8 @@ export function ExportOptionsCard({
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={() => onExportRData("json")}
-                disabled={selectedStudents.size === 0 || isExporting}
+                onPress={() => onExportRData("json")}
+                isDisabled={selectedStudents.size === 0 || isExporting}
               >
                 <Download className="mr-2 h-4 w-4" />
                 JSON
@@ -282,7 +293,7 @@ export function ExportOptionsCard({
       </TabsContent>
 
       <TabsContent
-        value="individual-reports"
+        id="individual-reports"
         className="mt-4 flex min-h-0 flex-1 flex-col gap-4"
       >
         {/* ダウンロードボタン（スクロール外に固定） */}

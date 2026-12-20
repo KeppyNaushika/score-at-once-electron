@@ -2,13 +2,17 @@
 
 import { GripVertical } from "lucide-react"
 
+import { CheckboxWithIndeterminateMinus } from "@/components/common/CheckboxWithIndeterminateMinus"
 import type {
   RosterColumn,
   RosterRow,
   RosterTableSlots,
 } from "@/components/common/roster-table/types"
-import { Checkbox } from "@/components/ui/checkbox"
-import { TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 
 interface RosterTableHeaderProps {
   sortedRows: RosterRow[]
@@ -34,36 +38,44 @@ export function RosterTableHeader({
   const someSelected = selectedRowCount > 0 && !allSelected
 
   return (
-    <TableHeader className="sticky top-0 z-10 bg-background">
-      <TableRow>
-        <TableHead className="w-25">
+    <VegaNonReactAriaTableHeader className="sticky top-0 z-10 bg-background">
+      <VegaNonReactAriaTableRow>
+        <VegaNonReactAriaTableHead className="w-25">
           <div className="flex items-center gap-2">
             <GripVertical className="h-4 w-4 text-muted-foreground" />
-            <Checkbox
-              checked={
-                allSelected ? true : someSelected ? "indeterminate" : false
-              }
-              onCheckedChange={(checked) => onSelectAll(checked === true)}
+            <CheckboxWithIndeterminateMinus
+              isSelected={allSelected}
+              isIndeterminate={someSelected}
+              onChange={onSelectAll}
               aria-label="全選択"
             />
           </div>
-        </TableHead>
-        <TableHead className="w-20">出席番号</TableHead>
-        <TableHead className="w-25">学籍番号</TableHead>
-        <TableHead>氏名</TableHead>
-        <TableHead>カナ</TableHead>
-        <TableHead>学級</TableHead>
+        </VegaNonReactAriaTableHead>
+        <VegaNonReactAriaTableHead className="w-20">
+          出席番号
+        </VegaNonReactAriaTableHead>
+        <VegaNonReactAriaTableHead className="w-25">
+          学籍番号
+        </VegaNonReactAriaTableHead>
+        <VegaNonReactAriaTableHead>氏名</VegaNonReactAriaTableHead>
+        <VegaNonReactAriaTableHead>カナ</VegaNonReactAriaTableHead>
+        <VegaNonReactAriaTableHead>学級</VegaNonReactAriaTableHead>
         {additionalColumns.map((column) => (
-          <TableHead key={column.key} className={column.headerClassName}>
+          <VegaNonReactAriaTableHead
+            key={column.key}
+            className={column.headerClassName}
+          >
             {column.header}
-          </TableHead>
+          </VegaNonReactAriaTableHead>
         ))}
         {rowActionButtons && (
-          <TableHead className={rowActionButtons.headerClassName}>
+          <VegaNonReactAriaTableHead
+            className={rowActionButtons.headerClassName}
+          >
             {rowActionButtons.header}
-          </TableHead>
+          </VegaNonReactAriaTableHead>
         )}
-      </TableRow>
-    </TableHeader>
+      </VegaNonReactAriaTableRow>
+    </VegaNonReactAriaTableHeader>
   )
 }

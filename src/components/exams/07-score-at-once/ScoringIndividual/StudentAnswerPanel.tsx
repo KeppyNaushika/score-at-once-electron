@@ -55,8 +55,8 @@ export function StudentAnswerPanel({
         <Button
           variant="outline"
           size="sm"
-          onClick={handlePrevStudent}
-          disabled={
+          onPress={handlePrevStudent}
+          isDisabled={
             examStudents.findIndex(
               (examStudent) => examStudent.id === currentExamStudentId
             ) === 0
@@ -76,8 +76,8 @@ export function StudentAnswerPanel({
         <Button
           variant="outline"
           size="sm"
-          onClick={handleNextStudent}
-          disabled={
+          onPress={handleNextStudent}
+          isDisabled={
             examStudents.findIndex(
               (examStudent) => examStudent.id === currentExamStudentId
             ) ===

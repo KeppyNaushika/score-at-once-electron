@@ -17,7 +17,6 @@ import { Switch } from "@/components/ui/switch"
 import type {
   AsbCharGuideAttributes,
   AsbManuscriptPaperSettings,
-  BorderLineStyle,
   ManuscriptCharGuide,
   ManuscriptGuidePosition,
   ManuscriptPaper,
@@ -144,8 +143,9 @@ export function ManuscriptPaperSettings({
       <div className="flex items-center justify-between">
         <Label className="text-xs">原稿用紙</Label>
         <Switch
-          checked={current.enabled}
-          onCheckedChange={(enabled) => onSetEnabled(enabled, initialSettings)}
+          aria-label="原稿用紙"
+          isSelected={current.enabled}
+          onChange={(enabled) => onSetEnabled(enabled, initialSettings)}
         />
       </div>
 
@@ -209,7 +209,7 @@ export function ManuscriptPaperSettings({
               variant="outline"
               size="sm"
               className="h-6 text-[10px]"
-              onClick={() => {
+              onPress={() => {
                 // 既定は用紙容量（末尾マス）を指す。ラベルは数値を初期表示
                 const atChar = Math.min(capacity, 100)
                 onAddCharGuide(manuscriptPaper.id, {
@@ -231,22 +231,24 @@ export function ManuscriptPaperSettings({
                   数字の表示位置
                 </Label>
                 <Select
+                  aria-label="数字の表示位置"
                   value={
                     manuscriptPaper.guidePosition ??
                     DEFAULT_MANUSCRIPT_GUIDE_POSITION
                   }
-                  onValueChange={(value) =>
+                  onChange={(key) => {
+                    if (key === null) return
                     onUpdateSettings(manuscriptPaper.id, {
-                      guidePosition: toManuscriptGuidePosition(value),
+                      guidePosition: toManuscriptGuidePosition(String(key)),
                     })
-                  }
+                  }}
                 >
                   <SelectTrigger className="h-7 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {MANUSCRIPT_GUIDE_POSITIONS.map((position) => (
-                      <SelectItem key={position} value={position}>
+                      <SelectItem key={position} id={position}>
                         {GUIDE_POSITION_LABELS[position]}
                       </SelectItem>
                     ))}
@@ -322,7 +324,7 @@ export function ManuscriptPaperSettings({
                   variant="ghost"
                   size="icon"
                   className="h-6 w-6 text-destructive"
-                  onClick={() => onDeleteCharGuide(charGuide.id)}
+                  onPress={() => onDeleteCharGuide(charGuide.id)}
                 >
                   <Trash className="h-3 w-3" />
                 </TooltipButton>
@@ -332,22 +334,26 @@ export function ManuscriptPaperSettings({
                   次の罫線
                 </span>
                 <Select
+                  aria-label="次の罫線"
                   value={charGuide.boundary ?? BOUNDARY_NONE}
-                  onValueChange={(v) =>
-                    onUpdateCharGuide(
-                      charGuide.id,
-                      v === BOUNDARY_NONE
-                        ? { boundary: undefined }
-                        : { boundary: v as BorderLineStyle }
-                    )
-                  }
+                  onChange={(key) => {
+                    if (key === BOUNDARY_NONE) {
+                      onUpdateCharGuide(charGuide.id, { boundary: undefined })
+                    } else if (
+                      key === "solid" ||
+                      key === "dashed" ||
+                      key === "dotted"
+                    ) {
+                      onUpdateCharGuide(charGuide.id, { boundary: key })
+                    }
+                  }}
                 >
                   <SelectTrigger className="h-7 w-20 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {BOUNDARY_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
+                      <SelectItem key={option.value} id={option.value}>
                         {option.label}
                       </SelectItem>
                     ))}

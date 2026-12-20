@@ -77,7 +77,7 @@ export function ExecuteStep({ wizard, onComplete, onClose }: ExecuteStepProps) {
 
       <ImportWarningsCard warnings={warnings} />
 
-      <Button onClick={handleOpenExam} size="lg" className="gap-2 px-8">
+      <Button onPress={handleOpenExam} size="lg" className="gap-2 px-8">
         試験を開く
         <ArrowRight className="h-5 w-5" />
       </Button>

@@ -1,6 +1,8 @@
 import { CornerDownRight } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { Button } from "@/components/ui/button"
+
 import { CodeRefToken } from "./CodeRefToken"
 import type { GlossaryTermId } from "./glossaryTerms"
 import { GLOSSARY_TERM_IDS } from "./glossaryTerms"
@@ -137,13 +139,13 @@ export function GlossaryTermEntry({
                   <li key={otherTermId} className="flex gap-1.5">
                     <CornerDownRight className="mt-1.5 size-3 shrink-0 text-muted-foreground/40" />
                     <span>
-                      <button
-                        type="button"
-                        onClick={() => onJumpToTerm(otherTermId)}
-                        className="mr-1.5 font-medium text-foreground/70 underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground"
+                      <Button
+                        variant="ghost"
+                        onPress={() => onJumpToTerm(otherTermId)}
+                        className="mr-1.5 inline h-auto rounded-sm p-0 align-baseline [font-size:inherit] font-medium whitespace-normal text-foreground/70 underline decoration-border underline-offset-4 transition-colors hover:bg-transparent hover:text-foreground hover:decoration-foreground active:translate-y-0"
                       >
                         {glossaryText.terms[otherTermId].label}
-                      </button>
+                      </Button>
                       <span>{distinction}</span>
                     </span>
                   </li>

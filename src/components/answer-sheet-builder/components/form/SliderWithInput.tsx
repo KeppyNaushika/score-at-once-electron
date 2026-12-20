@@ -49,15 +49,17 @@ export function SliderWithInput({
       </span>
       <Slider
         className="min-w-12 flex-1"
-        value={[value]}
-        min={min}
-        max={max}
+        aria-label={label}
+        value={value}
+        minValue={min}
+        maxValue={max}
         step={step}
         // ジェスチャは**指で動かしている間**のこと。打鍵（矢印キー）は1回で値が
-        // 確定する入力なので、始まりを知らせない＝その場で保存される
-        onPointerDown={gesture.begin}
-        onValueChange={([slidingValue]) => onChange(slidingValue)}
-        onValueCommit={gesture.end}
+        // 確定する入力なので、始まりを知らせない＝その場で保存される。
+        // react-aria のつまみは pointerdown の伝播を止めるので、捕捉相で受ける
+        onPointerDownCapture={gesture.begin}
+        onChange={(slidingValue) => onChange(slidingValue)}
+        onChangeEnd={gesture.end}
       />
       {/* 入力欄の許容範囲はスライダーと独立に設定できる（既定はスライダーと同じ） */}
       <EditableNumber

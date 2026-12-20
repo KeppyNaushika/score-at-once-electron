@@ -125,7 +125,7 @@ export function BranchQuestionForm({
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-muted-foreground hover:text-destructive"
-            onClick={() => actions.deleteBranchQuestion(branchQuestion.id)}
+            onPress={() => actions.deleteBranchQuestion(branchQuestion.id)}
           >
             <Trash className="h-3.5 w-3.5" />
           </TooltipButton>

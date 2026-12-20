@@ -152,7 +152,7 @@ export function AiGradingMode({
       >
         <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
           <h2 className="font-semibold">AI採点</h2>
-          <Button size="sm" onClick={() => setIsStartOpen(true)}>
+          <Button size="sm" onPress={() => setIsStartOpen(true)}>
             <Sparkles className="size-4" />
             AI採点を始める
           </Button>
@@ -186,7 +186,7 @@ export function AiGradingMode({
                       variant={
                         hasUnanswered(session.questions) ? "outline" : "ghost"
                       }
-                      onClick={() =>
+                      onPress={() =>
                         setConfirmationTarget({
                           sessionId: session.id,
                           dismissed: false,
@@ -203,7 +203,7 @@ export function AiGradingMode({
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => cancel.mutate(session.id)}
+                        onPress={() => cancel.mutate(session.id)}
                       >
                         止める
                       </Button>
@@ -211,7 +211,7 @@ export function AiGradingMode({
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => deleteSession.mutate(session.id)}
+                        onPress={() => deleteSession.mutate(session.id)}
                       >
                         消す
                       </Button>
@@ -223,14 +223,14 @@ export function AiGradingMode({
                     const phase = phaseOfQuestion(question)
                     return (
                       <li key={question.id}>
-                        <button
-                          type="button"
-                          className={`flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-sm hover:bg-accent ${
+                        <Button
+                          variant="ghost"
+                          className={`h-auto w-full justify-between gap-2 rounded-none px-2 py-1.5 text-left text-sm font-normal hover:bg-accent ${
                             selectedQuestion?.id === question.id
                               ? "bg-accent"
                               : ""
                           }`}
-                          onClick={() => showQuestion(question)}
+                          onPress={() => showQuestion(question)}
                         >
                           <span className="font-medium">
                             {question.cropRegion.label}
@@ -246,7 +246,7 @@ export function AiGradingMode({
                           >
                             {phaseLabel(phase)}
                           </span>
-                        </button>
+                        </Button>
                         {phase.kind === "failed" && phase.errorMessage && (
                           <p className="px-2 pb-1.5 text-xs text-destructive">
                             {phase.errorMessage}

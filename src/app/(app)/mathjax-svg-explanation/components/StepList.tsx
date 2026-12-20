@@ -38,7 +38,7 @@ export function StepList({
                 key={step.id}
                 variant={currentStep === index ? "default" : "outline"}
                 className="w-full justify-start text-left"
-                onClick={() => onSelectStep(index)}
+                onPress={() => onSelectStep(index)}
               >
                 <span className="flex items-center gap-2">
                   <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs">
@@ -53,7 +53,7 @@ export function StepList({
           </div>
 
           <div className="mt-4 border-t pt-4">
-            <Button onClick={onRunAll} className="w-full" variant="secondary">
+            <Button onPress={onRunAll} className="w-full" variant="secondary">
               <Play size={16} className="mr-2" />
               全ステップ実行
             </Button>

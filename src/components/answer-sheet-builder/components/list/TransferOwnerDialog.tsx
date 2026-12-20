@@ -4,9 +4,9 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { useCallback } from "react"
 import { toast } from "sonner"
 
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -59,41 +59,40 @@ export function TransferOwnerDialog({
 
   return (
     <Dialog
-      open={definition !== null}
+      isOpen={definition !== null}
       onOpenChange={(open) => !open && onClose()}
+      className="sm:max-w-sm"
     >
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>担当を渡す</DialogTitle>
-          <DialogDescription>
-            「{definition?.name}
-            」を編集できる人を切り替えます。渡した後は自分では
-            編集できなくなります（閲覧と書き出しはできます）。
-          </DialogDescription>
-        </DialogHeader>
-        <div className="max-h-72 overflow-y-auto rounded-lg border border-border/50">
-          {candidates.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">
-              他にユーザーがいません。
-            </p>
-          ) : (
-            candidates.map((candidate) => (
-              <button
-                key={candidate.id}
-                type="button"
-                className="flex w-full items-center px-4 py-2.5 text-left text-sm hover:bg-muted/50"
-                onClick={async () => {
-                  if (!definition) return
-                  await handleTransferOwner(candidate.id)
-                  onClose()
-                }}
-              >
-                {candidate.name}
-              </button>
-            ))
-          )}
-        </div>
-      </DialogContent>
+      <DialogHeader>
+        <DialogTitle>担当を渡す</DialogTitle>
+        <DialogDescription>
+          「{definition?.name}
+          」を編集できる人を切り替えます。渡した後は自分では
+          編集できなくなります（閲覧と書き出しはできます）。
+        </DialogDescription>
+      </DialogHeader>
+      <div className="max-h-72 overflow-y-auto rounded-lg border border-border/50">
+        {candidates.length === 0 ? (
+          <p className="p-4 text-sm text-muted-foreground">
+            他にユーザーがいません。
+          </p>
+        ) : (
+          candidates.map((candidate) => (
+            <Button
+              key={candidate.id}
+              variant="ghost"
+              className="flex h-auto w-full items-center justify-start rounded-none px-4 py-2.5 text-left text-sm font-normal hover:bg-muted/50"
+              onPress={async () => {
+                if (!definition) return
+                await handleTransferOwner(candidate.id)
+                onClose()
+              }}
+            >
+              {candidate.name}
+            </Button>
+          ))
+        )}
+      </div>
     </Dialog>
   )
 }

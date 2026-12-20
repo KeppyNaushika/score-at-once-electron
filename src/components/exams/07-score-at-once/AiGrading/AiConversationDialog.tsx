@@ -1,22 +1,24 @@
 "use client"
 
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { ArrowDownIcon } from "lucide-react"
 import { useState } from "react"
 
-import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
-} from "@/components/ai-elements/conversation"
-import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller"
 import { formatUsd, summarizeRunCosts } from "@/lib/aiUsageCost"
 import {
   addToAiGradingMemoryMutation,
@@ -41,12 +43,14 @@ import { AiChatAnswerImages } from "./AiChatAnswerImages"
 import { AiChatComposer } from "./AiChatComposer"
 import { AiChatConfirmationGroup } from "./AiChatConfirmationGroup"
 import { AiAssistantMessage, AiUserMessage } from "./AiChatMessages"
+import { AiChatSuggestion, AiChatSuggestions } from "./AiChatSuggestions"
 import { AiMemoryUpdateRow } from "./AiMemoryUpdateRow"
 import { AiMethodSuggestionTurn } from "./AiMethodSuggestionTurn"
 import { AiPendingConfirmations } from "./AiPendingConfirmations"
 import { AiProgressBubble } from "./AiProgressBubble"
 import { AiSentSteps } from "./AiSentSteps"
 import {
+  type AiChatItem,
   answerNumberOf,
   chatItemsOf,
   formatChatTime,
@@ -77,7 +81,13 @@ interface AiConversationDialogProps {
  */
 export function AiConversationDialog(props: AiConversationDialogProps) {
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+    // 外を押しても閉じない（会話の途中で誤って閉じないように）。中身を縦に並べるため、本体（dialog）にも縦の flex を指定する
+    <Dialog
+      isOpen={props.open}
+      onOpenChange={props.onOpenChange}
+      isDismissable={false}
+      className="flex h-[92vh] w-[95vw] max-w-none flex-col gap-3 *:data-[slot=dialog]:flex *:data-[slot=dialog]:min-h-0 *:data-[slot=dialog]:flex-1 *:data-[slot=dialog]:flex-col sm:max-w-[95vw]"
+    >
       {props.open && <AiConversationContent {...props} />}
     </Dialog>
   )
@@ -175,11 +185,161 @@ function AiConversationContent({
     )
   }
 
+  /** 会話の1件（発言・確認・知らせ）の表示 */
+  const chatItemView = (item: AiChatItem) => {
+    switch (item.kind) {
+      case "sent":
+        return (
+          <AiSentSteps
+            session={session}
+            question={item.question}
+            request={item.request}
+            hasModelAnswerImage={Boolean(
+              cropRegionsById.get(item.question.cropRegionId)?.examPage
+                .imagePath
+            )}
+            pricing={pricing}
+            now={now}
+          />
+        )
+      case "reply": {
+        const summary = item.isLatest ? summaryOfQuestion(item.question) : null
+        return (
+          <AiAssistantMessage time={formatChatTime(item.at, now)}>
+            <p>
+              <span className="font-medium">
+                {item.question.cropRegion.label}：
+              </span>
+              {item.text}
+            </p>
+            <AiChatAnswerImages
+              answers={item.request.replyAnswers.map((replyAnswer) => ({
+                examStudentId: replyAnswer.examStudentId,
+                answerNumber: answerNumberOf(
+                  item.question,
+                  replyAnswer.examStudentId
+                ),
+              }))}
+              cropRegion={cropRegionsById.get(item.question.cropRegionId)}
+              studentAnswerImages={studentAnswerImages}
+              label="説明で触れた答案"
+            />
+            {summary && (
+              <p className="text-xs text-muted-foreground">
+                判定 {summary.judgedCount}件
+                {summary.verdictCounts && `（${summary.verdictCounts}）`}
+                {summary.provisionalCount > 0 &&
+                  `・うち仮 ${summary.provisionalCount}件`}
+                {summary.waitingCount > 0 &&
+                  `・判定待ち ${summary.waitingCount}件`}
+              </p>
+            )}
+          </AiAssistantMessage>
+        )
+      }
+      case "methodSuggestion":
+        return (
+          <AiMethodSuggestionTurn
+            examId={examId}
+            question={item.question}
+            onChangeMethod={() => onOpenChange(false)}
+          />
+        )
+      case "confirmationGroup":
+        return (
+          <AiChatConfirmationGroup
+            now={now}
+            question={item.question}
+            confirmations={item.confirmations}
+            cropRegion={cropRegionsById.get(item.question.cropRegionId)}
+            studentAnswerImages={studentAnswerImages}
+            isBusy={isBusy}
+            onChoose={(confirmationId, optionId) =>
+              choose.mutate({ confirmationId, optionId })
+            }
+            onDelegate={(confirmationId) => delegate.mutate(confirmationId)}
+            onInsist={(confirmationId) => insist.mutate(confirmationId)}
+            onOther={(confirmationId, otherText) =>
+              answerOther.mutateAsync({ confirmationId, otherText })
+            }
+            isAddingToMemory={addToMemory.isPending}
+            onAddToMemory={(text) =>
+              addToMemory.mutate({
+                sessionId: session.id,
+                text,
+                questionId: item.question.id,
+              })
+            }
+          />
+        )
+      case "failure":
+        return (
+          <p
+            className="flex items-start gap-2 px-1 text-xs text-destructive"
+            data-testid="ai-failure"
+          >
+            <span className="min-w-0 flex-1">
+              {item.question.cropRegion.label}：うまくいきませんでした。
+              {item.errorMessage}
+            </span>
+            {item.canRetry && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                isDisabled={retry.isPending}
+                onPress={() => retry.mutate(item.question.id)}
+              >
+                もう一度送る
+              </Button>
+            )}
+            <span className="shrink-0 text-muted-foreground tabular-nums">
+              {formatChatTime(item.at, now)}
+            </span>
+          </p>
+        )
+      case "teacher":
+        return (
+          <AiUserMessage
+            time={formatChatTime(item.at, now)}
+            menu={[
+              {
+                label: "この発言をメモリに追加",
+                disabled: addToMemory.isPending,
+                onSelect: () =>
+                  addToMemory.mutate({
+                    sessionId: session.id,
+                    text: item.text,
+                    questionId: item.questionId,
+                  }),
+              },
+            ]}
+          >
+            {item.questionLabel && (
+              <span className="text-xs text-muted-foreground">
+                {item.questionLabel}へ
+              </span>
+            )}
+            <p className="whitespace-pre-wrap">{item.text}</p>
+          </AiUserMessage>
+        )
+      case "memoryUpdate":
+        return (
+          <AiMemoryUpdateRow
+            session={session}
+            update={item.update}
+            pricing={pricing}
+            now={now}
+            isBusy={applyMemory.isPending || dismissMemory.isPending}
+            onApply={(updateId) => applyMemory.mutate(updateId)}
+            onDismiss={(updateId) => dismissMemory.mutate(updateId)}
+          />
+        )
+    }
+  }
+
   return (
-    <DialogContent
-      className="flex h-[92vh] w-[95vw] max-w-none flex-col gap-3 sm:max-w-[95vw]"
-      onInteractOutside={(event) => event.preventDefault()}
-    >
+    <>
       <DialogHeader>
         <DialogTitle>AI採点</DialogTitle>
         <DialogDescription className="sr-only">
@@ -188,189 +348,37 @@ function AiConversationContent({
         </DialogDescription>
       </DialogHeader>
 
-      <Conversation className="min-h-0 flex-1">
-        <ConversationContent>
-          {items.map((item) => {
-            switch (item.kind) {
-              case "sent":
-                return (
-                  <AiSentSteps
-                    key={item.key}
-                    session={session}
-                    question={item.question}
-                    request={item.request}
-                    hasModelAnswerImage={Boolean(
-                      cropRegionsById.get(item.question.cropRegionId)?.examPage
-                        .imagePath
-                    )}
-                    pricing={pricing}
-                    now={now}
-                  />
-                )
-              case "reply": {
-                const summary = item.isLatest
-                  ? summaryOfQuestion(item.question)
-                  : null
-                return (
-                  <AiAssistantMessage
-                    key={item.key}
-                    time={formatChatTime(item.at, now)}
-                  >
-                    <p>
-                      <span className="font-medium">
-                        {item.question.cropRegion.label}：
-                      </span>
-                      {item.text}
-                    </p>
-                    <AiChatAnswerImages
-                      answers={item.request.replyAnswers.map((replyAnswer) => ({
-                        examStudentId: replyAnswer.examStudentId,
-                        answerNumber: answerNumberOf(
-                          item.question,
-                          replyAnswer.examStudentId
-                        ),
-                      }))}
-                      cropRegion={cropRegionsById.get(
-                        item.question.cropRegionId
-                      )}
-                      studentAnswerImages={studentAnswerImages}
-                      label="説明で触れた答案"
-                    />
-                    {summary && (
-                      <p className="text-xs text-muted-foreground">
-                        判定 {summary.judgedCount}件
-                        {summary.verdictCounts &&
-                          `（${summary.verdictCounts}）`}
-                        {summary.provisionalCount > 0 &&
-                          `・うち仮 ${summary.provisionalCount}件`}
-                        {summary.waitingCount > 0 &&
-                          `・判定待ち ${summary.waitingCount}件`}
-                      </p>
-                    )}
-                  </AiAssistantMessage>
-                )
-              }
-              case "methodSuggestion":
-                return (
-                  <AiMethodSuggestionTurn
-                    key={item.key}
-                    examId={examId}
-                    question={item.question}
-                    onChangeMethod={() => onOpenChange(false)}
-                  />
-                )
-              case "confirmationGroup":
-                return (
-                  <AiChatConfirmationGroup
-                    key={item.key}
-                    now={now}
-                    question={item.question}
-                    confirmations={item.confirmations}
-                    cropRegion={cropRegionsById.get(item.question.cropRegionId)}
-                    studentAnswerImages={studentAnswerImages}
-                    isBusy={isBusy}
-                    onChoose={(confirmationId, optionId) =>
-                      choose.mutate({ confirmationId, optionId })
-                    }
-                    onDelegate={(confirmationId) =>
-                      delegate.mutate(confirmationId)
-                    }
-                    onInsist={(confirmationId) => insist.mutate(confirmationId)}
-                    onOther={(confirmationId, otherText) =>
-                      answerOther.mutateAsync({ confirmationId, otherText })
-                    }
-                    isAddingToMemory={addToMemory.isPending}
-                    onAddToMemory={(text) =>
-                      addToMemory.mutate({
-                        sessionId: session.id,
-                        text,
-                        questionId: item.question.id,
-                      })
-                    }
-                  />
-                )
-              case "failure":
-                return (
-                  <p
-                    key={item.key}
-                    className="flex items-start gap-2 px-1 text-xs text-destructive"
-                    data-testid="ai-failure"
-                  >
-                    <span className="min-w-0 flex-1">
-                      {item.question.cropRegion.label}：うまくいきませんでした。
-                      {item.errorMessage}
-                    </span>
-                    {item.canRetry && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={retry.isPending}
-                        onClick={() => retry.mutate(item.question.id)}
-                      >
-                        もう一度送る
-                      </Button>
-                    )}
-                    <span className="shrink-0 text-muted-foreground tabular-nums">
-                      {formatChatTime(item.at, now)}
-                    </span>
-                  </p>
-                )
-              case "teacher":
-                return (
-                  <AiUserMessage
-                    key={item.key}
-                    time={formatChatTime(item.at, now)}
-                    menu={[
-                      {
-                        label: "この発言をメモリに追加",
-                        disabled: addToMemory.isPending,
-                        onSelect: () =>
-                          addToMemory.mutate({
-                            sessionId: session.id,
-                            text: item.text,
-                            questionId: item.questionId,
-                          }),
-                      },
-                    ]}
-                  >
-                    {item.questionLabel && (
-                      <span className="text-xs text-muted-foreground">
-                        {item.questionLabel}へ
-                      </span>
-                    )}
-                    <p className="whitespace-pre-wrap">{item.text}</p>
-                  </AiUserMessage>
-                )
-              case "memoryUpdate":
-                return (
-                  <AiMemoryUpdateRow
-                    key={item.key}
-                    session={session}
-                    update={item.update}
-                    pricing={pricing}
-                    now={now}
-                    isBusy={applyMemory.isPending || dismissMemory.isPending}
-                    onApply={(updateId) => applyMemory.mutate(updateId)}
-                    onDismiss={(updateId) => dismissMemory.mutate(updateId)}
-                  />
-                )
-            }
-          })}
-          {questions.map((question) => {
-            const progress = progressOfQuestion(question, streams)
-            return progress ? (
-              <AiAssistantMessage key={`progress-${question.id}`}>
-                <AiProgressBubble
-                  questionLabel={question.cropRegion.label}
-                  progress={progress}
-                />
-              </AiAssistantMessage>
-            ) : null
-          })}
-        </ConversationContent>
-        <ConversationScrollButton />
-      </Conversation>
+      {/* 新しい発言が来たら下まで送る（下から離れて読んでいるときは送らず、下へ戻るボタンを出す） */}
+      <MessageScrollerProvider autoScroll>
+        <MessageScroller className="min-h-0 flex-1">
+          <MessageScrollerViewport aria-label="AI との会話">
+            <MessageScrollerContent className="p-4">
+              {items.map((item) => (
+                <MessageScrollerItem key={item.key}>
+                  {chatItemView(item)}
+                </MessageScrollerItem>
+              ))}
+              {questions.map((question) => {
+                const progress = progressOfQuestion(question, streams)
+                return progress ? (
+                  <MessageScrollerItem key={`progress-${question.id}`}>
+                    <AiAssistantMessage>
+                      <AiProgressBubble
+                        questionLabel={question.cropRegion.label}
+                        progress={progress}
+                      />
+                    </AiAssistantMessage>
+                  </MessageScrollerItem>
+                ) : null
+              })}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton>
+            <ArrowDownIcon />
+            <span className="sr-only">最新の発言へ送る</span>
+          </MessageScrollerButton>
+        </MessageScroller>
+      </MessageScrollerProvider>
 
       {/* 回の状態（AI の発言ではなくアプリの知らせなので、チャットに入れず入力欄の上に出す） */}
       <div
@@ -394,21 +402,22 @@ function AiConversationContent({
         )}
       </div>
       {(unansweredCount > 0 || (waitingCount > 0 && !isRunning)) && (
-        <Suggestions aria-label="会話の操作">
-          <Suggestion
-            suggestion="残りは AI に任せる"
-            disabled={delegateRest.isPending}
-            onClick={() => delegateRest.mutate(session.id)}
-          />
-        </Suggestions>
+        <AiChatSuggestions aria-label="会話の操作">
+          <AiChatSuggestion
+            isDisabled={delegateRest.isPending}
+            onPress={() => delegateRest.mutate(session.id)}
+          >
+            残りは AI に任せる
+          </AiChatSuggestion>
+        </AiChatSuggestions>
       )}
       {isDone && (
         <div className="flex flex-wrap items-end justify-between gap-2 border-t pt-2">
           <Button
             type="button"
             className="ml-auto"
-            disabled={complete.isPending}
-            onClick={finish}
+            isDisabled={complete.isPending}
+            onPress={finish}
           >
             AI提案を画面で見る
           </Button>
@@ -435,6 +444,6 @@ function AiConversationContent({
         isSending={sendMessage.isPending}
         onSubmit={submit}
       />
-    </DialogContent>
+    </>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Pencil, Plus, Trash2 } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -34,6 +34,7 @@ export function AiPolicyChecklist({
   const updatePolicy = useMutation(updateAiGradingPolicyMutation())
   const deletePolicy = useMutation(deleteAiGradingPolicyMutation())
   const [newText, setNewText] = useState("")
+  const policyLabelIdPrefix = useId()
   const [editing, setEditing] = useState<{
     policyId: string
     text: string
@@ -99,7 +100,7 @@ export function AiPolicyChecklist({
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() =>
+                  onPress={() =>
                     updatePolicy.mutate(editing, {
                       onSuccess: () => setEditing(null),
                     })
@@ -112,12 +113,12 @@ export function AiPolicyChecklist({
               <li key={policy.id} className="flex items-center gap-2">
                 <Checkbox
                   id={`ai-policy-${policy.id}`}
-                  checked={selectedPolicyIds.has(policy.id)}
-                  onCheckedChange={(checked) =>
-                    toggle(policy.id, checked === true)
-                  }
+                  aria-labelledby={`${policyLabelIdPrefix}-${policy.id}`}
+                  isSelected={selectedPolicyIds.has(policy.id)}
+                  onChange={(isSelected) => toggle(policy.id, isSelected)}
                 />
                 <label
+                  id={`${policyLabelIdPrefix}-${policy.id}`}
                   htmlFor={`ai-policy-${policy.id}`}
                   className="min-w-0 flex-1 text-sm"
                 >
@@ -128,7 +129,7 @@ export function AiPolicyChecklist({
                   variant="ghost"
                   size="icon"
                   aria-label={`「${policy.text}」を編集`}
-                  onClick={() =>
+                  onPress={() =>
                     setEditing({ policyId: policy.id, text: policy.text })
                   }
                 >
@@ -139,7 +140,7 @@ export function AiPolicyChecklist({
                   variant="ghost"
                   size="icon"
                   aria-label={`「${policy.text}」を削除`}
-                  onClick={() => {
+                  onPress={() => {
                     deletePolicy.mutate(policy.id)
                     toggle(policy.id, false)
                   }}
@@ -168,8 +169,8 @@ export function AiPolicyChecklist({
           type="button"
           variant="outline"
           size="sm"
-          onClick={addPolicy}
-          disabled={newText.trim() === "" || createPolicy.isPending}
+          onPress={addPolicy}
+          isDisabled={newText.trim() === "" || createPolicy.isPending}
         >
           <Plus className="size-4" />
           追加

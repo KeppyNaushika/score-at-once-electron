@@ -14,15 +14,13 @@ import type {
 } from "@/components/common/roster-table/types"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
 import { queryKeys } from "@/lib/queryKeys"
 import { matchesSearchTerm } from "@/lib/searchText"
@@ -221,7 +219,7 @@ export function RosterTable({
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => rowRemoval.openWith(Array.from(selectedIds))}
+              onPress={() => rowRemoval.openWith(Array.from(selectedIds))}
             >
               選択した生徒の登録を外す ({selectedIds.size})
             </Button>
@@ -233,7 +231,7 @@ export function RosterTable({
       {/* 生徒削除の確認ダイアログ。名簿から外すと子データも cascade で消えるため、
           何が失われるかを事前に明示する（試験05の削除確認と同じ扱い） */}
       <AlertDialog
-        open={rowRemoval.isOpen}
+        isOpen={rowRemoval.isOpen}
         onOpenChange={(open) => {
           if (!open && !isRemoving) {
             rowRemoval.close()
@@ -241,58 +239,53 @@ export function RosterTable({
           }
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="destructive">
-              <AlertDialogTitle>
-                選択した生徒{rowRemoval.target?.length ?? 0}
-                名の登録を外しますか？
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription className="space-y-2">
-              <span className="block">
-                登録を外すと、以下のデータも連動して削除されます：
-              </span>
-              <span className="block pl-4 text-muted-foreground">
-                {(slots?.removalLosses ?? ["この名簿に入力された値"]).map(
-                  (loss) => (
-                    <span key={loss} className="block">
-                      ・{loss}
-                    </span>
-                  )
-                )}
-              </span>
-              <span className="block font-medium">
-                この操作は元に戻すことができません。
-              </span>
-              {slots?.removalWarning && (
-                <CautionNotice>{slots.removalWarning}</CautionNotice>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="destructive">
+            <AlertDialogTitle>
+              選択した生徒{rowRemoval.target?.length ?? 0}
+              名の登録を外しますか？
+            </AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription className="space-y-2">
+            <span className="block">
+              登録を外すと、以下のデータも連動して削除されます：
+            </span>
+            <span className="block pl-4 text-muted-foreground">
+              {(slots?.removalLosses ?? ["この名簿に入力された値"]).map(
+                (loss) => (
+                  <span key={loss} className="block">
+                    ・{loss}
+                  </span>
+                )
               )}
-              {removalError && (
-                <span className="block font-medium text-destructive">
-                  {removalError}
-                </span>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isRemoving}>
-              キャンセル
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              // 既定の「クリックで閉じる」を止め、削除が終わるまでダイアログを残す。
-              // 閉じてしまうと進行表示も失敗通知も出せない。
-              onClick={(event) => {
-                event.preventDefault()
-                void handleConfirmRemove()
-              }}
-              disabled={isRemoving}
-            >
-              {isRemoving ? "登録を外しています..." : "登録を外す"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+            </span>
+            <span className="block font-medium">
+              この操作は元に戻すことができません。
+            </span>
+            {slots?.removalWarning && (
+              <CautionNotice>{slots.removalWarning}</CautionNotice>
+            )}
+            {removalError && (
+              <span className="block font-medium text-destructive">
+                {removalError}
+              </span>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel isDisabled={isRemoving}>
+            キャンセル
+          </AlertDialogCancel>
+          {/* 押しても閉じない素の Button にし、削除が終わるまでダイアログを残す
+              （AlertDialogAction は押すと閉じる）。閉じてしまうと進行表示も失敗通知も出せない */}
+          <Button
+            variant="destructive"
+            onPress={() => void handleConfirmRemove()}
+            isDisabled={isRemoving}
+          >
+            {isRemoving ? "登録を外しています..." : "登録を外す"}
+          </Button>
+        </AlertDialogFooter>
       </AlertDialog>
     </div>
   )

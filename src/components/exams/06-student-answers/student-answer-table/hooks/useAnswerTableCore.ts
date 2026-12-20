@@ -109,7 +109,7 @@ export function useAnswerTableCore<TItem extends AnswerImageIdentity>({
   const [previewMode, setPreviewMode] = useState<PreviewMode>("full")
   const deleteStudentAnswer = useMutation(deleteStudentAnswerMutation(examId))
 
-  // 答案削除処理（view の右クリックメニューから使用。upload では削除UIは出さない）。
+  // 答案削除処理（view の答案のメニュー（右クリックと「…」のボタン）から使用。upload では削除UIは出さない）。
   // 確認ダイアログで見せた件数を添えて渡す。数え直しで増えていれば main が中止し、
   // ここは投げ返す — ダイアログが受け止めて開いたまま数え直す（段階26）
   const handleDeleteAnswerSheet = useCallback(

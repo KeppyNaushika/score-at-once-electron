@@ -8,16 +8,16 @@ import {
   type ColumnHeadDefinition,
   SortableColumnHeads,
 } from "@/components/common/SortableColumnHeads"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type { ClassroomStudentExamResult } from "@/electron-src/lib/prisma/student"
 import { useTableSort } from "@/hooks/useTableSort"
 
@@ -198,39 +198,39 @@ export function StudentInsightsCard({
       <CardContent>
         {sortedData.length > 0 ? (
           <div className="overflow-hidden rounded-xl border border-border/50">
-            <Table>
-              <TableHeader className="bg-card">
-                <TableRow className="hover:bg-transparent">
+            <VegaNonReactAriaTable>
+              <VegaNonReactAriaTableHeader className="bg-card">
+                <VegaNonReactAriaTableRow className="hover:bg-transparent">
                   <SortableColumnHeads
                     columns={INSIGHT_COLUMNS}
                     currentSortKey={sortConfig.key}
                     currentDirection={sortConfig.direction}
                     onSort={requestSort}
                   />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </VegaNonReactAriaTableRow>
+              </VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableBody>
                 {sortedData.map(({ original: insight }) => (
-                  <TableRow
+                  <VegaNonReactAriaTableRow
                     key={insight.studentId}
                     className="group cursor-pointer"
                     onClick={() =>
                       router.push(`/students/${insight.studentId}`)
                     }
                   >
-                    <TableCell className="tabular-nums">
+                    <VegaNonReactAriaTableCell className="tabular-nums">
                       {insight.attendanceNumber ?? "—"}
-                    </TableCell>
-                    <TableCell className="font-medium">
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="font-medium">
                       {insight.studentName}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground tabular-nums">
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="text-right text-muted-foreground tabular-nums">
                       {insight.examCount}回
-                    </TableCell>
-                    <TableCell className="text-right font-medium tabular-nums">
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="text-right font-medium tabular-nums">
                       {formatRate(insight.avgRate)}
-                    </TableCell>
-                    <TableCell className="text-right">
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="text-right">
                       <span
                         className={`font-semibold tabular-nums ${
                           insight.slope !== null && insight.slope > 0
@@ -242,8 +242,8 @@ export function StudentInsightsCard({
                       >
                         {formatSlope(insight.slope)}
                       </span>
-                    </TableCell>
-                    <TableCell className="text-center">
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="text-center">
                       {insight.trend === "up" && (
                         <Badge className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-normal text-green-700">
                           <ArrowUp className="mr-0.5 h-3 w-3" />
@@ -261,11 +261,11 @@ export function StudentInsightsCard({
                           安定
                         </span>
                       )}
-                    </TableCell>
-                  </TableRow>
+                    </VegaNonReactAriaTableCell>
+                  </VegaNonReactAriaTableRow>
                 ))}
-              </TableBody>
-            </Table>
+              </VegaNonReactAriaTableBody>
+            </VegaNonReactAriaTable>
           </div>
         ) : (
           <div className="py-8 text-center text-sm text-muted-foreground">

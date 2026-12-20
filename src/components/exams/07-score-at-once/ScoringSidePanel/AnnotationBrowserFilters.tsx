@@ -47,17 +47,25 @@ export function AnnotationBrowserFilters({
         {/* 設問フィルタ */}
         <Select
           value={filters.cropRegionId ?? "all"}
-          onValueChange={(value) =>
-            onFiltersChange({ cropRegionId: value === "all" ? null : value })
+          placeholder="設問"
+          aria-label="設問で絞り込む"
+          onChange={(key) =>
+            onFiltersChange({
+              cropRegionId: key === null || key === "all" ? null : String(key),
+            })
           }
         >
           <SelectTrigger className="h-8 text-xs">
-            <SelectValue placeholder="設問" />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全設問</SelectItem>
+            <SelectItem id="all">全設問</SelectItem>
             {cropRegions.map((cropRegion) => (
-              <SelectItem key={cropRegion.id} value={cropRegion.id}>
+              <SelectItem
+                key={cropRegion.id}
+                id={cropRegion.id}
+                textValue={cropRegion.label || cropRegion.id.slice(0, 6)}
+              >
                 {cropRegion.label || cropRegion.id.slice(0, 6)}
               </SelectItem>
             ))}
@@ -83,19 +91,23 @@ export function AnnotationBrowserFilters({
         {/* 種類フィルタ */}
         <Select
           value={filters.type ?? "all"}
-          onValueChange={(value) =>
+          placeholder="種類"
+          aria-label="種類で絞り込む"
+          className="flex-1"
+          onChange={(key) => {
+            const drawingType = String(key)
             onFiltersChange({
-              type: isOneOf(DRAWING_TYPES, value) ? value : null,
+              type: isOneOf(DRAWING_TYPES, drawingType) ? drawingType : null,
             })
-          }
+          }}
         >
-          <SelectTrigger className="h-8 flex-1 text-xs">
-            <SelectValue placeholder="種類" />
+          <SelectTrigger className="h-8 text-xs">
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全種類</SelectItem>
+            <SelectItem id="all">全種類</SelectItem>
             {DRAWING_TYPES.map((drawingType) => (
-              <SelectItem key={drawingType} value={drawingType}>
+              <SelectItem key={drawingType} id={drawingType}>
                 {DRAWING_TYPE_LABELS[drawingType]}
               </SelectItem>
             ))}
@@ -107,7 +119,7 @@ export function AnnotationBrowserFilters({
           variant={filters.favoritesOnly ? "default" : "outline"}
           size="sm"
           className="h-8 shrink-0 px-2"
-          onClick={() =>
+          onPress={() =>
             onFiltersChange({ favoritesOnly: !filters.favoritesOnly })
           }
         >

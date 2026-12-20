@@ -1,10 +1,10 @@
 "use client"
 
+import { TinyKbd } from "@/components/common/TinyKbd"
 import type {
   AnswerSortOrder,
   LayoutDirection,
 } from "@/components/exams/07-score-at-once/types"
-import { Kbd } from "@/components/ui/kbd"
 import {
   Select,
   SelectContent,
@@ -15,7 +15,7 @@ import {
 import { Slider } from "@/components/ui/slider"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useSlidingValue } from "@/hooks/useSlidingValue"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { selectSingleOption } from "@/lib/toggleSelection"
 import { ANSWER_SORT_ORDERS } from "@/lib/userPreferences"
 
 interface NavigationControlsProps {
@@ -32,7 +32,11 @@ interface NavigationControlsProps {
   isWhitenessReady?: boolean
 }
 
-const LAYOUT_OPTIONS = [
+const LAYOUT_OPTIONS: {
+  value: LayoutDirection
+  label: string
+  description: string
+}[] = [
   { value: "right-down", label: "右→下", description: "右に進んでから下へ" },
   { value: "left-down", label: "左→下", description: "左に進んでから下へ" },
   { value: "down-right", label: "下→右", description: "下に進んでから右へ" },
@@ -89,14 +93,15 @@ export default function NavigationControls({
               1{isColumnLayout ? "列" : "行"}あたりの表示答案
             </span>
             <span className="text-[10px] text-gray-400">
-              <Kbd variant="tiny">=</Kbd> 増 / <Kbd variant="tiny">-</Kbd> 減
+              <TinyKbd>=</TinyKbd> 増 / <TinyKbd>-</TinyKbd> 減
             </span>
           </div>
           <div className="mt-1 flex items-center gap-2">
             <Slider
+              aria-label={`1${isColumnLayout ? "列" : "行"}あたりの表示答案`}
               {...itemsPerRowSlider.sliderProps}
-              max={10}
-              min={1}
+              maxValue={10}
+              minValue={1}
               step={1}
               className="flex-1"
             />
@@ -113,9 +118,10 @@ export default function NavigationControls({
           <span className="text-xs text-gray-500">表示領域の拡張</span>
           <div className="mt-1 flex items-center gap-2">
             <Slider
+              aria-label="表示領域の拡張"
               {...expandMarginSlider.sliderProps}
-              max={50}
-              min={0}
+              maxValue={50}
+              minValue={0}
               step={5}
               className="flex-1"
             />
@@ -133,12 +139,13 @@ export default function NavigationControls({
             並び順
           </span>
           <ToggleGroup
-            type="single"
+            selectionMode="single"
+            disallowEmptySelection
             variant="outline"
             size="sm"
-            value={answerSortOrder}
+            selectedKeys={[answerSortOrder]}
             aria-labelledby={SORT_ORDER_LABEL_ID}
-            onValueChange={ignoreDeselect(
+            onSelectionChange={selectSingleOption(
               ANSWER_SORT_ORDERS,
               onAnswerSortOrderChange
             )}
@@ -147,8 +154,8 @@ export default function NavigationControls({
             {ANSWER_SORT_ORDERS.map((sortOrder) => (
               <ToggleGroupItem
                 key={sortOrder}
-                value={sortOrder}
-                disabled={NEEDS_WHITENESS[sortOrder] && !isWhitenessReady}
+                id={sortOrder}
+                isDisabled={NEEDS_WHITENESS[sortOrder] && !isWhitenessReady}
                 className="text-xs"
               >
                 {SORT_ORDER_LABELS[sortOrder]}
@@ -167,17 +174,21 @@ export default function NavigationControls({
       <div className="flex items-center gap-2">
         <span className="shrink-0 text-xs text-gray-500">配置方向</span>
         <Select
+          aria-label="配置方向"
           value={layoutDirection}
-          onValueChange={(value) =>
-            onLayoutDirectionChange(value as LayoutDirection)
-          }
+          onChange={(key) => {
+            const selectedOption = LAYOUT_OPTIONS.find(
+              (option) => option.value === key
+            )
+            if (selectedOption) onLayoutDirectionChange(selectedOption.value)
+          }}
         >
           <SelectTrigger className="h-7 flex-1 text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {LAYOUT_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+              <SelectItem key={option.value} id={option.value}>
                 {option.label}
               </SelectItem>
             ))}

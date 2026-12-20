@@ -2,16 +2,17 @@
 
 import { useDroppable } from "@dnd-kit/core"
 import { Ban, X } from "lucide-react"
+import { Pressable } from "react-aria-components"
 
+import { VegaNonReactAriaTableCell } from "@/components/common/VegaNonReactAriaTable"
+import {
+  CellActionContextMenu,
+  CellActionMenuButton,
+  type CellMenuAction,
+} from "@/components/exams/06-student-answers/student-answer-table/components/CellActionMenu"
 import type { EmptyTableCellProps } from "@/components/exams/06-student-answers/student-answer-table/types"
 import { encodeCellDroppableId } from "@/components/exams/06-student-answers/student-answer-table/utils/dragDropUtils"
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu"
-import { TableCell } from "@/components/ui/table"
+import { ContextMenuTrigger } from "@/components/ui/context-menu"
 
 export function EmptyTableCell({
   examStudent,
@@ -53,6 +54,14 @@ export function EmptyTableCell({
 
   // 右クリックメニューを表示するかの判定（uploadモードでは無効セルでもメニュー表示）
   const shouldShowContextMenu = mode === "upload"
+  const cellActions: CellMenuAction[] = [
+    {
+      id: "toggle-position",
+      icon: isPositionDisabled ? <X /> : <Ban />,
+      label: isPositionDisabled ? "セルを有効化" : "セルを無効化",
+      onAction: () => onTogglePosition?.(),
+    },
+  ]
 
   // 確認モード（方式B）: 空セルも答案のドロップ先にする。
   // セル座標を droppable ID にして handleDragEnd で (studentId, pageNumber) を復号する。
@@ -68,8 +77,31 @@ export function EmptyTableCell({
   })
   const isDropTarget = mode === "view" && isOver
 
+  const cellContent = (
+    <div className="flex h-full w-full items-center justify-center">
+      {isPositionDisabled ? (
+        <div className="flex flex-col items-center">
+          <Ban className="h-6 w-6 text-gray-400" />
+          <div className="mt-1 text-center text-xs text-gray-500">
+            {getDisabledReasonText()}
+          </div>
+        </div>
+      ) : (
+        <div className="text-xs text-gray-400">
+          {hasExistingAnswer ? "答案画像あり" : "空セル"}
+          {examStudent && (
+            <div className="mt-1">
+              {examStudent.student.lastName} {examStudent.student.firstName}
+            </div>
+          )}
+          {examPage && <div>P{examPage.pageNumber}</div>}
+        </div>
+      )}
+    </div>
+  )
+
   return (
-    <TableCell
+    <VegaNonReactAriaTableCell
       ref={setNodeRef}
       className={`relative h-32 w-32 border p-1 transition-colors ${
         isPositionDisabled ? "bg-gray-100" : "bg-white"
@@ -77,48 +109,32 @@ export function EmptyTableCell({
         isDropTarget ? "bg-blue-100 outline outline-2 outline-blue-500" : ""
       }`}
     >
-      <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <div className="flex h-full w-full items-center justify-center">
-            {isPositionDisabled ? (
-              <div className="flex flex-col items-center">
-                <Ban className="h-6 w-6 text-gray-400" />
-                <div className="mt-1 text-center text-xs text-gray-500">
-                  {getDisabledReasonText()}
-                </div>
+      {shouldShowContextMenu ? (
+        <>
+          <ContextMenuTrigger>
+            {/* 右クリックメニューの起点。Pressable はフォーカスできる子を要るので
+                tabIndex=-1 で受ける（Tab の止まり先は増やさない） */}
+            <Pressable>
+              <div
+                role="button"
+                tabIndex={-1}
+                className="h-full w-full outline-none"
+              >
+                {cellContent}
               </div>
-            ) : (
-              <div className="text-xs text-gray-400">
-                {hasExistingAnswer ? "答案画像あり" : "空セル"}
-                {examStudent && (
-                  <div className="mt-1">
-                    {examStudent.student.lastName}{" "}
-                    {examStudent.student.firstName}
-                  </div>
-                )}
-                {examPage && <div>P{examPage.pageNumber}</div>}
-              </div>
-            )}
-          </div>
-        </ContextMenuTrigger>
-        {shouldShowContextMenu && (
-          <ContextMenuContent>
-            <ContextMenuItem onClick={onTogglePosition}>
-              {isPositionDisabled ? (
-                <>
-                  <X />
-                  セルを有効化
-                </>
-              ) : (
-                <>
-                  <Ban />
-                  セル無効
-                </>
-              )}
-            </ContextMenuItem>
-          </ContextMenuContent>
-        )}
-      </ContextMenu>
+            </Pressable>
+            <CellActionContextMenu actions={cellActions} />
+          </ContextMenuTrigger>
+          {/* 右クリックを知らなくても、タッチでもキーボードでも同じ項目を開けるようにする */}
+          <CellActionMenuButton
+            label="セルの操作"
+            actions={cellActions}
+            className="absolute right-1 bottom-1 z-50 size-5 bg-white/80"
+          />
+        </>
+      ) : (
+        cellContent
+      )}
 
       {/* 変更予定オーバーレイ */}
       {isPendingChange && (
@@ -129,6 +145,6 @@ export function EmptyTableCell({
       {hasExistingAnswer && mode === "upload" && allowOverwrite && (
         <div className="pointer-events-none absolute inset-0 z-30 border-2 border-orange-500 bg-orange-500/20" />
       )}
-    </TableCell>
+    </VegaNonReactAriaTableCell>
   )
 }

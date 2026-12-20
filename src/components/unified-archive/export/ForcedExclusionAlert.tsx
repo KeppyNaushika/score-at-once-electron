@@ -55,7 +55,7 @@ export function ForcedExclusionAlert({
               </li>
             )}
           </ul>
-          <Button type="button" size="sm" variant="outline" onClick={onRestore}>
+          <Button type="button" size="sm" variant="outline" onPress={onRestore}>
             含める側へ戻す
           </Button>
         </div>

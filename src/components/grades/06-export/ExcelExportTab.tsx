@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query"
 import { Download } from "lucide-react"
+import { useId } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -40,6 +41,7 @@ export function ExcelExportTab({
   comparisonColumns,
   comparisonsPending,
 }: ExcelExportTabProps) {
+  const comparisonLabelIdPrefix = useId()
   const exportExcel = useMutation(exportGradeExcelMutation(gradeId))
 
   const handleExportExcel = () => {
@@ -96,8 +98,9 @@ export function ExcelExportTab({
                   >
                     <Checkbox
                       id={`export-comparison-${comparison.id}`}
-                      checked={isComparisonExported(comparison.id)}
-                      onCheckedChange={(checked) =>
+                      aria-labelledby={`${comparisonLabelIdPrefix}-${comparison.id}`}
+                      isSelected={isComparisonExported(comparison.id)}
+                      onChange={(checked) =>
                         onComparisonExportedChange(
                           comparison.id,
                           checked === true
@@ -106,6 +109,7 @@ export function ExcelExportTab({
                       className="h-4 w-4"
                     />
                     <Label
+                      id={`${comparisonLabelIdPrefix}-${comparison.id}`}
                       htmlFor={`export-comparison-${comparison.id}`}
                       className="cursor-pointer text-xs font-normal"
                     >
@@ -120,8 +124,8 @@ export function ExcelExportTab({
       </div>
 
       <Button
-        onClick={handleExportExcel}
-        disabled={
+        onPress={handleExportExcel}
+        isDisabled={
           exportExcel.isPending ||
           comparisonsPending ||
           selectedStudentIds.length === 0

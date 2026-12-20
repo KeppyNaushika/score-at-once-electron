@@ -132,11 +132,11 @@ export function RubricAdviceChoiceView({
                     : "border-gray-200 bg-white"
                 }`}
               >
-                <button
-                  type="button"
-                  className="flex w-full items-start gap-1.5 text-left"
+                <Button
+                  variant="ghost"
+                  className="flex h-auto w-full items-start justify-start gap-1.5 rounded-none border-0 p-0 text-left text-xs font-normal whitespace-normal hover:bg-transparent"
                   aria-pressed={isFocused}
-                  onClick={() => {
+                  onPress={() => {
                     onFocusOption(optionIndex)
                     if (option.kind === "merged") mergedTextRef.current?.focus()
                   }}
@@ -160,7 +160,7 @@ export function RubricAdviceChoiceView({
                       </span>
                     )}
                   </span>
-                </button>
+                </Button>
                 {option.kind === "merged" && (
                   <Textarea
                     ref={mergedTextRef}
@@ -187,13 +187,13 @@ export function RubricAdviceChoiceView({
           <Button
             size="sm"
             className="flex-1"
-            disabled={isWriting}
-            onClick={() => onDecide(focusedIndex)}
+            isDisabled={isWriting}
+            onPress={() => onDecide(focusedIndex)}
           >
             <Check className="h-4 w-4" />
             決める
           </Button>
-          <Button variant="outline" size="sm" onClick={onBack}>
+          <Button variant="outline" size="sm" onPress={onBack}>
             <ArrowLeft className="h-4 w-4" />
             戻る
           </Button>
@@ -202,8 +202,8 @@ export function RubricAdviceChoiceView({
               variant="ghost"
               size="sm"
               className="w-full text-[11px]"
-              disabled={isWriting}
-              onClick={onClearRule}
+              isDisabled={isWriting}
+              onPress={onClearRule}
             >
               <RotateCcw className="h-3 w-3" />
               未決定に戻す（朱書きを外す）
