@@ -5,11 +5,7 @@ import type { ComponentProps, ReactNode } from "react"
 import { useEffect, useEffectEvent, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
 /**
@@ -40,14 +36,14 @@ export function toolbarButtonAction({
   priority,
   icon: Icon,
   label,
-  onClick,
+  onPress,
   disabled = false,
 }: {
   id: string
   priority: number
   icon: LucideIcon
   label: string
-  onClick: () => void
+  onPress: () => void
   disabled?: boolean
 }): ToolbarAction {
   return {
@@ -55,11 +51,11 @@ export function toolbarButtonAction({
     priority,
     node: (
       <Button
-        onClick={onClick}
+        onPress={onPress}
         variant="outline"
         size="sm"
         className="rounded-lg"
-        disabled={disabled}
+        isDisabled={disabled}
       >
         <Icon className="mr-2 h-4 w-4" />
         {label}
@@ -67,11 +63,11 @@ export function toolbarButtonAction({
     ),
     collapsedNode: (
       <Button
-        onClick={onClick}
+        onPress={onPress}
         variant="ghost"
         size="sm"
         className="w-full justify-start"
-        disabled={disabled}
+        isDisabled={disabled}
       >
         <Icon className="mr-2 h-4 w-4" />
         {label}
@@ -164,10 +160,9 @@ function sameIds(left: Set<string>, right: Set<string>): boolean {
 /**
  * 「…」の見た目。控えの並びと本物で同じ幅にするため、姿はここ1つに集める。
  *
- * **受けた props をそのまま `Button` へ渡すこと。** `PopoverTrigger asChild` は
- * この要素を `cloneElement` して `onClick` と `ref` を載せてくるので、ここで
- * 落とすと「…」を押しても何も起きない（控えの並びで幅は測れているのに、本物の
- * ボタンだけが死ぬ）。
+ * **受けた props をそのまま `Button` へ渡すこと。** 名前（`aria-label`）は
+ * 呼び手が渡すので、ここで落とすと本物の「…」が名無しになる。押したときの開閉は
+ * `PopoverTrigger` が context 越しに `Button` へ渡すので、props には載ってこない。
  */
 function OverflowTriggerButton({
   className,
@@ -297,7 +292,8 @@ export function OverflowToolbar({ actions }: { actions: ToolbarAction[] }) {
           名前で引くと、どちらを掴んだのか分からなくなる）
         */}
         <div data-overflow-toolbar-ghost-overflow="" className="shrink-0">
-          <OverflowTriggerButton tabIndex={-1} />
+          {/* `inert` の中なので、Tab で止まらない */}
+          <OverflowTriggerButton />
         </div>
       </div>
 
@@ -313,21 +309,19 @@ export function OverflowToolbar({ actions }: { actions: ToolbarAction[] }) {
           </div>
         ))}
         {collapsedActions.length > 0 && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <OverflowTriggerButton aria-label="入りきらない操作" />
-            </PopoverTrigger>
+          <PopoverTrigger>
+            <OverflowTriggerButton aria-label="入りきらない操作" />
             {/*
               中身は `DropdownMenuItem` に包まずそのまま置く。`collapsedNode` は
               押したら閉じる項目とは限らず、絞り込みの一覧のように開いたまま操作する
               ものが入るため
             */}
-            <PopoverContent align="end" className="w-64 space-y-2 p-2">
+            <Popover placement="bottom end" className="w-64 gap-2 p-2">
               {collapsedActions.map((action) => (
                 <div key={action.id}>{action.collapsedNode}</div>
               ))}
-            </PopoverContent>
-          </Popover>
+            </Popover>
+          </PopoverTrigger>
         )}
       </div>
     </div>

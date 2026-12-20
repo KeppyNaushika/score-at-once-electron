@@ -1,8 +1,10 @@
 "use client"
 
 import { ChevronDown, ChevronUp, Settings2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { TooltipButton } from "@/components/common/TooltipButton"
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group"
 import {
   InputGroup,
@@ -10,11 +12,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import type { AsbBranchQuestionAttributes } from "@/types/answerSheetDefinition.types"
 
@@ -146,8 +144,12 @@ export function PlacementControls({
   onUpdate: (update: QuestionRowUpdate) => void
 }) {
   const goUpActive = goUp != null
-  const goUpLabel =
-    maxGoUp < 1 ? "戻れる行がありません" : `N行上に戻して配置 (最大${maxGoUp})`
+  // 戻れる行が無い（先頭の行）ときも押せるままにし、押したら理由を出す。無効にすると
+  // フォーカスできず、名前を見せるツールチップも付けられない
+  const isGoUpUnavailable = !goUpActive && maxGoUp < 1
+  const goUpLabel = isGoUpUnavailable
+    ? "N行上に戻して配置（戻れる行がありません）"
+    : `N行上に戻して配置 (最大${maxGoUp})`
   const isGoUpInvalid =
     goUp != null && (!Number.isInteger(goUp) || goUp < 1 || goUp > maxGoUp)
   const isBreak = nextPlacement === "break"
@@ -165,7 +167,7 @@ export function PlacementControls({
             ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
             : "text-muted-foreground"
         )}
-        onClick={() =>
+        onPress={() =>
           onUpdate({ nextPlacement: isBreak ? undefined : "break" })
         }
       >
@@ -175,31 +177,32 @@ export function PlacementControls({
         className={cn("h-7 w-auto", goUpActive && "border-primary/50")}
       >
         <InputGroupAddon className="py-0 pl-0 has-[>button]:ml-0">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <InputGroupButton
-                  aria-label={goUpLabel}
-                  size="icon-xs"
-                  className={cn(
-                    "size-6.5 text-xs",
-                    goUp != null && goUp > 0
-                      ? "bg-primary/10 text-primary hover:bg-primary/20"
-                      : "text-muted-foreground"
-                  )}
-                  onClick={() =>
-                    onUpdate({
-                      goUp: goUpActive ? undefined : Math.min(1, maxGoUp),
-                    })
-                  }
-                  disabled={!goUpActive && maxGoUp < 1}
-                >
-                  ↑
-                </InputGroupButton>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{goUpLabel}</TooltipContent>
-          </Tooltip>
+          <TooltipTriggerIgnoringRestoredFocus>
+            <InputGroupButton
+              aria-label={goUpLabel}
+              aria-disabled={isGoUpUnavailable || undefined}
+              size="icon-xs"
+              className={cn(
+                "size-6.5 text-xs",
+                goUp != null && goUp > 0
+                  ? "bg-primary/10 text-primary hover:bg-primary/20"
+                  : "text-muted-foreground",
+                isGoUpUnavailable && "cursor-not-allowed opacity-50"
+              )}
+              onPress={() => {
+                if (isGoUpUnavailable) {
+                  toast.info("上に戻れる行がありません")
+                  return
+                }
+                onUpdate({
+                  goUp: goUpActive ? undefined : Math.min(1, maxGoUp),
+                })
+              }}
+            >
+              ↑
+            </InputGroupButton>
+            <Tooltip>{goUpLabel}</Tooltip>
+          </TooltipTriggerIgnoringRestoredFocus>
         </InputGroupAddon>
         {goUpActive && (
           <InputGroupInput
@@ -254,8 +257,8 @@ export function MoveButtons({
         variant="ghost"
         size="icon"
         className="h-7 w-7 text-muted-foreground"
-        onClick={onMoveUp}
-        disabled={!onMoveUp}
+        onPress={onMoveUp}
+        isDisabled={!onMoveUp}
       >
         <ChevronUp className="h-3.5 w-3.5" />
       </TooltipButton>
@@ -266,8 +269,8 @@ export function MoveButtons({
         variant="ghost"
         size="icon"
         className="h-7 w-7 text-muted-foreground"
-        onClick={onMoveDown}
-        disabled={!onMoveDown}
+        onPress={onMoveDown}
+        isDisabled={!onMoveDown}
       >
         <ChevronDown className="h-3.5 w-3.5" />
       </TooltipButton>
@@ -304,7 +307,7 @@ export function DetailToggleButton({
             ? "text-primary"
             : "text-muted-foreground"
       )}
-      onClick={onToggle}
+      onPress={onToggle}
     >
       <Settings2 className="h-3.5 w-3.5" />
       {hasContent && (

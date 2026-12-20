@@ -477,7 +477,7 @@ describe("AiGradingDefaultsTab（既定値）", () => {
     })
 
     // 取得した一覧から選ぶ（名前と id が出る）
-    await user.click(within(anthropicGroup).getByRole("combobox"))
+    await user.click(within(anthropicGroup).getByRole("button", { name: "既定のモデル" }))
     await user.click(
       await screen.findByRole("option", {
         name: /Claude New 6（claude-new-6）/,
@@ -488,7 +488,7 @@ describe("AiGradingDefaultsTab（既定値）", () => {
     })
 
     // 一覧に無い id も打って使える
-    await user.click(within(anthropicGroup).getByRole("combobox"))
+    await user.click(within(anthropicGroup).getByRole("button", { name: "既定のモデル" }))
     await user.type(
       await screen.findByPlaceholderText("名前か id で絞り込む・id を打つ"),
       "claude-custom-x"
@@ -583,9 +583,19 @@ describe("AiGradingTabs（AI採点の画面）", () => {
     render(<AiGradingTabs initialTab="pricing" />, {
       wrapper: createQueryWrapper(),
     })
-    expect(await screen.findByRole("tab", { name: "料金" })).toBeDisabled()
-    expect(screen.getByRole("tab", { name: "既定値" })).toBeDisabled()
-    expect(screen.getByRole("tab", { name: "使用トークン" })).toBeDisabled()
+    // react-aria のタブは button ではないので、押せないことを aria-disabled で伝える
+    expect(await screen.findByRole("tab", { name: "料金" })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    )
+    expect(screen.getByRole("tab", { name: "既定値" })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    )
+    expect(screen.getByRole("tab", { name: "使用トークン" })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    )
     // クエリで「料金」を頼まれても、同意の入口（設定）を出す
     expect(
       await screen.findByRole("region", { name: "送信先: Anthropic" })

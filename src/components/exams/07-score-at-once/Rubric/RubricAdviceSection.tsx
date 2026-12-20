@@ -2,6 +2,7 @@
 
 import { MessageSquareWarning } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import type { RubricItemRow } from "@/queries/rubric"
 
 import type { ScaleLevelChoice } from "../ScaleLevel/utils/scaleLevelAppearance"
@@ -59,14 +60,14 @@ export function RubricAdviceSection({
           const choiceNumber = numberOfUndecided(undecidedIndex)
           return (
             <li key={combination.itemIds.join("+")}>
-              <button
-                type="button"
-                className={`flex w-full items-start gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-left text-xs ${
+              <Button
+                variant="ghost"
+                className={`flex h-auto w-full items-start justify-start gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-left text-xs font-normal whitespace-normal hover:bg-amber-50 ${
                   focusedUndecidedIndex === undecidedIndex
                     ? "ring-2 ring-amber-400"
                     : ""
                 }`}
-                onClick={() => onOpen(combination.itemIds)}
+                onPress={() => onOpen(combination.itemIds)}
               >
                 <span
                   className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10px] font-semibold ${
@@ -86,16 +87,16 @@ export function RubricAdviceSection({
                     件（朱書きは決めるまで入りません）
                   </span>
                 </span>
-              </button>
+              </Button>
             </li>
           )
         })}
         {decided.map((combination) => (
           <li key={combination.rule.id}>
-            <button
-              type="button"
-              className="flex w-full flex-col rounded border border-gray-200 bg-white px-2 py-1.5 pl-7 text-left text-xs"
-              onClick={() => onOpen(combination.itemIds)}
+            <Button
+              variant="ghost"
+              className="flex h-auto w-full flex-col items-start justify-start gap-0 rounded border border-gray-200 bg-white px-2 py-1.5 pl-7 text-left text-xs font-normal whitespace-normal hover:bg-white"
+              onPress={() => onOpen(combination.itemIds)}
             >
               <span className="text-gray-800">
                 {namesOf(combination.itemIds)}
@@ -104,7 +105,7 @@ export function RubricAdviceSection({
                 {adviceRuleLabel(combination.rule, nameOf)}・
                 {combination.examStudentIds.length}件
               </span>
-            </button>
+            </Button>
           </li>
         ))}
       </ol>

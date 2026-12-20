@@ -181,6 +181,10 @@ describe("タグ欄: 取り直しが着地する前の隙間", () => {
     holdsReload = false
     releaseReload?.()
     await waitForAttached("国語")
+    // 塞がっていた間に押した同じボタンを、ポインタを動かさずすぐ押し直すと、user-event と
+    // react-aria の組み合わせでは押下にならない（約 100ms 待つか、ポインタを一度離すと押せる）。
+    // 人の操作ではポインタは動くので、一度離してから押す
+    await user.unhover(suggestion("数学"))
     await user.click(suggestion("数学"))
     await waitFor(() => {
       expect(setDefinitionTags).toHaveBeenLastCalledWith(DEFINITION_ID, [

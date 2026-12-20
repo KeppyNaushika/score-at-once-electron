@@ -12,17 +12,13 @@ import { useState } from "react"
 import { CaptureReturnVersionButton } from "@/components/exams/09-export/components/CaptureReturnVersionButton"
 import type { Student } from "@/components/exams/09-export/types"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import type {
   ReturnScoreCellState,
   ReturnStudentDiff,
@@ -103,8 +99,8 @@ export function ReturnDiffPanel({
           <Button
             variant="outline"
             size="sm"
-            onClick={selectChangedOnly}
-            disabled={changedExamStudentIds.size === 0}
+            onPress={selectChangedOnly}
+            isDisabled={changedExamStudentIds.size === 0}
           >
             <Funnel className="mr-1 h-4 w-4" />
             変更があった生徒のみ選択（{changedExamStudentIds.size}名）
@@ -112,18 +108,16 @@ export function ReturnDiffPanel({
         )}
 
         {/* 機能説明（Popover） */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground"
-              aria-label="答案返却・差分の説明"
-            >
-              <CircleQuestionMark className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80 text-sm">
+        <PopoverTrigger>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-muted-foreground"
+            aria-label="答案返却・差分の説明"
+          >
+            <CircleQuestionMark className="h-4 w-4" />
+          </Button>
+          <Popover className="w-80 gap-0 text-sm">
             <div className="flex items-center gap-2 font-medium">
               <FileCheck className="h-4 w-4" />
               答案返却・差分
@@ -132,18 +126,22 @@ export function ReturnDiffPanel({
               現在の採点内容を「返却版」として記録すると、以降に採点（得点・注釈）を
               修正した生徒だけを抽出して再印刷できます。
             </p>
-          </PopoverContent>
-        </Popover>
+          </Popover>
+        </PopoverTrigger>
       </div>
 
       {hasAnySnapshot ? (
         changedDiffs.length > 0 ? (
-          <Collapsible open={detailOpen} onOpenChange={setDetailOpen}>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="px-2">
-                {detailOpen ? "変更内容を隠す" : "変更内容を表示"}（
-                {changedDiffs.length}名）
-              </Button>
+          <Collapsible isExpanded={detailOpen} onExpandedChange={setDetailOpen}>
+            <CollapsibleTrigger
+              className={buttonVariants({
+                variant: "ghost",
+                size: "sm",
+                className: "px-2",
+              })}
+            >
+              {detailOpen ? "変更内容を隠す" : "変更内容を表示"}（
+              {changedDiffs.length}名）
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2 max-h-64 space-y-3 overflow-y-auto pr-1">
               {changedDiffs.map(({ examStudent, diff }) => (

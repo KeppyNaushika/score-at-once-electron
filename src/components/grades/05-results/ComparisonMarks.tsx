@@ -1,11 +1,14 @@
 "use client"
 
+import { Button as AriaButton } from "react-aria-components"
+
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { formatComparedTargetName } from "@/lib/shared/gradeComparisonNames"
 
 import { COMPARISON_SYMBOLS } from "../comparison-marks/comparisonSymbols"
@@ -97,64 +100,67 @@ export function ComparisonMarks({
   display,
 }: ComparisonMarksProps) {
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="flex gap-px rounded border border-dashed p-px text-xs leading-4 hover:bg-muted"
-          aria-label="比較先の値を見る"
-        >
-          {marks.map((mark) => (
-            <MarkSymbol
-              key={mark.comparisonId}
-              direction={mark.direction}
-              display={display}
-            />
-          ))}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-3" align="start">
-        <Table className="w-auto text-xs">
-          <TableBody>
-            <TableRow>
-              <TableCell className="py-1 pr-3 pl-0 font-medium" colSpan={2}>
+    <PopoverTrigger>
+      <AriaButton
+        className="flex gap-px rounded border border-dashed p-px text-xs leading-4 hover:bg-muted"
+        aria-label="比較先の値を見る"
+      >
+        {marks.map((mark) => (
+          <MarkSymbol
+            key={mark.comparisonId}
+            direction={mark.direction}
+            display={display}
+          />
+        ))}
+      </AriaButton>
+      <Popover className="w-auto p-3" placement="bottom start">
+        <VegaNonReactAriaTable className="w-auto text-xs">
+          <VegaNonReactAriaTableBody>
+            <VegaNonReactAriaTableRow>
+              <VegaNonReactAriaTableCell
+                className="py-1 pr-3 pl-0 font-medium"
+                colSpan={2}
+              >
                 今回
-              </TableCell>
-              <TableCell className="py-1 pr-3 pl-0 text-right tabular-nums">
+              </VegaNonReactAriaTableCell>
+              <VegaNonReactAriaTableCell className="py-1 pr-3 pl-0 text-right tabular-nums">
                 {formatPercentage(currentPercentage)}
-              </TableCell>
-              <TableCell className="px-0 py-1 font-medium">
+              </VegaNonReactAriaTableCell>
+              <VegaNonReactAriaTableCell className="px-0 py-1 font-medium">
                 {currentGradeLabel ?? "-"}
-              </TableCell>
-            </TableRow>
+              </VegaNonReactAriaTableCell>
+            </VegaNonReactAriaTableRow>
             {marks.map((mark) => (
-              <TableRow key={mark.comparisonId} className="border-b-0">
-                <TableCell className="py-1 pr-2 pl-0">
+              <VegaNonReactAriaTableRow
+                key={mark.comparisonId}
+                className="border-b-0"
+              >
+                <VegaNonReactAriaTableCell className="py-1 pr-2 pl-0">
                   <MarkSymbol direction={mark.direction} display={display} />
-                </TableCell>
-                <TableCell className="py-1 pr-3 pl-0 whitespace-normal">
+                </VegaNonReactAriaTableCell>
+                <VegaNonReactAriaTableCell className="py-1 pr-3 pl-0 whitespace-normal">
                   {formatComparedTargetName(
                     mark.comparedGradeName,
                     mark.comparedGradeItemName
                   )}
-                </TableCell>
-                <TableCell className="py-1 pr-3 pl-0 text-right tabular-nums">
+                </VegaNonReactAriaTableCell>
+                <VegaNonReactAriaTableCell className="py-1 pr-3 pl-0 text-right tabular-nums">
                   {formatPercentage(mark.comparedPercentage)}
-                </TableCell>
-                <TableCell className="px-0 py-1">
+                </VegaNonReactAriaTableCell>
+                <VegaNonReactAriaTableCell className="px-0 py-1">
                   {mark.comparedGradeLabel ?? "-"}
-                </TableCell>
-              </TableRow>
+                </VegaNonReactAriaTableCell>
+              </VegaNonReactAriaTableRow>
             ))}
-          </TableBody>
-        </Table>
+          </VegaNonReactAriaTableBody>
+        </VegaNonReactAriaTable>
         {marks.some((mark) => mark.direction === "unknown") && (
           <p className="mt-2 text-xs text-muted-foreground">
             *
             はどちらかの成績評価記号がこの項目の成績境界に無いため、上下を決められません
           </p>
         )}
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }

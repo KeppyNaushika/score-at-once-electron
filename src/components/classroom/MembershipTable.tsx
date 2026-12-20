@@ -7,23 +7,24 @@ import {
   MembershipPeriodCells,
   MembershipPhaseBadge,
 } from "@/components/classroom/MembershipRowParts"
+import { CheckboxWithIndeterminateMinus } from "@/components/common/CheckboxWithIndeterminateMinus"
 import ConfirmationModal from "@/components/common/ConfirmationModal"
 import {
   type ColumnHeadDefinition,
   SortableColumnHeads,
 } from "@/components/common/SortableColumnHeads"
 import { TooltipButton } from "@/components/common/TooltipButton"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
 import { useTableSort } from "@/hooks/useTableSort"
 import {
@@ -185,7 +186,7 @@ export default function ClassroomMembershipTable({
                 <Button
                   variant="destructive"
                   className="rounded-lg"
-                  onClick={handleBulkDelete}
+                  onPress={handleBulkDelete}
                 >
                   <Trash className="mr-2 h-4 w-4" />
                   選択した{selectedIds.size}件の在籍を削除
@@ -197,74 +198,67 @@ export default function ClassroomMembershipTable({
         <CardContent>
           {displayData.length > 0 ? (
             <div className="overflow-hidden rounded-xl border border-border/50">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-muted/40">
-                    <TableHead className="w-14 px-4">
-                      <Checkbox
-                        checked={
-                          allSelected
-                            ? true
-                            : selectedIds.size > 0
-                              ? "indeterminate"
-                              : false
-                        }
-                        onCheckedChange={(checked) =>
-                          handleSelectAll(checked === true)
-                        }
+              <VegaNonReactAriaTable>
+                <VegaNonReactAriaTableHeader>
+                  <VegaNonReactAriaTableRow className="hover:bg-muted/40">
+                    <VegaNonReactAriaTableHead className="w-14 px-4">
+                      <CheckboxWithIndeterminateMinus
+                        isSelected={allSelected}
+                        isIndeterminate={!allSelected && selectedIds.size > 0}
+                        onChange={handleSelectAll}
                         aria-label="全選択"
                       />
-                    </TableHead>
+                    </VegaNonReactAriaTableHead>
                     <SortableColumnHeads
                       columns={MEMBERSHIP_COLUMNS}
                       currentSortKey={sortConfig.key}
                       currentDirection={sortConfig.direction}
                       onSort={requestSort}
                     />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                  </VegaNonReactAriaTableRow>
+                </VegaNonReactAriaTableHeader>
+                <VegaNonReactAriaTableBody>
                   {displayData.map(({ original: membership, phase }) => (
-                    <TableRow
+                    <VegaNonReactAriaTableRow
                       key={membership.id}
                       className={cn(
                         "group",
                         phase === "past" && "bg-muted/20 opacity-50"
                       )}
                     >
-                      <TableCell className="px-4">
+                      <VegaNonReactAriaTableCell className="px-4">
                         <Checkbox
-                          checked={selectedIds.has(membership.id)}
-                          onCheckedChange={(checked) =>
-                            handleSelectOne(membership.id, checked === true)
+                          isSelected={selectedIds.has(membership.id)}
+                          onChange={(isSelected) =>
+                            handleSelectOne(membership.id, isSelected)
                           }
                           aria-label={`${membership.student.lastName} ${membership.student.firstName}を選択`}
                         />
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">
+                      </VegaNonReactAriaTableCell>
+                      <VegaNonReactAriaTableCell className="font-mono text-sm">
                         {membership.student.studentNumber}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
+                      </VegaNonReactAriaTableCell>
+                      <VegaNonReactAriaTableCell className="tabular-nums">
                         {membership.attendanceNumber || (
                           <span className="text-muted-foreground">—</span>
                         )}
-                      </TableCell>
-                      <TableCell className="font-medium">
+                      </VegaNonReactAriaTableCell>
+                      <VegaNonReactAriaTableCell className="font-medium">
                         <div className="flex items-center gap-2">
                           {membership.student.lastName}{" "}
                           {membership.student.firstName}
                           <MembershipPhaseBadge phase={phase} />
                         </div>
-                      </TableCell>
+                      </VegaNonReactAriaTableCell>
                       <MembershipPeriodCells membership={membership} />
-                      <TableCell className="text-right">
+                      <VegaNonReactAriaTableCell className="text-right">
                         <div className="flex justify-end gap-1.5 opacity-60 transition-opacity group-hover:opacity-100">
                           <TooltipButton
                             label="個人ページを開く"
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 rounded-lg transition-colors hover:bg-muted"
-                            onClick={() => onViewStudent(membership)}
+                            onPress={() => onViewStudent(membership)}
                           >
                             <User className="h-4 w-4" />
                           </TooltipButton>
@@ -273,7 +267,7 @@ export default function ClassroomMembershipTable({
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 rounded-lg transition-colors hover:bg-muted"
-                            onClick={() => onEdit(membership)}
+                            onPress={() => onEdit(membership)}
                           >
                             <SquarePen className="h-4 w-4" />
                           </TooltipButton>
@@ -282,16 +276,16 @@ export default function ClassroomMembershipTable({
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => onDelete(membership.id)}
+                            onPress={() => onDelete(membership.id)}
                           >
                             <Trash className="h-4 w-4" />
                           </TooltipButton>
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </VegaNonReactAriaTableCell>
+                    </VegaNonReactAriaTableRow>
                   ))}
-                </TableBody>
-              </Table>
+                </VegaNonReactAriaTableBody>
+              </VegaNonReactAriaTable>
             </div>
           ) : (
             <div className="py-12 text-center text-muted-foreground">

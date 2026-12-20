@@ -207,7 +207,7 @@ export function SubtotalGroupsPageContainer() {
       priority: 80,
       icon: Plus,
       label: "新規作成",
-      onClick: handleCreate,
+      onPress: handleCreate,
     }),
   ]
 
@@ -231,7 +231,7 @@ export function SubtotalGroupsPageContainer() {
           <div className="mb-2 font-medium text-red-800">接続エラー</div>
           <div className="text-sm text-red-700">{ipcError}</div>
           <Button
-            onClick={fetchSubtotalGroups}
+            onPress={fetchSubtotalGroups}
             className="mt-3"
             variant="outline"
             size="sm"
@@ -261,7 +261,7 @@ export function SubtotalGroupsPageContainer() {
             </EmptyHeader>
             {subtotalGroups.length === 0 && (
               <EmptyContent>
-                <Button variant="outline" onClick={handleCreate}>
+                <Button variant="outline" onPress={handleCreate}>
                   <Plus className="mr-2 h-4 w-4" />
                   最初のグループを作成
                 </Button>

@@ -51,7 +51,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
             同じPCで作成されたデータのため、手動の設定は不要です
           </p>
         </div>
-        <Button onClick={goToNextStep} className="gap-2">
+        <Button onPress={goToNextStep} className="gap-2">
           次へ
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -99,15 +99,18 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
         </p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        selectedKey={activeTab}
+        onSelectionChange={(key) => setActiveTab(String(key))}
+      >
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="student">
+          <TabsTrigger id="student">
             生徒
             {studentNeedsDecision > 0 && (
               <span className="ml-1 text-xs">({studentNeedsDecision})</span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="classroom">
+          <TabsTrigger id="classroom">
             学級
             {classroomNeedsDecision > 0 && (
               <span className="ml-1 text-xs">({classroomNeedsDecision})</span>
@@ -115,7 +118,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="student" className="mt-4">
+        <TabsContent id="student" className="mt-4">
           <StudentIntegrationPanel
             wizard={integrationWizard}
             onStrategyChange={(strategy) =>
@@ -124,7 +127,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
           />
         </TabsContent>
 
-        <TabsContent value="classroom" className="mt-4">
+        <TabsContent id="classroom" className="mt-4">
           <ClassroomIntegrationPanel
             wizard={integrationWizard}
             onStrategyChange={(strategy) =>
@@ -135,7 +138,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
       </Tabs>
 
       <div className="flex justify-center pt-4">
-        <Button onClick={goToNextStep} className="gap-2">
+        <Button onPress={goToNextStep} className="gap-2">
           次へ
           <ChevronRight className="h-4 w-4" />
         </Button>

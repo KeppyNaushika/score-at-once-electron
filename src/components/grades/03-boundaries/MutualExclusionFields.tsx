@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import type { GradeConstraintInput } from "@/types/grade.types"
 
@@ -32,18 +33,19 @@ export function MutualExclusionFields({
         {displayLabels.map((label) => {
           const active = exclusionLabels.includes(label)
           return (
-            <button
+            <Button
               key={label}
-              type="button"
-              onClick={() => toggle(label)}
-              className={`rounded border px-3 py-1 text-sm ${
+              variant="ghost"
+              onPress={() => toggle(label)}
+              aria-pressed={active}
+              className={`h-auto rounded border px-3 py-1 text-sm font-normal ${
                 active
                   ? "border-primary bg-primary/10 font-medium text-foreground"
                   : "text-muted-foreground"
               }`}
             >
               {label}
-            </button>
+            </Button>
           )
         })}
       </div>

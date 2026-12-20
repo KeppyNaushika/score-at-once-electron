@@ -54,7 +54,7 @@ export function ScoringErrorState({
             {cropRegionsLength === 0 && <p>• 採点領域が設定されていません</p>}
           </div>
           <Button
-            onClick={() => router.push(`/exams/${examId}`)}
+            onPress={() => router.push(`/exams/${examId}`)}
             variant="outline"
           >
             試験詳細に戻る

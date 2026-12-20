@@ -1,21 +1,21 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { toast } from "sonner"
 
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type { AiModelPrice } from "@/electron-src/lib/aiGrading/providerCredentialStore"
 import type { GradingProviderId } from "@/electron-src/lib/aiGrading/providers/types"
 import { cn } from "@/lib/utils"
@@ -68,6 +68,8 @@ export function AiPricingDraft({
     draft.batchPricePercent !== null &&
     draft.batchPricePercent !== currentBatchPricePercent
   const [isBatchSelected, setIsBatchSelected] = useState(canImportBatch)
+  const batchCheckboxId = useId()
+  const batchCheckboxLabelId = useId()
   const setPrices = useMutation(setAiModelPricesMutation())
   const setBatchPercent = useMutation(setAiBatchPricePercentMutation())
   const isSaving = setPrices.isPending || setBatchPercent.isPending
@@ -127,44 +129,47 @@ export function AiPricingDraft({
       </div>
 
       <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-8" />
-              <TableHead>モデル</TableHead>
-              <TableHead>状態</TableHead>
+        <VegaNonReactAriaTable>
+          <VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableRow>
+              <VegaNonReactAriaTableHead className="w-8" />
+              <VegaNonReactAriaTableHead>モデル</VegaNonReactAriaTableHead>
+              <VegaNonReactAriaTableHead>状態</VegaNonReactAriaTableHead>
               {PRICE_FIELD_KEYS.map((key) => (
-                <TableHead key={key} className="text-right text-xs">
+                <VegaNonReactAriaTableHead
+                  key={key}
+                  className="text-right text-xs"
+                >
                   {PRICE_FIELD_LABELS[key]}
-                </TableHead>
+                </VegaNonReactAriaTableHead>
               ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+            </VegaNonReactAriaTableRow>
+          </VegaNonReactAriaTableHeader>
+          <VegaNonReactAriaTableBody>
             {rows.map((row) => (
-              <TableRow
+              <VegaNonReactAriaTableRow
                 key={row.pagePrice.model}
                 className={cn(row.status === "unchanged" && "opacity-60")}
               >
-                <TableCell>
+                <VegaNonReactAriaTableCell>
                   <Checkbox
                     aria-label={`${row.pagePrice.model} を保存する`}
-                    checked={row.isSelected}
-                    onCheckedChange={(checked) =>
+                    isSelected={row.isSelected}
+                    onChange={(isSelected) =>
                       updateRow(row.pagePrice.model, (prev) => ({
                         ...prev,
-                        isSelected: checked === true,
+                        isSelected,
                       }))
                     }
                   />
-                </TableCell>
-                <TableCell>
+                </VegaNonReactAriaTableCell>
+                <VegaNonReactAriaTableCell>
                   <div className="font-mono text-xs">{row.pagePrice.model}</div>
                   <div className="text-[10px] text-muted-foreground">
                     {row.pagePrice.displayName}
                   </div>
-                </TableCell>
-                <TableCell>
+                </VegaNonReactAriaTableCell>
+                <VegaNonReactAriaTableCell>
                   <Badge
                     variant={
                       row.status === "unchanged" ? "outline" : "secondary"
@@ -173,9 +178,9 @@ export function AiPricingDraft({
                   >
                     {PRICING_DRAFT_STATUS_LABELS[row.status]}
                   </Badge>
-                </TableCell>
+                </VegaNonReactAriaTableCell>
                 {PRICE_FIELD_KEYS.map((key) => (
-                  <TableCell key={key}>
+                  <VegaNonReactAriaTableCell key={key}>
                     <Input
                       type="number"
                       min={0}
@@ -197,12 +202,12 @@ export function AiPricingDraft({
                           今 {row.currentPrice[key]}
                         </div>
                       )}
-                  </TableCell>
+                  </VegaNonReactAriaTableCell>
                 ))}
-              </TableRow>
+              </VegaNonReactAriaTableRow>
             ))}
-          </TableBody>
-        </Table>
+          </VegaNonReactAriaTableBody>
+        </VegaNonReactAriaTable>
       </div>
 
       <div className="space-y-1 text-xs">
@@ -211,17 +216,19 @@ export function AiPricingDraft({
             バッチの割合はページから読めませんでした（今の値のままにします）。
           </p>
         ) : canImportBatch ? (
-          <label className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <Checkbox
-              checked={isBatchSelected}
-              onCheckedChange={(checked) =>
-                setIsBatchSelected(checked === true)
-              }
+              id={batchCheckboxId}
+              aria-labelledby={batchCheckboxLabelId}
+              isSelected={isBatchSelected}
+              onChange={setIsBatchSelected}
             />
-            バッチの割合を {currentBatchPricePercent ?? "未設定"}
-            {currentBatchPricePercent !== null && "%"} から{" "}
-            {draft.batchPricePercent}% にする
-          </label>
+            <label id={batchCheckboxLabelId} htmlFor={batchCheckboxId}>
+              バッチの割合を {currentBatchPricePercent ?? "未設定"}
+              {currentBatchPricePercent !== null && "%"} から{" "}
+              {draft.batchPricePercent}% にする
+            </label>
+          </div>
         ) : (
           <p className="text-muted-foreground">
             バッチの割合は今の値（{draft.batchPricePercent}%）と同じです。
@@ -256,14 +263,14 @@ export function AiPricingDraft({
       </div>
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onClose}>
+        <Button type="button" variant="outline" size="sm" onPress={onClose}>
           破棄
         </Button>
         <Button
           type="button"
           size="sm"
-          disabled={isSaving || (selectedRows.length === 0 && !willSaveBatch)}
-          onClick={() => {
+          isDisabled={isSaving || (selectedRows.length === 0 && !willSaveBatch)}
+          onPress={() => {
             void handleSave()
           }}
         >

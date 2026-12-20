@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { useState } from "react"
 
+import { Button } from "@/components/ui/button"
 import { useIsWebRuntime } from "@/hooks/useIsWebRuntime"
 import { savedFileLocationText } from "@/lib/outputResultText"
 
@@ -110,23 +111,23 @@ export function ExportResultSummary({ outcome }: ExportResultSummaryProps) {
               const isExpanded = expandedSourceIds.has(archive.sourceId)
               return (
                 <li key={archive.sourceId}>
-                  <button
-                    type="button"
-                    onClick={() => toggleExpanded(archive.sourceId)}
+                  <Button
+                    variant="ghost"
+                    onPress={() => toggleExpanded(archive.sourceId)}
                     aria-expanded={isExpanded}
-                    className="flex w-full items-center gap-1 text-left"
+                    className="flex h-auto w-full justify-start gap-1 rounded-none border-0 p-0 text-left text-sm font-normal whitespace-normal hover:bg-transparent aria-expanded:bg-transparent"
                   >
                     {isExpanded ? (
-                      <ChevronDown className="h-4 w-4 shrink-0" />
+                      <ChevronDown className="size-4 shrink-0" />
                     ) : (
-                      <ChevronRight className="h-4 w-4 shrink-0" />
+                      <ChevronRight className="size-4 shrink-0" />
                     )}
                     <span className="font-medium">{archive.sourceName}</span>
                     <span className="text-muted-foreground">
                       {" …… "}
                       {archive.missingFiles.length}件
                     </span>
-                  </button>
+                  </Button>
                   {isExpanded && (
                     // ファイル名は改行で並べる（同じ名前が複数あり得るので key を作らない）
                     <div className="mt-1 max-h-40 overflow-y-auto rounded-md bg-muted p-2 font-mono text-xs break-all whitespace-pre-wrap">

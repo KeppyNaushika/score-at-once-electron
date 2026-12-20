@@ -6,19 +6,12 @@ import { PencilIcon, TagIcon, XIcon } from "lucide-react"
 import type React from "react"
 import { useState } from "react"
 
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip } from "@/components/ui/tooltip"
 import { useDialogAutoFocus } from "@/hooks/useDialogAutoFocus"
 import { matchesSearchTerm } from "@/lib/searchText"
 import { cn } from "@/lib/utils"
@@ -77,7 +70,7 @@ export function EntityTagEditor({
   const findOrCreateTag = useMutation(findOrCreateTagMutation())
   const [tagInput, setTagInput] = useState("")
   const [isOpen, setIsOpen] = useState(false)
-  const { inputRef, onOpenAutoFocus } = useDialogAutoFocus(isOpen)
+  const { inputRef } = useDialogAutoFocus(isOpen)
   /** 書き込みが飛んでいる間か */
   const [isSending, setIsSending] = useState(false)
 
@@ -160,15 +153,16 @@ export function EntityTagEditor({
         >
           {tag.name}
           {!disabled && (
-            <button
-              type="button"
-              onClick={() => void handleRemove(tag.id)}
-              disabled={isBlocked}
-              className="ml-1.5 cursor-pointer appearance-none border-none bg-transparent p-0 hover:text-destructive"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onPress={() => void handleRemove(tag.id)}
+              isDisabled={isBlocked}
+              className="ml-1.5 size-auto cursor-pointer rounded-none border-0 bg-transparent p-0 hover:bg-transparent hover:text-destructive"
               aria-label={`${tag.name} を外す`}
             >
-              <XIcon size={14} />
-            </button>
+              <XIcon className="size-3.5" />
+            </Button>
           )}
         </Badge>
       ))}
@@ -188,32 +182,25 @@ export function EntityTagEditor({
         見せることになる。鉛筆を押した人にだけ開く。
       */}
       {!disabled && (
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <PopoverTrigger asChild>
-                <Button
-                  id="entity-overview-tag"
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-6"
-                  aria-label="タグを編集"
-                >
-                  <PencilIcon className="h-3.5 w-3.5" />
-                </Button>
-              </PopoverTrigger>
-            </TooltipTrigger>
-            <TooltipContent>タグを編集</TooltipContent>
-          </Tooltip>
-          <PopoverContent
-            align="start"
-            className="w-64 space-y-2 p-2"
-            onOpenAutoFocus={onOpenAutoFocus}
-          >
+        <PopoverTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
+          <TooltipTriggerIgnoringRestoredFocus>
+            <Button
+              id="entity-overview-tag"
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-6"
+              aria-label="タグを編集"
+            >
+              <PencilIcon className="h-3.5 w-3.5" />
+            </Button>
+            <Tooltip>タグを編集</Tooltip>
+          </TooltipTriggerIgnoringRestoredFocus>
+          <Popover placement="bottom start" className="w-64 gap-2 p-2">
             <div className="flex items-center gap-2">
               <Input
                 ref={inputRef}
+                autoFocus
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -224,8 +211,8 @@ export function EntityTagEditor({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={isBlocked}
-                onClick={() => void handleAdd()}
+                isDisabled={isBlocked}
+                onPress={() => void handleAdd()}
               >
                 付ける
               </Button>
@@ -233,21 +220,21 @@ export function EntityTagEditor({
             {suggestions.length > 0 && (
               <div className="max-h-40 overflow-y-auto">
                 {suggestions.map((tag) => (
-                  <button
+                  <Button
                     key={tag.id}
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
-                    disabled={isBlocked}
-                    onClick={() => void handleAdd(tag.name)}
+                    variant="ghost"
+                    className="flex h-auto w-full justify-start gap-2 rounded border-0 px-2 py-1.5 text-left text-sm font-normal whitespace-normal hover:bg-accent"
+                    isDisabled={isBlocked}
+                    onPress={() => void handleAdd(tag.name)}
                   >
-                    <TagIcon className="h-3.5 w-3.5 opacity-50" />
+                    <TagIcon className="size-3.5 opacity-50" />
                     {tag.name}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
-          </PopoverContent>
-        </Popover>
+          </Popover>
+        </PopoverTrigger>
       )}
     </div>
   )

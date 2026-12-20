@@ -4,7 +4,6 @@ import { useExamAccess } from "@/components/exams/shared/useExamAccess"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -25,25 +24,23 @@ export function ExamRowMenu({
   onRequestDelete,
 }: ExamRowMenuProps) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={`${exam.examName}の操作`}
-        >
-          <Ellipsis className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={onUnifiedExport}>
+    <DropdownMenuTrigger>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8"
+        aria-label={`${exam.examName}の操作`}
+      >
+        <Ellipsis className="h-4 w-4" />
+      </Button>
+      <DropdownMenu placement="bottom end">
+        <DropdownMenuItem textValue=".sao 書き出し" onAction={onUnifiedExport}>
           <FileArchive />
           .sao 書き出し
         </DropdownMenuItem>
         <ExamRowDeleteItem examId={exam.id} onRequestDelete={onRequestDelete} />
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   )
 }
 
@@ -66,8 +63,9 @@ function ExamRowDeleteItem({
   return (
     <DropdownMenuItem
       variant="destructive"
-      onClick={onRequestDelete}
-      disabled={access.isPending}
+      textValue="削除"
+      onAction={onRequestDelete}
+      isDisabled={access.isPending}
     >
       <Trash />
       削除

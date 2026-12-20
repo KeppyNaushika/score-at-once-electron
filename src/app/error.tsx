@@ -19,13 +19,13 @@ export default function Error({
     <div className="flex min-h-screen flex-col items-center justify-center">
       <div className="text-center">
         <h2 className="mb-4 text-2xl font-bold text-gray-900">
-          Something went wrong!
+          問題が発生しました
         </h2>
         <p className="mb-6 text-gray-600">
-          An error occurred while loading this page.
+          ページの読み込み中にエラーが発生しました。
         </p>
-        <Button onClick={reset} variant="default">
-          Try again
+        <Button onPress={reset} variant="default">
+          再読み込み
         </Button>
       </div>
     </div>

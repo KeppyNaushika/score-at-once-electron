@@ -158,7 +158,7 @@ const ExamList = () => {
       entityListToolbarActions({
         create: entityListCreateAction({
           label: "新規作成",
-          onClick: () => void handleCreate(),
+          onPress: () => void handleCreate(),
           disabled: createExam.isPending,
         }),
         archiveImport: importToolbarAction,
@@ -215,8 +215,8 @@ const ExamList = () => {
           action: (
             <Button
               variant="outline"
-              onClick={() => void handleCreate()}
-              disabled={createExam.isPending}
+              onPress={() => void handleCreate()}
+              isDisabled={createExam.isPending}
             >
               <Plus className="mr-2 h-4 w-4" />
               最初の試験を作成

@@ -11,24 +11,23 @@ import {
   useSortableRow,
 } from "@/components/common/sortable-table"
 import { TooltipButton } from "@/components/common/TooltipButton"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
 import { queryKeys } from "@/lib/queryKeys"
 import type { ConfirmedDeletionCount } from "@/types/deletionConfirmation.types"
@@ -113,37 +112,40 @@ function ClassroomRowCells({
 }: ClassroomRowProps) {
   return (
     <>
-      <TableCell className="font-medium">
+      <VegaNonReactAriaTableCell className="font-medium">
         {entry.name}
         {entry.classroomCode && (
           <span className="ml-2 text-xs text-muted-foreground">
             ({entry.classroomCode})
           </span>
         )}
-      </TableCell>
-      <TableCell>{entry.grade ? `${entry.grade}年` : "-"}</TableCell>
-      <TableCell className="text-center">{entry.studentCount}名</TableCell>
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell>
+        {entry.grade ? `${entry.grade}年` : "-"}
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-center">
+        {entry.studentCount}名
+      </VegaNonReactAriaTableCell>
       {flagColumns.map((flagColumn) => (
-        <TableCell key={flagColumn.key} className="text-center">
+        <VegaNonReactAriaTableCell key={flagColumn.key} className="text-center">
           <Checkbox
-            checked={flagColumn.checked(entry)}
-            onCheckedChange={(checked) =>
-              flagColumn.onChange(entry, checked === true)
-            }
+            aria-label={`${entry.name} の ${flagColumn.label}`}
+            isSelected={flagColumn.checked(entry)}
+            onChange={(isSelected) => flagColumn.onChange(entry, isSelected)}
           />
-        </TableCell>
+        </VegaNonReactAriaTableCell>
       ))}
-      <TableCell>
+      <VegaNonReactAriaTableCell>
         <TooltipButton
           label="学級の対応付けを解除"
 
           variant="ghost"
           size="icon"
-          onClick={() => onRemove(entry)}
+          onPress={() => onRemove(entry)}
         >
           <Trash className="h-4 w-4 text-destructive" />
         </TooltipButton>
-      </TableCell>
+      </VegaNonReactAriaTableCell>
     </>
   )
 }
@@ -152,12 +154,12 @@ function ClassroomRowCells({
 function SortableClassroomRow(props: ClassroomRowProps) {
   const { setNodeRef, style, dragHandleProps } = useSortableRow(props.entry.id)
   return (
-    <TableRow ref={setNodeRef} style={style}>
-      <TableCell>
+    <VegaNonReactAriaTableRow ref={setNodeRef} style={style}>
+      <VegaNonReactAriaTableCell>
         <DragHandle dragHandleProps={dragHandleProps} />
-      </TableCell>
+      </VegaNonReactAriaTableCell>
       <ClassroomRowCells {...props} />
-    </TableRow>
+    </VegaNonReactAriaTableRow>
   )
 }
 
@@ -288,22 +290,27 @@ export function ClassroomRosterManager({
   }
 
   const body = (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-12.5"></TableHead>
-          <TableHead>学級名</TableHead>
-          <TableHead>学年</TableHead>
-          <TableHead className="text-center">生徒数</TableHead>
+    <VegaNonReactAriaTable>
+      <VegaNonReactAriaTableHeader>
+        <VegaNonReactAriaTableRow>
+          <VegaNonReactAriaTableHead className="w-12.5"></VegaNonReactAriaTableHead>
+          <VegaNonReactAriaTableHead>学級名</VegaNonReactAriaTableHead>
+          <VegaNonReactAriaTableHead>学年</VegaNonReactAriaTableHead>
+          <VegaNonReactAriaTableHead className="text-center">
+            生徒数
+          </VegaNonReactAriaTableHead>
           {flagColumns.map((flagColumn) => (
-            <TableHead key={flagColumn.key} className="text-center">
+            <VegaNonReactAriaTableHead
+              key={flagColumn.key}
+              className="text-center"
+            >
               {flagColumn.header}
-            </TableHead>
+            </VegaNonReactAriaTableHead>
           ))}
-          <TableHead className="w-20"></TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+          <VegaNonReactAriaTableHead className="w-20"></VegaNonReactAriaTableHead>
+        </VegaNonReactAriaTableRow>
+      </VegaNonReactAriaTableHeader>
+      <VegaNonReactAriaTableBody>
         {localEntries.map((entry) => (
           <SortableClassroomRow
             key={entry.id}
@@ -312,8 +319,8 @@ export function ClassroomRosterManager({
             onRemove={classroomRemoval.openWith}
           />
         ))}
-      </TableBody>
-    </Table>
+      </VegaNonReactAriaTableBody>
+    </VegaNonReactAriaTable>
   )
 
   return (
@@ -355,96 +362,100 @@ export function ClassroomRosterManager({
 
       {/* 学級追加ダイアログ（add無効時は出さない） */}
       <Dialog
-        open={addEnabled && showAddDialog}
+        isOpen={addEnabled && showAddDialog}
         onOpenChange={setShowAddDialog}
+        className="max-w-lg"
       >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>学級を対応付ける</DialogTitle>
-            <DialogDescription>
-              対応付ける学級を選択してください。
-            </DialogDescription>
-          </DialogHeader>
+        <DialogHeader>
+          <DialogTitle>学級を対応付ける</DialogTitle>
+          <DialogDescription>
+            対応付ける学級を選択してください。
+          </DialogDescription>
+        </DialogHeader>
 
-          {availableClassrooms.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              <p>対応付けられる学級がありません</p>
-              <p className="mt-1 text-sm">
-                「学級管理」から新しい学級を作成してください
-              </p>
-            </div>
-          ) : (
-            <div className="max-h-100 overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12.5"></TableHead>
-                    <TableHead>学級名</TableHead>
-                    <TableHead>学年</TableHead>
-                    <TableHead className="text-center">生徒数</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {availableClassrooms.map((availableClassroom) => (
-                    <TableRow
-                      key={availableClassroom.id}
-                      className={`cursor-pointer ${
-                        selectedClassroomIds.has(availableClassroom.id)
-                          ? "bg-accent"
-                          : ""
-                      }`}
-                      onClick={() =>
-                        toggleClassroomSelection(availableClassroom.id)
-                      }
+        {availableClassrooms.length === 0 ? (
+          <div className="py-8 text-center text-muted-foreground">
+            <p>対応付けられる学級がありません</p>
+            <p className="mt-1 text-sm">
+              「学級管理」から新しい学級を作成してください
+            </p>
+          </div>
+        ) : (
+          <div className="max-h-100 overflow-auto">
+            <VegaNonReactAriaTable>
+              <VegaNonReactAriaTableHeader>
+                <VegaNonReactAriaTableRow>
+                  <VegaNonReactAriaTableHead className="w-12.5"></VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead>学級名</VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead>学年</VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead className="text-center">
+                    生徒数
+                  </VegaNonReactAriaTableHead>
+                </VegaNonReactAriaTableRow>
+              </VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableBody>
+                {availableClassrooms.map((availableClassroom) => (
+                  <VegaNonReactAriaTableRow
+                    key={availableClassroom.id}
+                    className={`cursor-pointer ${
+                      selectedClassroomIds.has(availableClassroom.id)
+                        ? "bg-accent"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      toggleClassroomSelection(availableClassroom.id)
+                    }
+                  >
+                    <VegaNonReactAriaTableCell
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <Checkbox
-                          checked={selectedClassroomIds.has(
-                            availableClassroom.id
-                          )}
-                          onCheckedChange={() =>
-                            toggleClassroomSelection(availableClassroom.id)
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {availableClassroom.name}
-                        {availableClassroom.classroomCode && (
-                          <span className="ml-2 text-xs text-muted-foreground">
-                            ({availableClassroom.classroomCode})
-                          </span>
+                      <Checkbox
+                        isSelected={selectedClassroomIds.has(
+                          availableClassroom.id
                         )}
-                      </TableCell>
-                      <TableCell>
-                        {availableClassroom.grade
-                          ? `${availableClassroom.grade}年`
-                          : "-"}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {availableClassroom.memberships.length}名
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+                        onChange={() =>
+                          toggleClassroomSelection(availableClassroom.id)
+                        }
+                        aria-label={`${availableClassroom.name}を選択`}
+                      />
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="font-medium">
+                      {availableClassroom.name}
+                      {availableClassroom.classroomCode && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          ({availableClassroom.classroomCode})
+                        </span>
+                      )}
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell>
+                      {availableClassroom.grade
+                        ? `${availableClassroom.grade}年`
+                        : "-"}
+                    </VegaNonReactAriaTableCell>
+                    <VegaNonReactAriaTableCell className="text-center">
+                      {availableClassroom.memberships.length}名
+                    </VegaNonReactAriaTableCell>
+                  </VegaNonReactAriaTableRow>
+                ))}
+              </VegaNonReactAriaTableBody>
+            </VegaNonReactAriaTable>
+          </div>
+        )}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
-              キャンセル
-            </Button>
-            <Button
-              onClick={handleAddClassrooms}
-              disabled={selectedClassroomIds.size === 0 || adding}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {adding
-                ? "対応付け中..."
-                : `${selectedClassroomIds.size}件を対応付ける`}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+        <DialogFooter>
+          <Button variant="outline" onPress={() => setShowAddDialog(false)}>
+            キャンセル
+          </Button>
+          <Button
+            onPress={handleAddClassrooms}
+            isDisabled={selectedClassroomIds.size === 0 || adding}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            {adding
+              ? "対応付け中..."
+              : `${selectedClassroomIds.size}件を対応付ける`}
+          </Button>
+        </DialogFooter>
       </Dialog>
     </div>
   )

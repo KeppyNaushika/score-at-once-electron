@@ -1,19 +1,13 @@
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react"
 
+import {
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { TableCell, TableRow } from "@/components/ui/table"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 
-import {
-  formatDay,
-  formatFullDateTime,
-  formatUpdatedAt,
-} from "./entityListDateFormat"
+import { formatDay, formatUpdatedAt } from "./entityListDateFormat"
 import type { EntityListNextStep, SortableEntityRow } from "./types"
 
 interface EntityListRowProps<TRow> {
@@ -53,8 +47,6 @@ export function EntityListRow<TRow>({
   onOpenNextStep,
   rowMenu,
 }: EntityListRowProps<TRow>) {
-  const fullUpdatedAt = formatFullDateTime(sortableRow.updatedAt)
-
   const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     // 行そのものが導線なので、マウスと同じことをキーボードからもできるようにする
     if (event.key !== "Enter" && event.key !== " ") return
@@ -64,7 +56,7 @@ export function EntityListRow<TRow>({
   }
 
   return (
-    <TableRow
+    <VegaNonReactAriaTableRow
       className="group cursor-pointer"
       tabIndex={0}
       aria-label={`${sortableRow.name}の概要を開く`}
@@ -72,52 +64,51 @@ export function EntityListRow<TRow>({
       onKeyDown={handleRowKeyDown}
     >
       {/* 選択の当たり判定はこのセルの中のチェックボックスだけ */}
-      <TableCell className="text-center" onClick={stopRowActivation}>
-        <Checkbox
-          checked={isSelected}
-          onCheckedChange={(checked) => onToggleSelect(checked === true)}
-          disabled={selectionDisabledReason !== undefined}
-          title={selectionDisabledReason}
-          aria-label={`${sortableRow.name}を選択`}
-        />
-      </TableCell>
-      <TableCell>
+      <VegaNonReactAriaTableCell
+        className="text-center"
+        onClick={stopRowActivation}
+      >
+        {/* 選べない理由は Checkbox が title を受けないので包みに出す */}
+        <span className="inline-flex" title={selectionDisabledReason}>
+          <Checkbox
+            isSelected={isSelected}
+            onChange={onToggleSelect}
+            isDisabled={selectionDisabledReason !== undefined}
+            aria-label={`${sortableRow.name}を選択`}
+          />
+        </span>
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell>
         <div className="font-medium">{sortableRow.name}</div>
         <div className="text-sm text-muted-foreground">{summary}</div>
-      </TableCell>
-      <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-center text-sm text-muted-foreground tabular-nums">
         {formatDay(sortableRow.referenceDate)}
-      </TableCell>
-      {/*
-        短い姿だけを出し、省略のない日時は hover で読ませる。
-        行はどこを押しても概要ページへ飛ぶので、押して開く形にはできない
-      */}
-      <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
-        {fullUpdatedAt === null ? (
-          formatUpdatedAt(sortableRow.updatedAt)
-        ) : (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>{formatUpdatedAt(sortableRow.updatedAt)}</span>
-            </TooltipTrigger>
-            <TooltipContent>{fullUpdatedAt}</TooltipContent>
-          </Tooltip>
-        )}
-      </TableCell>
+      </VegaNonReactAriaTableCell>
+      {/* 更新日時は短い姿だけを出す（一覧で新しい順を見分けるための列） */}
+      <VegaNonReactAriaTableCell className="text-center text-sm text-muted-foreground tabular-nums">
+        {formatUpdatedAt(sortableRow.updatedAt)}
+      </VegaNonReactAriaTableCell>
       {/* 概要とは別の飛び先なので、行の当たり判定を止める */}
-      <TableCell className="text-center" onClick={stopRowActivation}>
+      <VegaNonReactAriaTableCell
+        className="text-center"
+        onClick={stopRowActivation}
+      >
         <Button
           size="sm"
           className="w-48 justify-start rounded-lg text-left"
-          onClick={onOpenNextStep}
+          onPress={onOpenNextStep}
         >
           <span className="text-xs">{step.label}</span>
         </Button>
-      </TableCell>
+      </VegaNonReactAriaTableCell>
       {/* 行メニュー。ここも行の当たり判定を止める */}
-      <TableCell className="text-center" onClick={stopRowActivation}>
+      <VegaNonReactAriaTableCell
+        className="text-center"
+        onClick={stopRowActivation}
+      >
         {rowMenu}
-      </TableCell>
-    </TableRow>
+      </VegaNonReactAriaTableCell>
+    </VegaNonReactAriaTableRow>
   )
 }

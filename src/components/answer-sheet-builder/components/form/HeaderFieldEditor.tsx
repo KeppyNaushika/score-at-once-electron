@@ -6,7 +6,6 @@ import { TooltipButton } from "@/components/common/TooltipButton"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -22,10 +21,8 @@ import {
 import { CROP_REGION_AREA_TYPE_LABELS } from "@/lib/cropRegionAreaTypeLabels"
 import type {
   AsbHeaderFieldAttributes,
-  BorderLineStyle,
   HeaderFieldDefinition,
   HeaderFieldType,
-  LinkedRegionType,
 } from "@/types/answerSheetDefinition.types"
 
 import { HEADER_FIELD_PRESETS } from "../../constants"
@@ -74,27 +71,25 @@ export function HeaderFieldEditor({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <Label className="text-xs font-semibold">ヘッダー記入欄</Label>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 text-xs">
-              <Plus className="mr-1 h-3 w-3" />
-              追加
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
+        <DropdownMenuTrigger>
+          <Button variant="outline" size="sm" className="h-7 text-xs">
+            <Plus className="mr-1 h-3 w-3" />
+            追加
+          </Button>
+          <DropdownMenu>
             {HEADER_FIELD_PRESETS.map((preset) => (
               <DropdownMenuItem
                 key={preset.label}
-                onClick={() => onAdd(preset.defaults)}
+                onAction={() => onAdd(preset.defaults)}
               >
                 {preset.label}
               </DropdownMenuItem>
             ))}
-            <DropdownMenuItem onClick={() => onAdd()}>
+            <DropdownMenuItem onAction={() => onAdd()}>
               カスタム
             </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </DropdownMenu>
+        </DropdownMenuTrigger>
       </div>
 
       {fields.length === 0 && (
@@ -129,8 +124,8 @@ export function HeaderFieldEditor({
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
-                onClick={() => onReorder(movedIds(fields, index, index - 1))}
-                disabled={index === 0}
+                onPress={() => onReorder(movedIds(fields, index, index - 1))}
+                isDisabled={index === 0}
               >
                 <ArrowUp className="h-3 w-3" />
               </TooltipButton>
@@ -140,8 +135,8 @@ export function HeaderFieldEditor({
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
-                onClick={() => onReorder(movedIds(fields, index, index + 1))}
-                disabled={index === fields.length - 1}
+                onPress={() => onReorder(movedIds(fields, index, index + 1))}
+                isDisabled={index === fields.length - 1}
               >
                 <ArrowDown className="h-3 w-3" />
               </TooltipButton>
@@ -151,7 +146,7 @@ export function HeaderFieldEditor({
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6 text-destructive"
-                onClick={() => onDelete(field.id)}
+                onPress={() => onDelete(field.id)}
               >
                 <Trash className="h-3 w-3" />
               </TooltipButton>
@@ -162,17 +157,20 @@ export function HeaderFieldEditor({
               <div>
                 <Label className="text-[10px]">タイプ</Label>
                 <Select
+                  aria-label="タイプ"
                   value={fieldType}
-                  onValueChange={(v) =>
-                    onUpdate(field.id, { type: v as HeaderFieldType })
-                  }
+                  onChange={(key) => {
+                    if (key === "field" || key === "hfill" || key === "label") {
+                      onUpdate(field.id, { type: key })
+                    }
+                  }}
                 >
                   <SelectTrigger className="h-7 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(TYPE_LABELS).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
+                      <SelectItem key={value} id={value}>
                         {label}
                       </SelectItem>
                     ))}
@@ -239,18 +237,25 @@ export function HeaderFieldEditor({
                   <div>
                     <Label className="text-[10px]">罫線</Label>
                     <Select
+                      aria-label="罫線"
                       value={field.lineStyle}
-                      onValueChange={(v) =>
-                        onUpdate(field.id, { lineStyle: v as BorderLineStyle })
-                      }
+                      onChange={(key) => {
+                        if (
+                          key === "solid" ||
+                          key === "dashed" ||
+                          key === "dotted"
+                        ) {
+                          onUpdate(field.id, { lineStyle: key })
+                        }
+                      }}
                     >
                       <SelectTrigger className="h-7 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="solid">実線</SelectItem>
-                        <SelectItem value="dashed">破線</SelectItem>
-                        <SelectItem value="dotted">点線</SelectItem>
+                        <SelectItem id="solid">実線</SelectItem>
+                        <SelectItem id="dashed">破線</SelectItem>
+                        <SelectItem id="dotted">点線</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -258,13 +263,20 @@ export function HeaderFieldEditor({
                 <div>
                   <Label className="text-[10px]">採点領域連携</Label>
                   <Select
+                    aria-label="採点領域連携"
                     value={field.linkedRegionType ?? "none"}
-                    onValueChange={(v) =>
-                      onUpdate(field.id, {
-                        linkedRegionType:
-                          v === "none" ? undefined : (v as LinkedRegionType),
-                      })
-                    }
+                    onChange={(key) => {
+                      if (key === "none") {
+                        onUpdate(field.id, { linkedRegionType: undefined })
+                      } else if (
+                        key === "TOTAL_SCORE" ||
+                        key === "SUBTOTAL_SCORE" ||
+                        key === "STUDENT_NAME" ||
+                        key === "STUDENT_ID"
+                      ) {
+                        onUpdate(field.id, { linkedRegionType: key })
+                      }
+                    }}
                   >
                     <SelectTrigger className="h-7 text-xs">
                       <SelectValue />
@@ -272,7 +284,7 @@ export function HeaderFieldEditor({
                     <SelectContent>
                       {Object.entries(LINKED_REGION_LABELS).map(
                         ([value, label]) => (
-                          <SelectItem key={value} value={value}>
+                          <SelectItem key={value} id={value}>
                             {label}
                           </SelectItem>
                         )

@@ -222,7 +222,7 @@ export function AddDataSourceInline({
         variant="ghost"
         size="sm"
         className="text-muted-foreground"
-        onClick={() => setOpen(true)}
+        onPress={() => setOpen(true)}
       >
         <Plus className="mr-1 h-3 w-3" />
         データソース追加
@@ -235,9 +235,11 @@ export function AddDataSourceInline({
       <div className="flex flex-wrap items-center gap-2">
         {/* Type選択 */}
         <Select
+          aria-label="データソースの種類"
           value={type}
-          onValueChange={(value) => {
-            setType(toAddDataSourceType(value))
+          onChange={(key) => {
+            if (key === null) return
+            setType(toAddDataSourceType(String(key)))
             setSelectedExamId("")
             setSelectedSubtotalGroupId("")
             setSelectedSubtotalId("")
@@ -250,17 +252,17 @@ export function AddDataSourceInline({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="exam_total">
+            <SelectItem id="exam_total">
               {GRADE_DATA_SOURCE_TYPE_LABEL.exam_total}
             </SelectItem>
-            <SelectItem value="subtotal">
+            <SelectItem id="subtotal">
               {GRADE_DATA_SOURCE_TYPE_LABEL.subtotal}
             </SelectItem>
-            <SelectItem value="crop_region">
+            <SelectItem id="crop_region">
               {GRADE_DATA_SOURCE_TYPE_LABEL.crop_region}
             </SelectItem>
             {/* 資料を選んだ後で、資料評価項目1つか資料の合計点かを選ぶ */}
-            <SelectItem value="coursework">試験外成績資料</SelectItem>
+            <SelectItem id="coursework">試験外成績資料</SelectItem>
           </SelectContent>
         </Select>
 
@@ -282,14 +284,16 @@ export function AddDataSourceInline({
         {type === "subtotal" && selectedExamId && subtotalGroups.length > 0 && (
           <>
             <Select
-              value={selectedSubtotalGroupId}
-              onValueChange={(value) => {
-                setSelectedSubtotalGroupId(value)
+              aria-label="小計点グループ"
+              placeholder="小計点グループ"
+              value={selectedSubtotalGroupId || null}
+              onChange={(key) => {
+                setSelectedSubtotalGroupId(key === null ? "" : String(key))
                 setSelectedSubtotalId("")
               }}
             >
               <SelectTrigger className="h-8 w-40">
-                <SelectValue placeholder="小計点グループ" />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {withDuplicateLabelDetails(
@@ -303,7 +307,7 @@ export function AddDataSourceInline({
                   })),
                   (option) => option.detail
                 ).map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
+                  <SelectItem key={option.value} id={option.value}>
                     {option.label}
                   </SelectItem>
                 ))}
@@ -311,11 +315,15 @@ export function AddDataSourceInline({
             </Select>
             {selectedSubtotals.length > 0 && (
               <Select
-                value={selectedSubtotalId}
-                onValueChange={setSelectedSubtotalId}
+                aria-label="小計項目"
+                placeholder="小計項目"
+                value={selectedSubtotalId || null}
+                onChange={(key) =>
+                  setSelectedSubtotalId(key === null ? "" : String(key))
+                }
               >
                 <SelectTrigger className="h-8 w-36">
-                  <SelectValue placeholder="小計項目" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {withDuplicateLabelDetails(
@@ -327,7 +335,7 @@ export function AddDataSourceInline({
                     })),
                     (option) => option.detail
                   ).map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
+                    <SelectItem key={option.value} id={option.value}>
                       {option.label}
                     </SelectItem>
                   ))}
@@ -340,15 +348,23 @@ export function AddDataSourceInline({
         {/* CropRegion選択 */}
         {type === "crop_region" && selectedExamId && cropRegions.length > 0 && (
           <Select
-            value={selectedCropRegionId}
-            onValueChange={setSelectedCropRegionId}
+            aria-label="設問"
+            placeholder="設問を選択"
+            value={selectedCropRegionId || null}
+            onChange={(key) =>
+              setSelectedCropRegionId(key === null ? "" : String(key))
+            }
           >
             <SelectTrigger className="h-8 w-48">
-              <SelectValue placeholder="設問を選択" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {cropRegions.map((cropRegion) => (
-                <SelectItem key={cropRegion.id} value={cropRegion.id}>
+                <SelectItem
+                  key={cropRegion.id}
+                  id={cropRegion.id}
+                  textValue={`${cropRegion.label} (${cropRegion.points ?? 0}点)`}
+                >
                   {cropRegion.label} ({cropRegion.points ?? 0}点)
                 </SelectItem>
               ))}
@@ -375,21 +391,25 @@ export function AddDataSourceInline({
             />
             {selectedCourseworkId && (
               <Select
-                value={selectedCourseworkItemId}
-                onValueChange={setSelectedCourseworkItemId}
+                aria-label="資料評価項目"
+                placeholder="資料評価項目"
+                value={selectedCourseworkItemId || null}
+                onChange={(key) =>
+                  setSelectedCourseworkItemId(key === null ? "" : String(key))
+                }
               >
                 <SelectTrigger className="h-8 w-40">
-                  <SelectValue placeholder="資料評価項目" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={COURSEWORK_WHOLE}>
+                  <SelectItem
+                    id={COURSEWORK_WHOLE}
+                    textValue={`（${GRADE_DATA_SOURCE_TYPE_LABEL.coursework_total}）`}
+                  >
                     （{GRADE_DATA_SOURCE_TYPE_LABEL.coursework_total}）
                   </SelectItem>
                   {selectedCourseworkItems.map((courseworkItem) => (
-                    <SelectItem
-                      key={courseworkItem.id}
-                      value={courseworkItem.id}
-                    >
+                    <SelectItem key={courseworkItem.id} id={courseworkItem.id}>
                       {courseworkItem.name}
                     </SelectItem>
                   ))}
@@ -416,8 +436,8 @@ export function AddDataSourceInline({
         />
         <Button
           size="sm"
-          onClick={handleAdd}
-          disabled={
+          onPress={handleAdd}
+          isDisabled={
             !name.trim() ||
             !weight ||
             createDataSource.isPending ||
@@ -426,7 +446,7 @@ export function AddDataSourceInline({
         >
           追加
         </Button>
-        <Button variant="ghost" size="sm" onClick={resetForm}>
+        <Button variant="ghost" size="sm" onPress={resetForm}>
           取消
         </Button>
       </div>

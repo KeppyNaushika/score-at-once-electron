@@ -2,16 +2,16 @@
 
 import { ClipboardCheck, Import, TriangleAlert } from "lucide-react"
 
-import { Card, CardContent } from "@/components/ui/card"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableFooter,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
+import { Card, CardContent } from "@/components/ui/card"
 import { tableLabel } from "@/lib/shared/tableLabels"
 
 import { mapArchiveGradeImpacts } from "../archiveGradeImpact"
@@ -84,46 +84,51 @@ export function ArchiveConfirmStep({
       {result && totals && (
         <div className="space-y-4">
           <div className="max-h-80 overflow-y-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>表</TableHead>
+            <VegaNonReactAriaTable>
+              <VegaNonReactAriaTableHeader>
+                <VegaNonReactAriaTableRow>
+                  <VegaNonReactAriaTableHead>表</VegaNonReactAriaTableHead>
                   {COUNT_COLUMNS.map((countColumn) => (
-                    <TableHead key={countColumn.key} className="text-right">
+                    <VegaNonReactAriaTableHead
+                      key={countColumn.key}
+                      className="text-right"
+                    >
                       {countColumn.label}
-                    </TableHead>
+                    </VegaNonReactAriaTableHead>
                   ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </VegaNonReactAriaTableRow>
+              </VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableBody>
                 {countEntries.map(([table, tableCounts]) => (
-                  <TableRow key={table}>
-                    <TableCell>{tableLabel(table)}</TableCell>
+                  <VegaNonReactAriaTableRow key={table}>
+                    <VegaNonReactAriaTableCell>
+                      {tableLabel(table)}
+                    </VegaNonReactAriaTableCell>
                     {COUNT_COLUMNS.map((countColumn) => (
-                      <TableCell
+                      <VegaNonReactAriaTableCell
                         key={countColumn.key}
                         className="text-right tabular-nums"
                       >
                         {tableCounts[countColumn.key]}
-                      </TableCell>
+                      </VegaNonReactAriaTableCell>
                     ))}
-                  </TableRow>
+                  </VegaNonReactAriaTableRow>
                 ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell>合計</TableCell>
+              </VegaNonReactAriaTableBody>
+              <VegaNonReactAriaTableFooter>
+                <VegaNonReactAriaTableRow>
+                  <VegaNonReactAriaTableCell>合計</VegaNonReactAriaTableCell>
                   {COUNT_COLUMNS.map((countColumn) => (
-                    <TableCell
+                    <VegaNonReactAriaTableCell
                       key={countColumn.key}
                       className="text-right tabular-nums"
                     >
                       {totals[countColumn.key]}
-                    </TableCell>
+                    </VegaNonReactAriaTableCell>
                   ))}
-                </TableRow>
-              </TableFooter>
-            </Table>
+                </VegaNonReactAriaTableRow>
+              </VegaNonReactAriaTableFooter>
+            </VegaNonReactAriaTable>
           </div>
 
           <ArchiveGradeImpactSection impacts={gradeImpacts} />
@@ -160,7 +165,7 @@ export function ArchiveConfirmStep({
       )}
 
       <StepNextButton
-        onClick={() => void goNext()}
+        onPress={() => void goNext()}
         isProcessing={isProcessing}
         disabled={lastAnalysis.kind !== "ok" || !isAnalysisCurrent}
         processingLabel="取り込んでいます..."

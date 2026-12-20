@@ -5,7 +5,6 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import ConfirmationModal from "@/components/common/ConfirmationModal"
-import { WithTooltip } from "@/components/common/WithTooltip"
 import {
   Select,
   SelectContent,
@@ -37,7 +36,8 @@ interface MemberRoleSelectProps {
  *
  * オーナーを別の教員へ移すときは、相手をオーナーにしてから自分の役割を変える。
  *
- * - 最後の1人のオーナーは変えられない（選べなくし、理由を tooltip で出す。main も断る）
+ * - 最後の1人のオーナーは変えられない（main も断る）。Select は開けるままにし、ほかの権限を
+ *   選んだら値を変えずに理由を toast で出す。変えられないことは Select の名前でも伝える
  * - 自分をオーナーから外すと、この試験のオーナー用の操作ができなくなるので確認を挟む
  */
 export function MemberRoleSelect({
@@ -70,6 +70,12 @@ export function MemberRoleSelect({
   const handleRoleChange = (value: string) => {
     const role = parseExamRole(value)
     if (role === null || role === currentRole) return
+    if (isLastOwner) {
+      toast.info(
+        "最後の所有者はほかの権限に変えられません。先に別のメンバーを所有者にしてください"
+      )
+      return
+    }
     if (isSelf && currentRole === "OWNER") {
       setPendingSelfRole(role)
       return
@@ -77,41 +83,31 @@ export function MemberRoleSelect({
     void applyRole(role)
   }
 
-  const select = (
-    <Select
-      value={currentRole ?? undefined}
-      onValueChange={handleRoleChange}
-      disabled={isLastOwner || changeRole.isPending}
-    >
-      <SelectTrigger
-        size="sm"
-        className="w-28"
-        aria-label={`${member.user.name}の権限`}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {EXAM_ROLES.map((role) => (
-          <SelectItem key={role} value={role}>
-            {EXAM_ROLE_LABELS[role]}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-
   return (
     <>
-      {isLastOwner ? (
-        // 無効の部品はポインタを拾わないので、外側の span で tooltip を受ける
-        <WithTooltip content="最後の所有者はほかの権限に変えられません。先に別のメンバーを所有者にしてください">
-          <span tabIndex={0} className="inline-flex">
-            {select}
-          </span>
-        </WithTooltip>
-      ) : (
-        select
-      )}
+      <Select
+        aria-label={
+          isLastOwner
+            ? `${member.user.name}の権限（最後の所有者なので変えられません）`
+            : `${member.user.name}の権限`
+        }
+        value={currentRole}
+        onChange={(key) => {
+          if (key !== null) handleRoleChange(String(key))
+        }}
+        isDisabled={changeRole.isPending}
+      >
+        <SelectTrigger size="sm" className="w-28">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {EXAM_ROLES.map((role) => (
+            <SelectItem key={role} id={role}>
+              {EXAM_ROLE_LABELS[role]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <ConfirmationModal
         open={pendingSelfRole !== null}
         onClose={() => setPendingSelfRole(null)}

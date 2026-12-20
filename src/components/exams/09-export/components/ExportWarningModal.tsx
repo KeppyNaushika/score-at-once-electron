@@ -12,12 +12,7 @@ import { useState } from "react"
 import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { SCORING_STATUS_LABELS } from "@/lib/shared/scoringStatusLabels"
 import { examWorkflowSteps, workflowStep } from "@/lib/shared/workflowSteps"
 import type {
@@ -67,9 +62,11 @@ function CollapsibleWarningGroup({
 
   return (
     <div className="rounded-md border border-gray-200">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full items-center justify-between px-3 py-2 text-sm hover:bg-gray-50"
+      <Button
+        variant="ghost"
+        onPress={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        className="h-auto w-full justify-between rounded-none px-3 py-2 text-sm font-normal hover:bg-gray-50 aria-expanded:bg-transparent"
       >
         <span className="flex items-center gap-1 text-gray-700">
           {isOpen ? (
@@ -80,7 +77,7 @@ function CollapsibleWarningGroup({
           {title}
         </span>
         <span className="font-medium text-gray-600">{total}件</span>
-      </button>
+      </Button>
       {isOpen && (
         <div className="space-y-1 border-t border-gray-100 px-3 py-2 text-sm">
           {questions.map((question) => (
@@ -144,113 +141,117 @@ export default function ExportWarningModal({
     (warnings?.missingPartialScore?.length ?? 0) > 0
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <ConfirmationTitleRow variant="warning">
-            <DialogTitle>警告</DialogTitle>
-          </ConfirmationTitleRow>
-        </DialogHeader>
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      className="max-h-[80vh] max-w-2xl overflow-y-auto"
+    >
+      <DialogHeader>
+        <ConfirmationTitleRow variant="warning">
+          <DialogTitle>警告</DialogTitle>
+        </ConfirmationTitleRow>
+      </DialogHeader>
 
-        <div className="space-y-4">
-          {/* 採点の不一致を確認できなかった場合。「不一致なし」と誤読させない */}
-          {conflictCheckError !== undefined && (
-            <Alert className="border-red-300 bg-red-50">
-              <TriangleAlert className="h-4 w-4 text-red-600" />
-              <AlertDescription className="text-red-800">
-                <div className="mb-1 font-medium">
-                  採点の不一致を確認できませんでした
-                </div>
-                <div className="text-sm">
-                  {conflictCheckError}
-                  <br />
-                  採点の不一致が無いことの確認は取れていません。出力し直すか、
-                  「{FINALIZE_STEP_LABEL}」のページで状況を確認してください。
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* 対処が必要: 採点の不一致（値が出ない・OWNERしか直せない） */}
-          {conflicted.length > 0 && (
-            <Alert className="border-purple-300 bg-purple-50">
-              <TriangleAlert className="h-4 w-4 text-purple-600" />
-              <AlertDescription className="text-purple-800">
-                <div className="mb-1 font-medium">
-                  採点の不一致 {conflicted.length}件
-                </div>
-                <div className="mb-2 text-sm">
-                  この設問答案は未採点として出力されます（合計点が最大{" "}
-                  {conflictScoreImpact} 点低く出ます）。
-                </div>
-                <div className="mb-3 space-y-0.5 text-sm">
-                  {conflicted.map((conflict) => (
-                    <ConflictRow
-                      key={`${conflict.cropRegionId}:${conflict.examStudentId}`}
-                      conflict={conflict}
-                    />
-                  ))}
-                </div>
-                <Button
-                  size="sm"
-                  className="bg-purple-600 hover:bg-purple-700"
-                  onClick={onGoToFinalize}
-                >
-                  <Gavel className="mr-1 h-4 w-4" />
-                  採点確定のページで解決する
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* 確認: 採点途中なら正常。件数と設問別内訳だけ示す */}
-          {(warnings?.noScoringData?.length ?? 0) +
-            (warnings?.ungraded?.length ?? 0) +
-            (warnings?.missingPartialScore?.length ?? 0) >
-            0 && (
-            <div className="space-y-2">
-              <div className="text-sm font-medium text-gray-600">
-                確認（このまま出力できます）
+      <div className="space-y-4">
+        {/* 採点の不一致を確認できなかった場合。「不一致なし」と誤読させない */}
+        {conflictCheckError !== undefined && (
+          <Alert className="border-red-300 bg-red-50">
+            <TriangleAlert className="h-4 w-4 text-red-600" />
+            <AlertDescription className="text-red-800">
+              <div className="mb-1 font-medium">
+                採点の不一致を確認できませんでした
               </div>
-              <CollapsibleWarningGroup
-                title="採点データがありません"
-                questions={warnings?.noScoringData ?? []}
-              />
-              <CollapsibleWarningGroup
-                title="未採点"
-                questions={warnings?.ungraded ?? []}
-              />
-              <CollapsibleWarningGroup
-                title="部分点が入力されていません"
-                questions={warnings?.missingPartialScore ?? []}
-              />
+              <div className="text-sm">
+                {conflictCheckError}
+                <br />
+                採点の不一致が無いことの確認は取れていません。出力し直すか、 「
+                {FINALIZE_STEP_LABEL}」のページで状況を確認してください。
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* 対処が必要: 採点の不一致（値が出ない・OWNERしか直せない） */}
+        {conflicted.length > 0 && (
+          <Alert className="border-purple-300 bg-purple-50">
+            <TriangleAlert className="h-4 w-4 text-purple-600" />
+            <AlertDescription className="text-purple-800">
+              <div className="mb-1 font-medium">
+                採点の不一致 {conflicted.length}件
+              </div>
+              <div className="mb-2 text-sm">
+                この設問答案は未採点として出力されます（合計点が最大{" "}
+                {conflictScoreImpact} 点低く出ます）。
+              </div>
+              <div className="mb-3 space-y-0.5 text-sm">
+                {conflicted.map((conflict) => (
+                  <ConflictRow
+                    key={`${conflict.cropRegionId}:${conflict.examStudentId}`}
+                    conflict={conflict}
+                  />
+                ))}
+              </div>
+              <Button
+                size="sm"
+                className="bg-purple-600 hover:bg-purple-700"
+                onPress={onGoToFinalize}
+              >
+                <Gavel className="mr-1 h-4 w-4" />
+                採点確定のページで解決する
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* 確認: 採点途中なら正常。件数と設問別内訳だけ示す */}
+        {(warnings?.noScoringData?.length ?? 0) +
+          (warnings?.ungraded?.length ?? 0) +
+          (warnings?.missingPartialScore?.length ?? 0) >
+          0 && (
+          <div className="space-y-2">
+            <div className="text-sm font-medium text-gray-600">
+              確認（このまま出力できます）
             </div>
-          )}
-
-          {!hasWarnings && (
-            <Alert className="border-green-200 bg-green-50">
-              <CircleCheck className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">
-                採点データに問題は見つかりませんでした。
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              キャンセル
-            </Button>
-            <Button
-              onClick={onContinue}
-              className={
-                hasWarnings ? "bg-orange-600 hover:bg-orange-700" : undefined
-              }
-            >
-              {hasWarnings ? "このまま出力" : "続行"}
-            </Button>
+            <CollapsibleWarningGroup
+              title="採点データがありません"
+              questions={warnings?.noScoringData ?? []}
+            />
+            <CollapsibleWarningGroup
+              title="未採点"
+              questions={warnings?.ungraded ?? []}
+            />
+            <CollapsibleWarningGroup
+              title="部分点が入力されていません"
+              questions={warnings?.missingPartialScore ?? []}
+            />
           </div>
+        )}
+
+        {!hasWarnings && (
+          <Alert className="border-green-200 bg-green-50">
+            <CircleCheck className="h-4 w-4 text-green-600" />
+            <AlertDescription className="text-green-800">
+              採点データに問題は見つかりませんでした。
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onPress={onClose}>
+            キャンセル
+          </Button>
+          <Button
+            onPress={onContinue}
+            className={
+              hasWarnings ? "bg-orange-600 hover:bg-orange-700" : undefined
+            }
+          >
+            {hasWarnings ? "このまま出力" : "続行"}
+          </Button>
         </div>
-      </DialogContent>
+      </div>
     </Dialog>
   )
 }

@@ -27,11 +27,11 @@ export function CreateDefinitionButton({
 }: CreateDefinitionButtonProps) {
   return (
     <Button
-      onClick={onCreate}
+      onPress={onCreate}
       variant={variant}
       size={size}
       className={className}
-      disabled={isCreating}
+      isDisabled={isCreating}
     >
       <Plus className="mr-2 h-4 w-4" />
       {children}

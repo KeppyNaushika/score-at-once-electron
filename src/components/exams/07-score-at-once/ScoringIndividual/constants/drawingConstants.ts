@@ -10,6 +10,18 @@ export const COLOR_PALETTE = [
   "#8000ff", // 紫
 ] as const
 
+/** パレットの色の名前（色のボタンの名前とツールチップに出す。COLOR_PALETTE と同じ順） */
+export const COLOR_NAMES: Record<(typeof COLOR_PALETTE)[number], string> = {
+  "#000000": "黒",
+  "#ff0000": "赤",
+  "#ff8000": "オレンジ",
+  "#ffd700": "金",
+  "#00ff00": "緑",
+  "#00ffff": "シアン",
+  "#0000ff": "青",
+  "#8000ff": "紫",
+}
+
 // デフォルトの描画設定（mm単位）
 export const DEFAULT_DRAWING_SETTINGS = {
   strokeColor: "#ef4444",

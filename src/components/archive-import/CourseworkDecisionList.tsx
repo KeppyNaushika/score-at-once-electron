@@ -1,5 +1,7 @@
 "use client"
 
+import { useId } from "react"
+
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
@@ -12,9 +14,6 @@ import {
 import type { CourseworkArchiveMatch } from "@/types/courseworkArchive.types"
 
 type CourseworkAdoptId = "existing" | "archive"
-
-const isCourseworkAdoptId = (value: string): value is CourseworkAdoptId =>
-  value === "existing" || value === "archive"
 
 interface CourseworkDecisionListProps {
   courseworkMatches: CourseworkArchiveMatch[]
@@ -43,6 +42,7 @@ export function CourseworkDecisionList({
   onSelectAdoptId,
   heading,
 }: CourseworkDecisionListProps) {
+  const decisionLabelIdPrefix = useId()
   if (courseworkMatches.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -76,8 +76,9 @@ export function CourseworkDecisionList({
             ) : (
               <>
                 <RadioGroup
+                  aria-label={`${courseworkMatch.name}の取り込み方`}
                   value={selection}
-                  onValueChange={(value) =>
+                  onChange={(value) =>
                     onSelect(courseworkMatch.archiveId, value)
                   }
                   className="space-y-1"
@@ -90,8 +91,10 @@ export function CourseworkDecisionList({
                       <RadioGroupItem
                         value={`reuse:${nameCandidate.id}`}
                         id={`${courseworkMatch.archiveId}-${nameCandidate.id}`}
+                        aria-labelledby={`${decisionLabelIdPrefix}-${courseworkMatch.archiveId}-${nameCandidate.id}`}
                       />
                       <Label
+                        id={`${decisionLabelIdPrefix}-${courseworkMatch.archiveId}-${nameCandidate.id}`}
                         htmlFor={`${courseworkMatch.archiveId}-${nameCandidate.id}`}
                         className="text-sm font-normal"
                       >
@@ -103,8 +106,10 @@ export function CourseworkDecisionList({
                     <RadioGroupItem
                       value="new"
                       id={`${courseworkMatch.archiveId}-new`}
+                      aria-labelledby={`${decisionLabelIdPrefix}-${courseworkMatch.archiveId}-new`}
                     />
                     <Label
+                      id={`${decisionLabelIdPrefix}-${courseworkMatch.archiveId}-new`}
                       htmlFor={`${courseworkMatch.archiveId}-new`}
                       className="text-sm font-normal"
                     >
@@ -118,24 +123,22 @@ export function CourseworkDecisionList({
                       どちらの id に合わせる？
                     </p>
                     <Select
+                      aria-label={`${courseworkMatch.name}の id`}
                       value={adoptIdOf(courseworkMatch.archiveId)}
-                      onValueChange={(value) => {
-                        if (isCourseworkAdoptId(value)) {
-                          onSelectAdoptId(courseworkMatch.archiveId, value)
+                      onChange={(key) => {
+                        if (key === "existing" || key === "archive") {
+                          onSelectAdoptId(courseworkMatch.archiveId, key)
                         }
                       }}
                     >
-                      <SelectTrigger
-                        className="w-full"
-                        aria-label={`${courseworkMatch.name}の id`}
-                      >
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="existing">
+                        <SelectItem id="existing">
                           このPCの id に合わせる
                         </SelectItem>
-                        <SelectItem value="archive">
+                        <SelectItem id="archive">
                           ファイルの id に合わせる
                         </SelectItem>
                       </SelectContent>

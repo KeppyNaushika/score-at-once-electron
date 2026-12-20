@@ -8,9 +8,13 @@ import {
   ListSearchInput,
   MultiSelectFilterPanel,
 } from "@/components/common/ListFilterControls"
+import {
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Separator } from "@/components/ui/separator"
-import { TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { SortDirection } from "@/hooks/useTableSort"
 
 import type {
@@ -62,15 +66,15 @@ export function EntityListTableHeader({
     updatedAtFilter.from !== "" || updatedAtFilter.to !== ""
 
   return (
-    <TableHeader className="sticky top-0 z-10 bg-card">
-      <TableRow className="hover:bg-transparent">
-        <TableHead className="w-10 text-center">
+    <VegaNonReactAriaTableHeader className="sticky top-0 z-10 bg-card">
+      <VegaNonReactAriaTableRow className="hover:bg-transparent">
+        <VegaNonReactAriaTableHead className="w-10 text-center">
           <Checkbox
-            checked={allSelected}
-            onCheckedChange={(checked) => onToggleSelectAll(checked === true)}
+            isSelected={allSelected}
+            onChange={onToggleSelectAll}
             aria-label="全選択"
           />
-        </TableHead>
+        </VegaNonReactAriaTableHead>
         <FilterableTableHead
           label="名前"
           sortKey="name"
@@ -145,18 +149,18 @@ export function EntityListTableHeader({
           絞り込みを持たない列。見出しに印は出さないが、列の区切り線は
           他の列と同じように引く
         */}
-        <TableHead className="w-52 p-0 text-center">
+        <VegaNonReactAriaTableHead className="w-52 p-0 text-center">
           <div className="flex h-12 items-center">
             <ColumnDivider />
             <span className="flex-1 px-4">次のステップ</span>
           </div>
-        </TableHead>
-        <TableHead className="w-12 p-0">
+        </VegaNonReactAriaTableHead>
+        <VegaNonReactAriaTableHead className="w-12 p-0">
           <div className="flex h-12 items-center">
             <ColumnDivider />
           </div>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
+        </VegaNonReactAriaTableHead>
+      </VegaNonReactAriaTableRow>
+    </VegaNonReactAriaTableHeader>
   )
 }

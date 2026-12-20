@@ -53,8 +53,8 @@ export function AiProviderApiKeyForm({ status }: AiProviderApiKeyFormProps) {
         <Button
           type="button"
           variant="outline"
-          disabled={clearApiKey.isPending}
-          onClick={() =>
+          isDisabled={clearApiKey.isPending}
+          onPress={() =>
             clearApiKey.mutate(status.provider, {
               onSuccess: () =>
                 toast.success(`${providerName} の API キーを削除しました`),
@@ -99,7 +99,7 @@ export function AiProviderApiKeyForm({ status }: AiProviderApiKeyFormProps) {
         />
         <Button
           type="submit"
-          disabled={apiKeyDraft.trim() === "" || setApiKey.isPending}
+          isDisabled={apiKeyDraft.trim() === "" || setApiKey.isPending}
         >
           <KeyRound className="mr-2 h-4 w-4" />
           保存

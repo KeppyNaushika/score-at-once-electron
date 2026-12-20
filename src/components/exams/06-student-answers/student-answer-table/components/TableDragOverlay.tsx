@@ -43,6 +43,7 @@ export function TableDragOverlay({
             imageLoadState="loaded"
             correctionStatus={activeDisplay.correctionStatus}
             correctionError={activeDisplay.correctionError}
+            showsCorrectionSkipReason={false}
           />
         </div>
       ) : null}

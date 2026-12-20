@@ -32,16 +32,16 @@ export function StudentAnswersTabsNavigation({
 }: StudentAnswersTabsNavigationProps) {
   return (
     <Tabs
-      value={activeTab}
-      onValueChange={onTabChange}
+      selectedKey={activeTab}
+      onSelectionChange={(selectedKey) => onTabChange(String(selectedKey))}
       className="flex flex-col"
     >
       <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="new-grid" className="flex items-center gap-2">
+        <TabsTrigger id="new-grid" className="flex items-center gap-2">
           <Grid3x3 className="h-4 w-4" />
           新規追加
         </TabsTrigger>
-        <TabsTrigger value="current" className="flex items-center gap-2">
+        <TabsTrigger id="current" className="flex items-center gap-2">
           <Eye className="h-4 w-4" />
           配置済み答案の確認
         </TabsTrigger>
@@ -96,7 +96,7 @@ export function StudentAnswersTabContent({
 }: StudentAnswersTabContentProps) {
   return (
     <>
-      <TabsContent value="new-grid" className="mt-3 p-3">
+      <TabsContent id="new-grid" className="mt-3 p-3">
         <StudentAnswerUpload
           examId={examId}
           students={students}
@@ -108,7 +108,7 @@ export function StudentAnswersTabContent({
         />
       </TabsContent>
 
-      <TabsContent value="current" className="mt-3 p-3">
+      <TabsContent id="current" className="mt-3 p-3">
         <StudentAnswerUpload
           examId={examId}
           students={students}

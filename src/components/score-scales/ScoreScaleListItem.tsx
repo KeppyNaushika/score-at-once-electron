@@ -1,6 +1,7 @@
 "use client"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import type { ScoreScaleRow } from "@/queries/scoreScale"
 
 import { scaleLevelsSummary } from "./utils/scoreScaleUsage"
@@ -21,11 +22,11 @@ export function ScoreScaleListItem({
   onSelect,
 }: ScoreScaleListItemProps) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
+    <Button
+      variant="ghost"
+      onPress={onSelect}
       aria-pressed={isSelected}
-      className={`w-full space-y-1 rounded-lg border p-3 text-left transition-colors hover:bg-accent/50 ${
+      className={`block h-auto w-full space-y-1 rounded-lg border p-3 text-left font-normal whitespace-normal transition-colors hover:bg-accent/50 ${
         isSelected ? "border-primary bg-primary/10" : "bg-background"
       }`}
     >
@@ -54,6 +55,6 @@ export function ScoreScaleListItem({
           ))}
         </ul>
       )}
-    </button>
+    </Button>
   )
 }

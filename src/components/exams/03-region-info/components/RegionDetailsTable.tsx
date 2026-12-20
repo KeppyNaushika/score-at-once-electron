@@ -4,6 +4,13 @@ import { useMutation } from "@tanstack/react-query"
 import { SquareDashedMousePointer } from "lucide-react"
 import { useCallback } from "react"
 
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { RegionTableRow } from "@/components/exams/03-region-info/components/RegionTableRow"
 import { useDragAndDrop } from "@/components/exams/03-region-info/hooks/useDragAndDrop"
 import { useKeyboardNavigation } from "@/components/exams/03-region-info/hooks/useKeyboardNavigation"
@@ -13,13 +20,6 @@ import {
   recalculatesRubricScores,
 } from "@/components/exams/03-region-info/utils/regionPoints"
 import { CropRegionDeleteConfirmModal } from "@/components/exams/shared/CropRegionDeleteConfirmModal"
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
 import { useEditingText } from "@/hooks/useEditingText"
 import type { CropRegionRow } from "@/queries/cropRegion"
@@ -179,40 +179,40 @@ const RegionDetailsTable = ({
         スクロールはこの外側の箱が持つ（縦も横も）。Table の既定の包みは
         overflow-auto なので、そのままだと横スクロールだけが表の直下へ移る
       */}
-      <Table
+      <VegaNonReactAriaTable
         className="border-collapse border border-border text-base"
         wrapperClassName="overflow-visible"
       >
-        <TableHeader>
-          <TableRow className="bg-muted/50 hover:bg-muted/50">
-            <TableHead className="h-auto w-8 border border-border bg-transparent px-2 py-1"></TableHead>
-            <TableHead className="h-auto w-16 border border-border bg-transparent px-2 py-1">
+        <VegaNonReactAriaTableHeader>
+          <VegaNonReactAriaTableRow className="bg-muted/50 hover:bg-muted/50">
+            <VegaNonReactAriaTableHead className="h-auto w-8 border border-border bg-transparent px-2 py-1"></VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-16 border border-border bg-transparent px-2 py-1">
               #
-            </TableHead>
-            <TableHead className="h-auto w-16 border border-border bg-transparent px-2 py-1">
+            </VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-16 border border-border bg-transparent px-2 py-1">
               ページ
-            </TableHead>
-            <TableHead className="h-auto w-36 border border-border bg-transparent px-2 py-1">
+            </VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-36 border border-border bg-transparent px-2 py-1">
               種類
-            </TableHead>
-            <TableHead className="h-auto w-40 border border-border bg-transparent px-2 py-1">
+            </VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-40 border border-border bg-transparent px-2 py-1">
               ラベル
-            </TableHead>
-            <TableHead className="h-auto w-24 border border-border bg-transparent px-2 py-1">
+            </VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-24 border border-border bg-transparent px-2 py-1">
               配点
-            </TableHead>
-            <TableHead className="h-auto w-32 border border-border bg-transparent px-2 py-1">
+            </VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-32 border border-border bg-transparent px-2 py-1">
               採点方式
-            </TableHead>
-            <TableHead className="h-auto w-16 border border-border bg-transparent px-2 py-1 text-center">
+            </VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-16 border border-border bg-transparent px-2 py-1 text-center">
               OMR
-            </TableHead>
-            <TableHead className="h-auto w-20 border border-border bg-transparent px-2 py-1 text-center">
+            </VegaNonReactAriaTableHead>
+            <VegaNonReactAriaTableHead className="h-auto w-20 border border-border bg-transparent px-2 py-1 text-center">
               操作
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+            </VegaNonReactAriaTableHead>
+          </VegaNonReactAriaTableRow>
+        </VegaNonReactAriaTableHeader>
+        <VegaNonReactAriaTableBody>
           {regions.map((region, globalIndex) => {
             const isSelected = selectedCropRegionId === region.id
             const isDragged = dragState.draggedIndex === globalIndex
@@ -247,8 +247,8 @@ const RegionDetailsTable = ({
               />
             )
           })}
-        </TableBody>
-      </Table>
+        </VegaNonReactAriaTableBody>
+      </VegaNonReactAriaTable>
 
       <CropRegionDeleteConfirmModal
         isOpen={cropRegionDeletion.isOpen}

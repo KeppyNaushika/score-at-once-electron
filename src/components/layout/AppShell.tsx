@@ -84,7 +84,7 @@ function MobileSidebarBar() {
 
   return (
     <div className="sticky top-0 z-30 flex h-12 items-center border-b bg-background px-2">
-      <Button variant="ghost" size="icon" onClick={() => setOpenMobile(true)}>
+      <Button variant="ghost" size="icon" onPress={() => setOpenMobile(true)}>
         <PanelLeftOpen />
         <span className="sr-only">サイドバーを開く</span>
       </Button>

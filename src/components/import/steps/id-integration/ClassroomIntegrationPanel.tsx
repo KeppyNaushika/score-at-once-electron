@@ -50,9 +50,10 @@ export function ClassroomIntegrationPanel({
         </CardHeader>
         <CardContent>
           <RadioGroup
+            aria-label="既存の学級との紐づけ方"
             value={strategy}
-            onValueChange={(v) =>
-              onStrategyChange(v as ClassroomMatchingStrategy)
+            onChange={(selectedStrategy) =>
+              onStrategyChange(selectedStrategy as ClassroomMatchingStrategy)
             }
           >
             <div className="space-y-3">

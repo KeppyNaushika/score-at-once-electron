@@ -1,9 +1,9 @@
 "use client"
 
 import { ChevronLeft, ChevronRight, Minus, Move, Plus } from "lucide-react"
+import { useId } from "react"
 
 import { TooltipButton } from "@/components/common/TooltipButton"
-import { WithTooltip } from "@/components/common/WithTooltip"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -36,6 +36,7 @@ export function PreviewToolbar({
   totalPages,
   onPageChange,
 }: PreviewToolbarProps) {
+  const renderModeLabelId = useId()
   const zoomIn = () => {
     const nextIdx = ZOOM_STEPS.findIndex((step) => step > zoom)
     if (nextIdx >= 0) onZoomChange(ZOOM_STEPS[nextIdx])
@@ -56,8 +57,8 @@ export function PreviewToolbar({
           variant="ghost"
           size="icon"
           className="h-6 w-6"
-          onClick={zoomOut}
-          disabled={zoom <= ZOOM_STEPS[0]}
+          onPress={zoomOut}
+          isDisabled={zoom <= ZOOM_STEPS[0]}
         >
           <Minus className="h-3 w-3" />
         </TooltipButton>
@@ -68,8 +69,8 @@ export function PreviewToolbar({
           variant="ghost"
           size="icon"
           className="h-6 w-6"
-          onClick={zoomIn}
-          disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+          onPress={zoomIn}
+          isDisabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
         >
           <Plus className="h-3 w-3" />
         </TooltipButton>
@@ -78,17 +79,15 @@ export function PreviewToolbar({
       {/* 調整トグル + ページナビゲーション + ページ情報 */}
       <div className="flex items-center gap-2">
         {onInteractiveChange && (
-          <WithTooltip content="罫線ドラッグで微調整">
-            <Button
-              variant={interactive ? "secondary" : "ghost"}
-              size="sm"
-              className="h-6 px-2 text-xs"
-              onClick={() => onInteractiveChange(!interactive)}
-            >
-              <Move className="mr-1 h-3 w-3" />
-              調整
-            </Button>
-          </WithTooltip>
+          <Button
+            variant={interactive ? "secondary" : "ghost"}
+            size="sm"
+            className="h-6 px-2 text-xs"
+            onPress={() => onInteractiveChange(!interactive)}
+          >
+            <Move className="mr-1 h-3 w-3" />
+            調整
+          </Button>
         )}
         {totalPages != null &&
           totalPages > 1 &&
@@ -101,8 +100,8 @@ export function PreviewToolbar({
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
-                onClick={() => onPageChange(currentPage - 1)}
-                disabled={currentPage <= 0}
+                onPress={() => onPageChange(currentPage - 1)}
+                isDisabled={currentPage <= 0}
               >
                 <ChevronLeft className="h-3 w-3" />
               </TooltipButton>
@@ -115,8 +114,8 @@ export function PreviewToolbar({
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
-                onClick={() => onPageChange(currentPage + 1)}
-                disabled={currentPage >= totalPages - 1}
+                onPress={() => onPageChange(currentPage + 1)}
+                isDisabled={currentPage >= totalPages - 1}
               >
                 <ChevronRight className="h-3 w-3" />
               </TooltipButton>
@@ -129,12 +128,14 @@ export function PreviewToolbar({
       <div className="flex items-center gap-1.5">
         <Switch
           id="render-mode-toggle"
-          checked={renderMode === "model-answer"}
-          onCheckedChange={(checked) =>
+          aria-labelledby={renderModeLabelId}
+          isSelected={renderMode === "model-answer"}
+          onChange={(checked) =>
             onRenderModeChange(checked ? "model-answer" : "answer-sheet")
           }
         />
         <Label
+          id={renderModeLabelId}
           htmlFor="render-mode-toggle"
           className="cursor-pointer text-xs text-muted-foreground"
         >

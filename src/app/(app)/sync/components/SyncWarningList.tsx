@@ -46,7 +46,7 @@ export function SyncWarningList({ warnings }: { warnings: string[] }) {
         variant="ghost"
         size="sm"
         className="mt-2 h-auto px-2 py-1 text-amber-900"
-        onClick={() => setShowsOriginals(!showsOriginals)}
+        onPress={() => setShowsOriginals(!showsOriginals)}
       >
         {showsOriginals ? (
           <ChevronDown className="mr-1 h-4 w-4" />

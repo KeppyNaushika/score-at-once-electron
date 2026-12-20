@@ -122,7 +122,7 @@ export function ImageElementEditor({
           variant="ghost"
           size="sm"
           className="h-6 px-2 text-xs"
-          onClick={handleAdd}
+          onPress={handleAdd}
         >
           <ImagePlus className="mr-1 h-3 w-3" />
           追加
@@ -150,7 +150,7 @@ export function ImageElementEditor({
               variant="ghost"
               size="icon"
               className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-              onClick={() => handleRemove(imageElement)}
+              onPress={() => handleRemove(imageElement)}
             >
               <Trash className="h-3 w-3" />
             </TooltipButton>
@@ -159,40 +159,52 @@ export function ImageElementEditor({
           {/* Row 2: objectFit + 表示モード */}
           <div className="flex items-center gap-2">
             <Select
+              aria-label="画像の収め方"
               value={imageElement.objectFit}
-              onValueChange={(value) =>
-                onUpdate(imageElement.id, {
-                  objectFit: value as ImageObjectFit,
-                })
-              }
+              onChange={(key) => {
+                const objectFitOption = OBJECT_FIT_OPTIONS.find(
+                  (option) => option.value === key
+                )
+                if (objectFitOption) {
+                  onUpdate(imageElement.id, {
+                    objectFit: objectFitOption.value,
+                  })
+                }
+              }}
             >
               <SelectTrigger className="h-7 w-24 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {OBJECT_FIT_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
+                {OBJECT_FIT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
             <Select
+              aria-label="画像の表示"
               value={imageElement.visibility ?? "both"}
-              onValueChange={(value) =>
-                onUpdate(imageElement.id, {
-                  visibility: value as ImageVisibility,
-                })
-              }
+              onChange={(key) => {
+                const visibilityOption = VISIBILITY_OPTIONS.find(
+                  (option) => option.value === key
+                )
+                if (visibilityOption) {
+                  onUpdate(imageElement.id, {
+                    visibility: visibilityOption.value,
+                  })
+                }
+              }}
             >
               <SelectTrigger className="h-7 w-28 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {VISIBILITY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
+                {VISIBILITY_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -205,15 +217,16 @@ export function ImageElementEditor({
               透明度
             </span>
             <Slider
-              min={0}
-              max={100}
+              aria-label="透明度"
+              minValue={0}
+              maxValue={100}
               step={5}
-              value={[Math.round(imageElement.opacity * 100)]}
-              onPointerDown={gesture.begin}
-              onValueChange={([percent]) =>
+              value={Math.round(imageElement.opacity * 100)}
+              onPointerDownCapture={gesture.begin}
+              onChange={(percent) =>
                 onUpdate(imageElement.id, { opacity: percent / 100 })
               }
-              onValueCommit={gesture.end}
+              onChangeEnd={gesture.end}
               className="flex-1"
             />
             <span className="w-8 shrink-0 text-right text-[10px]">

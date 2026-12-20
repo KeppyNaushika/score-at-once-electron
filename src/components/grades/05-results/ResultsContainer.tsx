@@ -8,7 +8,6 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react"
-import Link from "next/link"
 import { useMemo, useState } from "react"
 
 import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
@@ -16,13 +15,12 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
+import { Button, LinkButton } from "@/components/ui/button"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import {
   gradeWorkflowSteps,
@@ -180,7 +178,7 @@ export function ResultsContainer({ gradeId }: ResultsContainerProps) {
     return (
       <div className="flex h-64 flex-col items-center justify-center">
         <p className="mb-2 text-destructive">{error}</p>
-        <Button variant="outline" onClick={recalculate}>
+        <Button variant="outline" onPress={recalculate}>
           <RefreshCw className="mr-2 h-4 w-4" />
           再計算
         </Button>
@@ -205,13 +203,13 @@ export function ResultsContainer({ gradeId }: ResultsContainerProps) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={recalculate}>
+          <Button variant="outline" onPress={recalculate}>
             <RefreshCw className="mr-2 h-4 w-4" />
             再計算
           </Button>
           <Button
             variant="outline"
-            onClick={() =>
+            onPress={() =>
               frozenSummary.frozen === 0
                 ? freezeScores.mutate({ frozenByUserId: currentUser.id })
                 : setPendingBulkAction("refreeze")
@@ -225,24 +223,22 @@ export function ResultsContainer({ gradeId }: ResultsContainerProps) {
           {frozenSummary.frozen > 0 && (
             <Button
               variant="outline"
-              onClick={() => setPendingBulkAction("unfreeze")}
+              onPress={() => setPendingBulkAction("unfreeze")}
             >
               <LockOpen className="mr-2 h-4 w-4" />
               固定をすべて解除
             </Button>
           )}
-          <Button asChild>
-            <Link
-              href={workflowStepHref(
-                `/grades/${gradeId}`,
-                gradeWorkflowSteps,
-                "06-export"
-              )}
-            >
-              {nextStepLabel(gradeWorkflowSteps, "06-export")}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
+          <LinkButton
+            href={workflowStepHref(
+              `/grades/${gradeId}`,
+              gradeWorkflowSteps,
+              "06-export"
+            )}
+          >
+            {nextStepLabel(gradeWorkflowSteps, "06-export")}
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </LinkButton>
         </div>
       </div>
 
@@ -297,44 +293,42 @@ export function ResultsContainer({ gradeId }: ResultsContainerProps) {
       />
 
       <AlertDialog
-        open={pendingBulkAction !== null}
+        isOpen={pendingBulkAction !== null}
         onOpenChange={(open) => {
           if (!open) setPendingBulkAction(null)
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="warning">
-              <AlertDialogTitle>
-                {pendingBulkAction === "refreeze"
-                  ? "すべて現在の値で固定し直しますか？"
-                  : "固定をすべて解除しますか？"}
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="warning">
+            <AlertDialogTitle>
               {pendingBulkAction === "refreeze"
-                ? `固定済みの ${frozenSummary.frozen} 件を含め、すべての成績値を現在のリアルタイム算出値で固定し直します。この操作は元に戻すことができません。`
-                : `固定済みの ${frozenSummary.frozen} 件の固定値を破棄し、すべてリアルタイム算出値に戻します。この操作は元に戻すことができません。`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const action = pendingBulkAction
-                setPendingBulkAction(null)
-                if (action === "refreeze")
-                  freezeScores.mutate({ frozenByUserId: currentUser.id })
-                else if (action === "unfreeze")
-                  unfreezeScores.mutate({ userId: currentUser.id })
-              }}
-            >
-              {pendingBulkAction === "refreeze"
-                ? "すべて固定し直す"
-                : "すべて解除"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+                ? "すべて現在の値で固定し直しますか？"
+                : "固定をすべて解除しますか？"}
+            </AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            {pendingBulkAction === "refreeze"
+              ? `固定済みの ${frozenSummary.frozen} 件を含め、すべての成績値を現在のリアルタイム算出値で固定し直します。この操作は元に戻すことができません。`
+              : `固定済みの ${frozenSummary.frozen} 件の固定値を破棄し、すべてリアルタイム算出値に戻します。この操作は元に戻すことができません。`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>キャンセル</AlertDialogCancel>
+          <AlertDialogAction
+            onPress={() => {
+              const action = pendingBulkAction
+              setPendingBulkAction(null)
+              if (action === "refreeze")
+                freezeScores.mutate({ frozenByUserId: currentUser.id })
+              else if (action === "unfreeze")
+                unfreezeScores.mutate({ userId: currentUser.id })
+            }}
+          >
+            {pendingBulkAction === "refreeze"
+              ? "すべて固定し直す"
+              : "すべて解除"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
     </div>
   )

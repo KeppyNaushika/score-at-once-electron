@@ -2,7 +2,7 @@
 
 import { OptionField } from "@/components/common/ReportOptionControls"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { selectSingleOption } from "@/lib/toggleSelection"
 import type { ScaleValueDisplay } from "@/types/rubric.types"
 import { SCALE_VALUE_DISPLAYS } from "@/types/rubric.types"
 
@@ -36,20 +36,26 @@ export function ScaleValueDisplayField({
   return (
     <OptionField label="類型の見せ方">
       <ToggleGroup
-        type="single"
+        selectionMode="single"
+        disallowEmptySelection
         variant="outline"
         size="sm"
-        selectedTone="primary"
-        value={display}
+        selectedKeys={[display]}
         aria-label="類型の見せ方"
-        onValueChange={ignoreDeselect(SCALE_VALUE_DISPLAYS, onDisplayChange)}
+        onSelectionChange={selectSingleOption(
+          SCALE_VALUE_DISPLAYS,
+          (selectedDisplay) => {
+            // 選択を外させない組は、選択中のものをもう一度押しても同じ key の
+            // Set を渡してくる。見せ方は変わらないので書かない
+            if (selectedDisplay !== display) onDisplayChange(selectedDisplay)
+          }
+        )}
       >
         {SCALE_VALUE_DISPLAYS.map((scaleValueDisplay) => (
           <ToggleGroupItem
             key={scaleValueDisplay}
-            value={scaleValueDisplay}
+            id={scaleValueDisplay}
             className="px-2.5 text-xs"
-            title={DISPLAY_DESCRIPTIONS[scaleValueDisplay]}
             aria-label={DISPLAY_DESCRIPTIONS[scaleValueDisplay]}
           >
             {DISPLAY_EXAMPLES[scaleValueDisplay]}

@@ -1,6 +1,7 @@
 "use client"
 
 import { CopyPlus } from "lucide-react"
+import { useId } from "react"
 
 import { Card, CardContent } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -67,6 +68,7 @@ export function ImportActionChoice({
   allowSeparate = true,
   confirmCoversAllTables = false,
 }: ImportActionChoiceProps) {
+  const actionLabelIdPrefix = useId()
   const choices = (
     allowSeparate
       ? IMPORT_ACTION_CHOICES
@@ -96,8 +98,9 @@ export function ImportActionChoice({
         </div>
 
         <RadioGroup
+          aria-label="取り込み方"
           value={action}
-          onValueChange={(value) => {
+          onChange={(value) => {
             if (isImportAction(value)) onChange(value)
           }}
           className="gap-3"
@@ -107,8 +110,10 @@ export function ImportActionChoice({
               <RadioGroupItem
                 value={choice.action}
                 id={`import-action-${choice.action}`}
+                aria-labelledby={`${actionLabelIdPrefix}-${choice.action}`}
               />
               <Label
+                id={`${actionLabelIdPrefix}-${choice.action}`}
                 htmlFor={`import-action-${choice.action}`}
                 className="flex flex-col items-start gap-1 font-normal"
               >

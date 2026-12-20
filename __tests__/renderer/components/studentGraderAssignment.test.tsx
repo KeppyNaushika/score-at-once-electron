@@ -42,7 +42,7 @@ vi.mock("sonner", () => ({
   }),
 }))
 
-// Radix が要るが jsdom は持たない
+// react-aria の部品が要るが jsdom は持たない
 global.ResizeObserver = class implements ResizeObserver {
   observe(): void {}
   unobserve(): void {}
@@ -336,7 +336,10 @@ function cellOf(lastName: string, graderName: "鈴木" | "佐藤"): HTMLElement 
   const columnIndex = graderName === "鈴木" ? 0 : 1
   // 先頭は生徒名の固定列なので、採点者の列はその次から並ぶ
   const cells = row.querySelectorAll("td")
-  const checkbox = cells[columnIndex + 1]?.querySelector('[role="checkbox"]')
+  // react-aria の Checkbox は label が隠れた input を包む形で、role は input が持つ
+  const checkbox = cells[columnIndex + 1]?.querySelector(
+    'input[type="checkbox"]'
+  )
   if (!(checkbox instanceof HTMLElement)) {
     throw new Error(`マスが無い: ${lastName} × ${graderName}`)
   }

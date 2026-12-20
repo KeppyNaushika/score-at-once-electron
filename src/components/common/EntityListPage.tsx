@@ -7,6 +7,12 @@ import { useMemo } from "react"
 
 import { ListPaginationFooter } from "@/components/common/ListPaginationFooter"
 import type { ToolbarAction } from "@/components/common/OverflowToolbar"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import PageHeader from "@/components/layout/PageHeader"
 import {
   Empty,
@@ -15,7 +21,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { useListPagination } from "@/hooks/useListPagination"
 import { useTableSort } from "@/hooks/useTableSort"
 
@@ -255,7 +260,7 @@ export function EntityListPage<TRow extends { id: string }>({
               効かなくなる（貼り付く相手が動かない）。
             */}
             <div ref={viewportRef} className="min-h-0 flex-1">
-              <Table wrapperClassName="h-full">
+              <VegaNonReactAriaTable wrapperClassName="h-full">
                 <EntityListTableHeader
                   allSelected={allSelected}
                   onToggleSelectAll={onToggleSelectAll}
@@ -269,26 +274,26 @@ export function EntityListPage<TRow extends { id: string }>({
                   dateFilter={dateFilter}
                   updatedAtFilter={updatedAtFilter}
                 />
-                <TableBody>
+                <VegaNonReactAriaTableBody>
                   {isLoading && (
-                    <TableRow>
-                      <TableCell
+                    <VegaNonReactAriaTableRow>
+                      <VegaNonReactAriaTableCell
                         colSpan={COLUMN_COUNT}
                         className="py-8 text-center text-muted-foreground"
                       >
                         読み込み中...
-                      </TableCell>
-                    </TableRow>
+                      </VegaNonReactAriaTableCell>
+                    </VegaNonReactAriaTableRow>
                   )}
                   {!isLoading && rows.length === 0 && (
-                    <TableRow>
-                      <TableCell
+                    <VegaNonReactAriaTableRow>
+                      <VegaNonReactAriaTableCell
                         colSpan={COLUMN_COUNT}
                         className="py-8 text-center text-muted-foreground"
                       >
                         {noMatchMessage}
-                      </TableCell>
-                    </TableRow>
+                      </VegaNonReactAriaTableCell>
+                    </VegaNonReactAriaTableRow>
                   )}
                   {!isLoading &&
                     pageRows.map((sortableRow) => {
@@ -313,8 +318,8 @@ export function EntityListPage<TRow extends { id: string }>({
                         />
                       )
                     })}
-                </TableBody>
-              </Table>
+                </VegaNonReactAriaTableBody>
+              </VegaNonReactAriaTable>
             </div>
             <ListPaginationFooter
               total={rows.length}

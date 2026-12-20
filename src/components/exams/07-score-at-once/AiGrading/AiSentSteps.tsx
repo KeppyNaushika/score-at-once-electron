@@ -1,12 +1,9 @@
 "use client"
 
 import { ImageIcon, Send } from "lucide-react"
+import { Focusable } from "react-aria-components"
 
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card"
+import { HoverCard, HoverCardTrigger } from "@/components/ui/hover-card"
 import type { AiPricing } from "@/electron-src/lib/aiGrading/providerCredentialStore"
 import { formatUsd, summarizeRunCosts } from "@/lib/aiUsageCost"
 import { toAiGradingAsk } from "@/lib/shared/aiGrading/questionGrading"
@@ -76,8 +73,8 @@ export function AiSentSteps({
     >
       {steps.map((step) => (
         <li key={step.key}>
-          <HoverCard openDelay={200}>
-            <HoverCardTrigger asChild>
+          <HoverCardTrigger delay={200}>
+            <Focusable>
               <div
                 className="flex cursor-default items-center gap-2 rounded px-1 py-0.5 text-xs text-muted-foreground hover:bg-muted/60"
                 tabIndex={0}
@@ -98,13 +95,16 @@ export function AiSentSteps({
                   {time}
                 </span>
               </div>
-            </HoverCardTrigger>
-            <HoverCardContent align="start" className="w-96 space-y-1 text-xs">
+            </Focusable>
+            <HoverCard
+              placement="bottom start"
+              className="w-96 space-y-1 text-xs"
+            >
               {step.details.map((detail) => (
                 <p key={detail}>{detail}</p>
               ))}
-            </HoverCardContent>
-          </HoverCard>
+            </HoverCard>
+          </HoverCardTrigger>
         </li>
       ))}
     </ul>

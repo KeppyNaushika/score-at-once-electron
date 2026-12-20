@@ -35,6 +35,8 @@ export interface ClassroomRosterFlagColumn {
   key: string
   /** ヘッダー表示 */
   header: ReactNode
+  /** 列の名前（各行のチェックボックスの名前「{学級名} の {列の名前}」に使う） */
+  label: string
   /** その学級の現在値 */
   checked: (entry: ClassroomRosterEntry) => boolean
   /** チェック変更時 */

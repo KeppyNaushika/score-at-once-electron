@@ -3,11 +3,13 @@
 import { Keyboard } from "lucide-react"
 
 import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
-import { KEYBOARD_HELP_SECTIONS } from "@/components/exams/07-score-at-once/ScoringMain/constants/keyboardShortcuts"
+import {
+  KEYBOARD_HELP_SECTIONS,
+  type KeyboardHelpSection,
+} from "@/components/exams/07-score-at-once/ScoringMain/constants/keyboardShortcuts"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -18,11 +20,14 @@ import { formatKeyForDisplay, getShortcutLabel } from "@/lib/shortcutCatalog"
 interface KeyboardHelpDialogProps {
   showKeyboardHelp: boolean
   onShowKeyboardHelpChange: (show: boolean) => void
+  /** 載せる項目（省けば 07 の採点画面のもの。08 は効くキーだけの一覧を渡す） */
+  sections?: readonly KeyboardHelpSection[]
 }
 
 export function KeyboardHelpDialog({
   showKeyboardHelp,
   onShowKeyboardHelpChange,
+  sections = KEYBOARD_HELP_SECTIONS,
 }: KeyboardHelpDialogProps) {
   // 一覧は実際に効く割り当て（利用者の設定を反映したもの）から作る
   const { keyBindings } = useKeyBindings()
@@ -30,14 +35,15 @@ export function KeyboardHelpDialog({
     formatKeyForDisplay(keyBindings[commandId])
 
   return (
-    <Dialog open={showKeyboardHelp} onOpenChange={onShowKeyboardHelpChange}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Keyboard className="mr-2 h-4 w-4" />
-          ショートカットキー
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-3xl">
+    <DialogTrigger
+      isOpen={showKeyboardHelp}
+      onOpenChange={onShowKeyboardHelpChange}
+    >
+      <Button variant="outline" size="sm">
+        <Keyboard className="mr-2 h-4 w-4" />
+        ショートカットキー
+      </Button>
+      <Dialog className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>ショートカットキー</DialogTitle>
           <DialogDescription>
@@ -45,7 +51,7 @@ export function KeyboardHelpDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[70vh] grid-cols-2 gap-6 overflow-y-auto pr-2">
-          {KEYBOARD_HELP_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <div key={section.title}>
               <h4 className="mb-3 font-medium">{section.title}</h4>
               <div className="space-y-2 text-sm">
@@ -93,7 +99,7 @@ export function KeyboardHelpDialog({
             </div>
           ))}
         </div>
-      </DialogContent>
-    </Dialog>
+      </Dialog>
+    </DialogTrigger>
   )
 }

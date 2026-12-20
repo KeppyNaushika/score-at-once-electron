@@ -87,10 +87,7 @@ export default function UserSelection() {
                 </p>
                 <Button
                   className="mt-4 w-full rounded-lg bg-linear-to-r from-blue-500 to-purple-600 px-4 py-2 font-medium text-white transition-all duration-200 hover:from-blue-600 hover:to-purple-700"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleUserSelect(user)
-                  }}
+                  onPress={() => handleUserSelect(user)}
                 >
                   採点を開始
                 </Button>
@@ -114,10 +111,7 @@ export default function UserSelection() {
               <Button
                 variant="outline"
                 className="mt-4 w-full border-gray-300 text-gray-700 hover:bg-gray-50"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleCreateUser()
-                }}
+                onPress={handleCreateUser}
               >
                 追加
               </Button>
@@ -129,7 +123,7 @@ export default function UserSelection() {
           <Button
             variant="ghost"
             className="text-gray-600 hover:text-gray-800"
-            onClick={() => toast.info("システム設定機能は後で実装予定です")}
+            onPress={() => toast.info("システム設定機能は後で実装予定です")}
           >
             <Settings className="mr-2 h-4 w-4" />
             システム設定

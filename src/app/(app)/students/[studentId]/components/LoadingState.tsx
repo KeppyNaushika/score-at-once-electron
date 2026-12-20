@@ -30,7 +30,7 @@ export function StudentNotFoundState() {
         <Button
           variant="outline"
           className="rounded-lg"
-          onClick={() => router.push("/students")}
+          onPress={() => router.push("/students")}
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           生徒一覧に戻る

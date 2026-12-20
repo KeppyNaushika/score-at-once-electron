@@ -56,8 +56,11 @@ describe("4つのトップページは同じ一覧部品に載る", () => {
       // 列・当たり判定・並べ替えは部品の中に1つだけ在る。ここで table を
       // 組み始めた時点で、また画面ごとに割れる
       expect(source).not.toContain('from "@/components/ui/table"')
-      expect(source).not.toContain("<TableHead")
-      expect(source).not.toContain("<TableRow")
+      expect(source).not.toContain(
+        'from "@/components/common/VegaNonReactAriaTable"'
+      )
+      expect(source).not.toContain("<VegaNonReactAriaTableHead")
+      expect(source).not.toContain("<VegaNonReactAriaTableRow")
     })
 
     it(`${screenName}: 並べ替えを自前で持たない`, () => {

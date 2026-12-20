@@ -30,7 +30,7 @@ export function ExamIntegrationCard({ definition }: ExamIntegrationCardProps) {
       <Button
         variant="outline"
         className="h-12 w-full justify-start gap-3"
-        onClick={() => setExamDialogOpen(true)}
+        onPress={() => setExamDialogOpen(true)}
       >
         <FolderOpen className="h-5 w-5 text-amber-500" />
         <div className="text-left">

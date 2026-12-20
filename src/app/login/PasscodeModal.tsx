@@ -3,21 +3,17 @@
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
+import { MaskedInputOTPSlot } from "@/components/common/MaskedInputOTPSlot"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp"
+import { InputOTP, InputOTPGroup } from "@/components/ui/input-otp"
 import { Label } from "@/components/ui/label"
 import { useDialogAutoFocus } from "@/hooks/useDialogAutoFocus"
 import { verifyPasscodeMutation } from "@/queries/user"
@@ -42,8 +38,7 @@ export function PasscodeModal({
   const [passcode, setPasscode] = useState("")
   const [error, setError] = useState("")
   const verifyPasscode = useMutation(verifyPasscodeMutation())
-  const { inputRef: passcodeInputRef, onOpenAutoFocus } =
-    useDialogAutoFocus(isOpen)
+  const { inputRef: passcodeInputRef } = useDialogAutoFocus(isOpen)
 
   // 呼び出し側（login/page.tsx）は閉じている間このコンポーネントを
   // マウントしないため、開くたびに入力とエラーは初期値から始まる。
@@ -80,10 +75,10 @@ export function PasscodeModal({
           pattern="[0-9]*"
         >
           <InputOTPGroup>
-            <InputOTPSlot index={0} masked />
-            <InputOTPSlot index={1} masked />
-            <InputOTPSlot index={2} masked />
-            <InputOTPSlot index={3} masked />
+            <MaskedInputOTPSlot index={0} />
+            <MaskedInputOTPSlot index={1} />
+            <MaskedInputOTPSlot index={2} />
+            <MaskedInputOTPSlot index={3} />
           </InputOTPGroup>
         </InputOTP>
       )
@@ -100,12 +95,12 @@ export function PasscodeModal({
           pattern="[0-9]*"
         >
           <InputOTPGroup>
-            <InputOTPSlot index={0} masked />
-            <InputOTPSlot index={1} masked />
-            <InputOTPSlot index={2} masked />
-            <InputOTPSlot index={3} masked />
-            <InputOTPSlot index={4} masked />
-            <InputOTPSlot index={5} masked />
+            <MaskedInputOTPSlot index={0} />
+            <MaskedInputOTPSlot index={1} />
+            <MaskedInputOTPSlot index={2} />
+            <MaskedInputOTPSlot index={3} />
+            <MaskedInputOTPSlot index={4} />
+            <MaskedInputOTPSlot index={5} />
           </InputOTPGroup>
         </InputOTP>
       )
@@ -141,35 +136,30 @@ export function PasscodeModal({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent
-        className="sm:max-w-87.5"
-        onOpenAutoFocus={onOpenAutoFocus}
-      >
-        <DialogHeader>
-          <DialogTitle>{user.name}</DialogTitle>
-          <DialogDescription>
-            パスコードを入力してログインしてください
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="passcode">{getPasscodeLabel()}</Label>
-            {renderPasscodeInput()}
-          </div>
+    <Dialog isOpen={isOpen} onOpenChange={onClose} className="sm:max-w-87.5">
+      <DialogHeader>
+        <DialogTitle>{user.name}</DialogTitle>
+        <DialogDescription>
+          パスコードを入力してログインしてください
+        </DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="passcode">{getPasscodeLabel()}</Label>
+          {renderPasscodeInput()}
+        </div>
 
-          {error && <div className="text-sm text-red-500">{error}</div>}
+        {error && <div className="text-sm text-red-500">{error}</div>}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              キャンセル
-            </Button>
-            <Button type="submit" disabled={verifyPasscode.isPending}>
-              {verifyPasscode.isPending ? "確認中..." : "ログイン"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+        <DialogFooter>
+          <Button type="button" variant="outline" onPress={onClose}>
+            キャンセル
+          </Button>
+          <Button type="submit" isDisabled={verifyPasscode.isPending}>
+            {verifyPasscode.isPending ? "確認中..." : "ログイン"}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   )
 }

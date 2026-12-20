@@ -4,15 +4,15 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { ChartColumn, GraduationCap, Users } from "lucide-react"
 import { useState } from "react"
 
-import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   examClassroomsQuery,
   updateExamClassroomMutation,
@@ -126,26 +126,28 @@ export function StatisticsClassroomSelector({
         は試験採点結果個表の学級比較に出ます（生徒に渡るので慎重に）。
       </p>
       <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>学級</TableHead>
-              <TableHead className="text-center">生徒数</TableHead>
-              <TableHead className="text-center">
+        <VegaNonReactAriaTable>
+          <VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableRow>
+              <VegaNonReactAriaTableHead>学級</VegaNonReactAriaTableHead>
+              <VegaNonReactAriaTableHead className="text-center">
+                生徒数
+              </VegaNonReactAriaTableHead>
+              <VegaNonReactAriaTableHead className="text-center">
                 <div className="flex items-center justify-center gap-1">
                   <ChartColumn className="h-4 w-4" />
                   <span>教員集計</span>
                 </div>
-              </TableHead>
-              <TableHead className="text-center">
+              </VegaNonReactAriaTableHead>
+              <VegaNonReactAriaTableHead className="text-center">
                 <div className="flex items-center justify-center gap-1">
                   <GraduationCap className="h-4 w-4" />
                   <span>生徒表示</span>
                 </div>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+              </VegaNonReactAriaTableHead>
+            </VegaNonReactAriaTableRow>
+          </VegaNonReactAriaTableHeader>
+          <VegaNonReactAriaTableBody>
             {classrooms.map((examClassroom) => {
               // 書いた値が返ってきたら手元の覚えは役目を終える
               const pressedFlags = pressed[examClassroom.id]
@@ -156,46 +158,48 @@ export function StatisticsClassroomSelector({
                 pressedFlags?.studentReport ?? examClassroom.studentReport
 
               return (
-                <TableRow key={examClassroom.id}>
-                  <TableCell className="font-medium">
+                <VegaNonReactAriaTableRow key={examClassroom.id}>
+                  <VegaNonReactAriaTableCell className="font-medium">
                     {examClassroom.classroom.name}
                     {examClassroom.classroom.grade != null && (
                       <span className="ml-2 text-xs text-muted-foreground">
                         {examClassroom.classroom.grade}年
                       </span>
                     )}
-                  </TableCell>
-                  <TableCell className="text-center text-xs text-muted-foreground">
+                  </VegaNonReactAriaTableCell>
+                  <VegaNonReactAriaTableCell className="text-center text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3 w-3" />
                       {examClassroom.classroom.memberships.length}
                     </span>
-                  </TableCell>
-                  <TableCell className="text-center">
+                  </VegaNonReactAriaTableCell>
+                  <VegaNonReactAriaTableCell className="text-center">
                     <Checkbox
-                      checked={teacherStatistics}
-                      onCheckedChange={(checked) => {
+                      aria-label={`${examClassroom.classroom.name}の教員集計`}
+                      isSelected={teacherStatistics}
+                      onChange={(checked) => {
                         void setFlag(examClassroom.id, {
-                          teacherStatistics: checked === true,
+                          teacherStatistics: checked,
                         })
                       }}
                     />
-                  </TableCell>
-                  <TableCell className="text-center">
+                  </VegaNonReactAriaTableCell>
+                  <VegaNonReactAriaTableCell className="text-center">
                     <Checkbox
-                      checked={studentReport}
-                      onCheckedChange={(checked) => {
+                      aria-label={`${examClassroom.classroom.name}の生徒表示`}
+                      isSelected={studentReport}
+                      onChange={(checked) => {
                         void setFlag(examClassroom.id, {
-                          studentReport: checked === true,
+                          studentReport: checked,
                         })
                       }}
                     />
-                  </TableCell>
-                </TableRow>
+                  </VegaNonReactAriaTableCell>
+                </VegaNonReactAriaTableRow>
               )
             })}
-          </TableBody>
-        </Table>
+          </VegaNonReactAriaTableBody>
+        </VegaNonReactAriaTable>
       </div>
     </div>
   )

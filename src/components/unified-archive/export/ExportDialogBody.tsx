@@ -238,7 +238,7 @@ export function ExportDialogBody({
           <ExportResultSummary outcome={exportOutcome} />
         </div>
         <div className="flex justify-end border-t bg-muted/30 px-6 py-4">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onPress={onClose}>
             閉じる
           </Button>
         </div>

@@ -12,7 +12,6 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -42,46 +41,48 @@ export function DefinitionRowMenu({
   onDelete,
 }: DefinitionRowMenuProps) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={`${definition.name}の操作`}
-        >
-          <Ellipsis className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+    <DropdownMenuTrigger>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8"
+        aria-label={`${definition.name}の操作`}
+      >
+        <Ellipsis className="h-4 w-4" />
+      </Button>
+      <DropdownMenu placement="bottom end">
         {isOwner && (
-          <DropdownMenuItem onClick={onEdit}>
+          <DropdownMenuItem textValue="編集" onAction={onEdit}>
             <SquarePen />
             編集
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={onDuplicate}>
+        <DropdownMenuItem textValue="複製" onAction={onDuplicate}>
           <Copy />
           複製
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={onUnifiedExport}>
+        <DropdownMenuItem textValue=".sao 書き出し" onAction={onUnifiedExport}>
           <FileArchive />
           .sao 書き出し
         </DropdownMenuItem>
         {isOwner && (
           <>
-            <DropdownMenuItem onClick={onTransfer}>
+            <DropdownMenuItem textValue="担当を渡す" onAction={onTransfer}>
               <UserRoundCog />
               担当を渡す
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={onDelete}>
+            <DropdownMenuItem
+              variant="destructive"
+              textValue="削除"
+              onAction={onDelete}
+            >
               <Trash />
               削除
             </DropdownMenuItem>
           </>
         )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   )
 }

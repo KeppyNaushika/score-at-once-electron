@@ -57,8 +57,8 @@ export function AiProviderConnectionTest({
         <Button
           type="button"
           variant="outline"
-          disabled={!hasApiKey || testConnection.isPending}
-          onClick={handleTest}
+          isDisabled={!hasApiKey || testConnection.isPending}
+          onPress={handleTest}
         >
           {testConnection.isPending ? (
             <Spinner className="mr-2" />

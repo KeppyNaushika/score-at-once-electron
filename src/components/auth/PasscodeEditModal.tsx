@@ -11,7 +11,6 @@ import { PasscodeSettingsCard } from "@/components/auth/PasscodeSettingsCard"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -71,48 +70,46 @@ export function PasscodeEditModal({
   if (!user) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-106.25">
-        <DialogHeader>
-          <DialogTitle>パスコード編集</DialogTitle>
-          <DialogDescription>
-            {user.name}さんのパスコードを編集します
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>ユーザー名</Label>
-            <div className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
-              {user.username}
-            </div>
+    <Dialog isOpen={isOpen} onOpenChange={onClose} className="sm:max-w-106.25">
+      <DialogHeader>
+        <DialogTitle>パスコード編集</DialogTitle>
+        <DialogDescription>
+          {user.name}さんのパスコードを編集します
+        </DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>ユーザー名</Label>
+          <div className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
+            {user.username}
           </div>
+        </div>
 
-          <div className="space-y-2">
-            <Label>表示名</Label>
-            <div className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
-              {user.name}
-            </div>
+        <div className="space-y-2">
+          <Label>表示名</Label>
+          <div className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
+            {user.name}
           </div>
+        </div>
 
-          <PasscodeSettingsCard
-            passcodeType={passcodeSettings.passcodeType}
-            passcode={passcodeSettings.passcode}
-            onPasscodeTypeChange={passcodeSettings.changePasscodeType}
-            onPasscodeChange={passcodeSettings.setPasscode}
-          />
+        <PasscodeSettingsCard
+          passcodeType={passcodeSettings.passcodeType}
+          passcode={passcodeSettings.passcode}
+          onPasscodeTypeChange={passcodeSettings.changePasscodeType}
+          onPasscodeChange={passcodeSettings.setPasscode}
+        />
 
-          {error && <div className="text-sm text-red-500">{error}</div>}
+        {error && <div className="text-sm text-red-500">{error}</div>}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              キャンセル
-            </Button>
-            <Button type="submit" disabled={updateUserPasscode.isPending}>
-              {updateUserPasscode.isPending ? "更新中..." : "更新"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+        <DialogFooter>
+          <Button type="button" variant="outline" onPress={onClose}>
+            キャンセル
+          </Button>
+          <Button type="submit" isDisabled={updateUserPasscode.isPending}>
+            {updateUserPasscode.isPending ? "更新中..." : "更新"}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   )
 }

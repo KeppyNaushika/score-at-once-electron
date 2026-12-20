@@ -1,13 +1,12 @@
 "use client"
 
-import React, { useCallback, useRef, useState } from "react"
+import React, { useCallback, useEffect, useId, useRef, useState } from "react"
 
 import { WithTooltip } from "@/components/common/WithTooltip"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -15,10 +14,11 @@ import {
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { getModifierKeyLabels } from "@/lib/platformUtils"
+import { cn } from "@/lib/utils"
 import type { AnchorDirection } from "@/types/drawingAnnotation.types"
 
 import { AnchorAlignControls } from "./AnchorAlignControls"
-import { COLOR_PALETTE } from "./constants/drawingConstants"
+import { COLOR_NAMES, COLOR_PALETTE } from "./constants/drawingConstants"
 import { EnhancedCanvasPreview } from "./EnhancedCanvasPreview"
 import { RichTextFormatToolbar } from "./RichTextFormatToolbar"
 
@@ -58,6 +58,7 @@ export function RichTextEditorModal({
   anchorDirection = "top-left",
   onAnchorDirectionChange,
 }: RichTextEditorModalProps) {
+  const showBackgroundLabelId = useId()
   const [isBold, setIsBold] = useState(false)
   const [isItalic, setIsItalic] = useState(false)
   const [isUnderline, setIsUnderline] = useState(false)
@@ -80,6 +81,12 @@ export function RichTextEditorModal({
   const [showBackground, setShowBackground] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  // 開いてすぐ文字を打てるように入力欄へ。ボタンへフォーカスが行くと、そのボタンの Tooltip が開いてしまう。
+  // autoFocus 属性ではなく、開いたあと（Dialog が自分にフォーカスを当てたあと）に当て直す
+  useEffect(() => {
+    if (open) textareaRef.current?.focus()
+  }, [open])
 
   // テキスト装飾の挿入
   const insertFormatting = useCallback(
@@ -179,10 +186,8 @@ export function RichTextEditorModal({
     [handleBold, handleItalic, handleUnderline, onSubmit]
   )
 
-  // Esc は窓のどこにフォーカスがあっても1回で閉じる。Radix に任せると、
-  // Tooltip が開いているあいだは Tooltip が一番上の層として Esc を取り、
-  // 窓は閉じない（最初の Esc が Tooltip を閉じるだけになる）。
-  // 変換中の Esc は変換の取り消しなので閉じない。
+  // Esc は窓のどこにフォーカスがあっても onCancel で閉じる（React Aria の Esc での閉じ方は切り、
+  // onOpenChange ではなく onCancel を通す）。変換中の Esc は変換の取り消しなので閉じない。
   const handleDialogKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === "Escape" && !e.nativeEvent.isComposing) {
@@ -193,19 +198,15 @@ export function RichTextEditorModal({
   )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+    // Dialog は onKeyDown を受けないので、外側で受ける。React のキーイベントは
+    // portal の中から React の親へ伝わるので、窓のどこにフォーカスがあっても届く。
+    // 置き場所の DOM に箱を作らないよう display: contents にする。
+    <div className="contents" onKeyDown={handleDialogKeyDown}>
+      <Dialog
+        isOpen={open}
+        onOpenChange={onOpenChange}
         className="max-h-[90vh] max-w-2xl overflow-y-auto"
-        // 開いてすぐ文字を打てるように入力欄へ。既定の「最初のボタン」へ
-        // フォーカスが行くと、そのボタンの Tooltip が開くたびに出てしまう
-        onOpenAutoFocus={(e) => {
-          const textarea = textareaRef.current
-          if (!textarea) return
-          e.preventDefault()
-          textarea.focus()
-        }}
-        onEscapeKeyDown={(e) => e.preventDefault()}
-        onKeyDown={handleDialogKeyDown}
+        isKeyboardDismissDisabled
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -236,17 +237,23 @@ export function RichTextEditorModal({
             <Label className="text-sm font-medium">テキスト色</Label>
             <div className="mt-2 grid grid-cols-8 gap-2">
               {COLOR_PALETTE.map((paletteColor) => (
-                <WithTooltip key={paletteColor} content={paletteColor}>
-                  <button
-                    type="button"
-                    onClick={() => onColorChange(paletteColor)}
-                    className={`h-8 w-8 rounded border-2 transition-transform hover:scale-110 ${
+                <WithTooltip
+                  key={paletteColor}
+                  content={COLOR_NAMES[paletteColor]}
+                >
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onPress={() => onColorChange(paletteColor)}
+                    aria-label={COLOR_NAMES[paletteColor]}
+                    aria-pressed={color === paletteColor}
+                    className={cn(
+                      "h-8 w-8 rounded border-2 transition-transform hover:scale-110",
                       color === paletteColor
                         ? "scale-110 border-gray-800"
                         : "border-gray-300"
-                    }`}
+                    )}
                     style={{ backgroundColor: paletteColor }}
-                    aria-label={paletteColor}
                   />
                 </WithTooltip>
               ))}
@@ -280,12 +287,12 @@ export function RichTextEditorModal({
                   <div className="flex items-center gap-2">
                     <Checkbox
                       id="showBackground"
-                      checked={showBackground}
-                      onCheckedChange={(checked) =>
-                        setShowBackground(checked === true)
-                      }
+                      aria-labelledby={showBackgroundLabelId}
+                      isSelected={showBackground}
+                      onChange={setShowBackground}
                     />
                     <label
+                      id={showBackgroundLabelId}
                       htmlFor="showBackground"
                       className="cursor-pointer text-xs text-gray-600"
                     >
@@ -306,14 +313,14 @@ export function RichTextEditorModal({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>
+          <Button variant="outline" onPress={onCancel}>
             キャンセル
           </Button>
-          <Button onClick={onSubmit}>
+          <Button onPress={onSubmit}>
             確定 ({getModifierKeyLabels().primary}+Enter)
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </Dialog>
+    </div>
   )
 }

@@ -92,7 +92,7 @@ export function TextElementEditor({
           variant="ghost"
           size="sm"
           className="h-6 px-2 text-xs"
-          onClick={onAdd}
+          onPress={onAdd}
         >
           <Plus className="mr-1 h-3 w-3" />
           追加
@@ -118,7 +118,7 @@ export function TextElementEditor({
               variant="ghost"
               size="icon"
               className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-              onClick={() => onDelete(textElement.id)}
+              onPress={() => onDelete(textElement.id)}
             >
               <Trash className="h-3 w-3" />
             </TooltipButton>
@@ -208,7 +208,7 @@ function CycleButton<T extends string>({
       variant="outline"
       size="icon"
       className="h-7 w-7 min-w-0 p-0"
-      onClick={handleClick}
+      onPress={handleClick}
     >
       <Icon className={rotate ? "h-3.5 w-3.5 rotate-90" : "h-3.5 w-3.5"} />
     </TooltipButton>

@@ -1,5 +1,7 @@
 "use client"
 
+import { useId } from "react"
+
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -63,6 +65,10 @@ export function ExportOptionsSection({
   onIncludeAnswersChange,
   onOptionalItemChange,
 }: ExportOptionsSectionProps) {
+  const includeAnswersLabelId = useId()
+  const optionalItemLabelIdPrefix = useId()
+  const scoringAllLabelId = useId()
+  const scoringSelfLabelId = useId()
   return (
     <div className="grid grid-cols-2 gap-4">
       <section className="space-y-3">
@@ -70,31 +76,46 @@ export function ExportOptionsSection({
         <div className="flex items-center gap-2">
           <Checkbox
             id="unified-export-include-answers"
-            checked={selection.includeAnswers}
-            onCheckedChange={(checked) =>
-              onIncludeAnswersChange(checked === true)
-            }
+            aria-labelledby={includeAnswersLabelId}
+            isSelected={selection.includeAnswers}
+            onChange={onIncludeAnswersChange}
           />
-          <Label htmlFor="unified-export-include-answers">
+          <Label
+            id={includeAnswersLabelId}
+            htmlFor="unified-export-include-answers"
+          >
             採点と答案を含める
           </Label>
         </div>
         <RadioGroup
           aria-label="採点の範囲"
           value={selection.scoringKind}
-          onValueChange={(value) => {
+          onChange={(value) => {
             if (isOneOf(SCORING_KINDS, value)) onScoringKindChange(value)
           }}
-          disabled={!selection.includeAnswers}
+          isDisabled={!selection.includeAnswers}
           className="space-y-1 pl-6"
         >
           <div className="flex items-center gap-2">
-            <RadioGroupItem value="all" id="unified-export-scoring-all" />
-            <Label htmlFor="unified-export-scoring-all">全員分の採点</Label>
+            <RadioGroupItem
+              value="all"
+              id="unified-export-scoring-all"
+              aria-labelledby={scoringAllLabelId}
+            />
+            <Label id={scoringAllLabelId} htmlFor="unified-export-scoring-all">
+              全員分の採点
+            </Label>
           </div>
           <div className="flex items-center gap-2">
-            <RadioGroupItem value="self" id="unified-export-scoring-self" />
-            <Label htmlFor="unified-export-scoring-self">
+            <RadioGroupItem
+              value="self"
+              id="unified-export-scoring-self"
+              aria-labelledby={scoringSelfLabelId}
+            />
+            <Label
+              id={scoringSelfLabelId}
+              htmlFor="unified-export-scoring-self"
+            >
               本人分の採点だけ（{currentUserName}）
             </Label>
           </div>
@@ -119,13 +140,17 @@ export function ExportOptionsSection({
             <div key={optionalItem.value} className="flex items-start gap-2">
               <Checkbox
                 id={checkboxId}
+                aria-labelledby={`${optionalItemLabelIdPrefix}-${optionalItem.value}`}
                 className="mt-0.5"
-                checked={selection.optionalItems.includes(optionalItem.value)}
-                onCheckedChange={(checked) =>
-                  onOptionalItemChange(optionalItem.value, checked === true)
+                isSelected={selection.optionalItems.includes(
+                  optionalItem.value
+                )}
+                onChange={(isSelected) =>
+                  onOptionalItemChange(optionalItem.value, isSelected)
                 }
               />
               <Label
+                id={`${optionalItemLabelIdPrefix}-${optionalItem.value}`}
                 htmlFor={checkboxId}
                 className="flex flex-col items-start gap-0.5"
               >

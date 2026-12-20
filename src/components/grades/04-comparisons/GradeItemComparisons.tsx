@@ -80,7 +80,7 @@ function ComparisonRow({
         variant="ghost"
         size="icon"
         className="h-7 w-7 text-destructive"
-        onClick={() => deleteComparison.mutate(comparison.id)}
+        onPress={() => deleteComparison.mutate(comparison.id)}
         aria-label={`比較「${comparedLabel(comparison, gradeId)}」の対応付けを解除`}
       >
         <Trash className="h-3 w-3" />
@@ -194,24 +194,26 @@ export function GradeItemComparisons({
           className="h-8 w-64"
         />
         <Select
-          value={selectedGradeItemId}
-          onValueChange={setSelectedGradeItemId}
-          disabled={selectableGradeItems.length === 0}
+          value={selectedGradeItemId || null}
+          onChange={(key) =>
+            setSelectedGradeItemId(key === null ? "" : String(key))
+          }
+          isDisabled={selectableGradeItems.length === 0}
+          placeholder={
+            selectedGrade && selectableGradeItems.length === 0
+              ? "選べる成績評価項目がありません"
+              : "成績評価項目を選択"
+          }
+          aria-label="比較相手の成績評価項目"
         >
           <SelectTrigger className="h-8 w-56">
-            <SelectValue
-              placeholder={
-                selectedGrade && selectableGradeItems.length === 0
-                  ? "選べる成績評価項目がありません"
-                  : "成績評価項目を選択"
-              }
-            />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {selectableGradeItems.map((candidateGradeItem) => (
               <SelectItem
                 key={candidateGradeItem.id}
-                value={candidateGradeItem.id}
+                id={candidateGradeItem.id}
               >
                 {candidateGradeItem.name}
               </SelectItem>
@@ -221,8 +223,8 @@ export function GradeItemComparisons({
         <Button
           size="sm"
           variant="outline"
-          onClick={handleAdd}
-          disabled={!selectedGradeItemId || createComparison.isPending}
+          onPress={handleAdd}
+          isDisabled={!selectedGradeItemId || createComparison.isPending}
         >
           <Plus className="mr-1 h-3.5 w-3.5" />
           対応付ける

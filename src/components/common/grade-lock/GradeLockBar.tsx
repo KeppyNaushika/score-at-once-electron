@@ -37,7 +37,7 @@ export function GradeLockBar() {
         variant="outline"
         size="sm"
         className="shrink-0"
-        onClick={() => setOpen(true)}
+        onPress={() => setOpen(true)}
       >
         <Lock className="mr-1 h-3.5 w-3.5" />
         ロックを解除

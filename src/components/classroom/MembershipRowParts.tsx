@@ -1,7 +1,7 @@
 import type { StudentClassroomMembership } from "@prisma/client"
 
+import { VegaNonReactAriaTableCell } from "@/components/common/VegaNonReactAriaTable"
 import { Badge } from "@/components/ui/badge"
-import { TableCell } from "@/components/ui/table"
 import { MEMBERSHIP_PHASE_LABELS, type MembershipPhase } from "@/lib/membership"
 
 /** 時期ごとのバッジの見た目（在籍中は塗り・在籍予定は破線・過去在籍は控えめ） */
@@ -49,17 +49,17 @@ export function MembershipPeriodCells({
 }: MembershipPeriodCellsProps) {
   return (
     <>
-      <TableCell className="tabular-nums">
+      <VegaNonReactAriaTableCell className="tabular-nums">
         {new Date(membership.startDate).toLocaleDateString("ja-JP")}
-      </TableCell>
-      <TableCell className="tabular-nums">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="tabular-nums">
         {membership.endDate
           ? new Date(membership.endDate).toLocaleDateString("ja-JP")
           : "—"}
-      </TableCell>
-      <TableCell className="max-w-xs truncate text-sm">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="max-w-xs truncate text-sm">
         {membership.notes || <span className="text-muted-foreground">—</span>}
-      </TableCell>
+      </VegaNonReactAriaTableCell>
     </>
   )
 }

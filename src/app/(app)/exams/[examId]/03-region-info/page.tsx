@@ -162,7 +162,7 @@ export default function RegionInfoPage() {
               {error.message}
             </p>
             <Button
-              onClick={() =>
+              onPress={() =>
                 // 失敗しうるのは採点領域だけではない。エラー画面はページの取得の
                 // 失敗でも出るので、この画面が読んでいるもの全部を取り直す
                 // （retry: false なので、取り直さない方が残ると二度と戻れない）
@@ -328,22 +328,22 @@ export default function RegionInfoPage() {
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {showAssignments ? (
             <Tabs
-              defaultValue="region-info"
+              defaultSelectedKey="region-info"
               className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden"
             >
               <TabsList className="m-3 shrink-0 self-start">
-                <TabsTrigger value="region-info">領域設定</TabsTrigger>
-                <TabsTrigger value="grader-assignment">採点担当</TabsTrigger>
+                <TabsTrigger id="region-info">領域設定</TabsTrigger>
+                <TabsTrigger id="grader-assignment">採点担当</TabsTrigger>
               </TabsList>
               {/* 既定で開くのは領域設定。担当より先に配点とラベルを埋める段だから */}
               <TabsContent
-                value="region-info"
+                id="region-info"
                 className="flex min-h-0 flex-1 flex-col overflow-hidden"
               >
                 {regionInfoPane}
               </TabsContent>
               <TabsContent
-                value="grader-assignment"
+                id="grader-assignment"
                 className="min-h-0 flex-1 overflow-auto"
               >
                 <GraderAssignmentTable

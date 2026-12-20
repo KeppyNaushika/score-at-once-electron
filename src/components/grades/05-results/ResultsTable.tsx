@@ -3,13 +3,13 @@
 import { useMemo, useState } from "react"
 
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { evaluateConstraints } from "@/lib/gradeConstraints"
 import type {
   GradeCalculationResult,
@@ -56,13 +56,13 @@ const SortHeader = ({
   sortAsc: boolean
   onSort: (sortId: SortKey) => void
 }) => (
-  <TableHead
+  <VegaNonReactAriaTableHead
     className="h-auto cursor-pointer bg-transparent px-2 py-2 text-center whitespace-normal hover:underline"
     onClick={() => onSort(sortId)}
   >
     {label}
     {sortKey === sortId && (sortAsc ? " ↑" : " ↓")}
-  </TableHead>
+  </VegaNonReactAriaTableHead>
 )
 
 /**
@@ -149,9 +149,9 @@ export function ResultsTable({
         />
       )}
       <div className="mt-6 overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow className="hover:bg-transparent">
+        <VegaNonReactAriaTable>
+          <VegaNonReactAriaTableHeader className="bg-muted/50">
+            <VegaNonReactAriaTableRow className="hover:bg-transparent">
               <SortHeader
                 label="並び順"
                 sortId="registrationOrder"
@@ -166,9 +166,9 @@ export function ResultsTable({
                 sortAsc={sortAsc}
                 onSort={handleSort}
               />
-              <TableHead className="h-auto bg-transparent px-2 py-2 whitespace-normal">
+              <VegaNonReactAriaTableHead className="h-auto bg-transparent px-2 py-2 whitespace-normal">
                 氏名
-              </TableHead>
+              </VegaNonReactAriaTableHead>
               {result.gradeItems.map((gradeItem) => (
                 <SortHeader
                   key={gradeItem.id}
@@ -179,9 +179,9 @@ export function ResultsTable({
                   onSort={handleSort}
                 />
               ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+            </VegaNonReactAriaTableRow>
+          </VegaNonReactAriaTableHeader>
+          <VegaNonReactAriaTableBody>
             {sortedStudents.map((student) => {
               const violations =
                 violationsByStudent.get(student.gradeStudentId) ?? []
@@ -197,22 +197,22 @@ export function ResultsTable({
                       .join("\n")
                   : undefined
               return (
-                <TableRow
+                <VegaNonReactAriaTableRow
                   key={student.gradeStudentId}
                   style={rowColor ? { backgroundColor: rowColor } : undefined}
                   title={rowTitle}
                 >
-                  <TableCell className="px-2 py-1.5 text-center text-muted-foreground">
+                  <VegaNonReactAriaTableCell className="px-2 py-1.5 text-center text-muted-foreground">
                     {(registrationRankByGradeStudentId.get(
                       student.gradeStudentId
                     ) ?? 0) + 1}
-                  </TableCell>
-                  <TableCell className="px-2 py-1.5 text-center">
+                  </VegaNonReactAriaTableCell>
+                  <VegaNonReactAriaTableCell className="px-2 py-1.5 text-center">
                     {student.attendanceNumber ?? "-"}
-                  </TableCell>
-                  <TableCell className="px-2 py-1.5 whitespace-normal">
+                  </VegaNonReactAriaTableCell>
+                  <VegaNonReactAriaTableCell className="px-2 py-1.5 whitespace-normal">
                     {student.lastName} {student.firstName}
-                  </TableCell>
+                  </VegaNonReactAriaTableCell>
                   {result.gradeItems.map((gradeItem) => {
                     const itemResult = student.gradeItemResults.find(
                       (gradeItemResult) =>
@@ -222,14 +222,14 @@ export function ResultsTable({
                     // 除外表示
                     if (itemResult?.isExcluded) {
                       return (
-                        <TableCell
+                        <VegaNonReactAriaTableCell
                           key={gradeItem.id}
                           className="px-2 py-1.5 text-center"
                         >
                           <span className="text-xs text-muted-foreground italic">
                             除外
                           </span>
-                        </TableCell>
+                        </VegaNonReactAriaTableCell>
                       )
                     }
 
@@ -240,7 +240,7 @@ export function ResultsTable({
                       ?.get(student.gradeStudentId)
                       ?.get(gradeItem.id)
                     return (
-                      <TableCell
+                      <VegaNonReactAriaTableCell
                         key={gradeItem.id}
                         className="px-2 py-1.5 text-center"
                       >
@@ -300,14 +300,14 @@ export function ResultsTable({
                             />
                           )}
                         </div>
-                      </TableCell>
+                      </VegaNonReactAriaTableCell>
                     )
                   })}
-                </TableRow>
+                </VegaNonReactAriaTableRow>
               )
             })}
-          </TableBody>
-        </Table>
+          </VegaNonReactAriaTableBody>
+        </VegaNonReactAriaTable>
         {result.students.some((student) =>
           student.gradeItemResults.some((gradeItemResult) =>
             gradeItemResult.sourceScores.some(

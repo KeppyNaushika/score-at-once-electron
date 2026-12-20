@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Layers, Plus } from "lucide-react"
 import { useState } from "react"
+import type { Key } from "react-aria-components"
 
 import {
   type ToolbarAction,
@@ -100,19 +101,23 @@ export function ScoreScalesPageContainer() {
     }
   }
 
-  const changeScopeFilter = (value: string) => {
-    const nextFilter = SCOPE_FILTERS.find((filter) => filter === value)
+  const changeScopeFilter = (key: Key | null) => {
+    const nextFilter = SCOPE_FILTERS.find((filter) => filter === key)
     if (nextFilter) setScopeFilter(nextFilter)
   }
 
   const scopeFilterSelect = (className: string) => (
-    <Select value={scopeFilter} onValueChange={changeScopeFilter}>
-      <SelectTrigger className={className} aria-label="使える範囲で絞り込む">
+    <Select
+      aria-label="使える範囲で絞り込む"
+      value={scopeFilter}
+      onChange={changeScopeFilter}
+    >
+      <SelectTrigger className={className}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {SCOPE_FILTERS.map((filter) => (
-          <SelectItem key={filter} value={filter}>
+          <SelectItem key={filter} id={filter}>
             {SCOPE_FILTER_LABELS[filter]}
           </SelectItem>
         ))}
@@ -132,7 +137,7 @@ export function ScoreScalesPageContainer() {
       priority: 80,
       icon: Plus,
       label: "共通の類型表を作成",
-      onClick: () => void handleCreate(),
+      onPress: () => void handleCreate(),
       disabled: creating,
     }),
   ]

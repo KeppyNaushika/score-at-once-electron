@@ -6,7 +6,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -32,29 +31,27 @@ export function ScaleSwitchConfirmDialog({
 }: ScaleSwitchConfirmDialogProps) {
   return (
     <AlertDialog
-      open={pending !== null}
+      isOpen={pending !== null}
       onOpenChange={(open) => {
         if (!open) onCancel()
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <ConfirmationTitleRow variant="warning">
-            <AlertDialogTitle>採点方式を変えますか？</AlertDialogTitle>
-          </ConfirmationTitleRow>
-          <AlertDialogDescription>
-            {pending
-              ? `${cropRegionLabel} を「${SCORING_METHOD_LABELS[pending.nextMethod]}」にします。採点方式に合わない採点が ${pending.incompatibleCount}件あります。それまでは未採点として扱い、画面にも出力にも出しません。採点は消さずに残すので、方式を戻せば元の採点に戻ります。`
-              : ""}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>キャンセル</AlertDialogCancel>
-          <AlertDialogAction onClick={() => void pending?.proceed()}>
-            変える
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <AlertDialogHeader>
+        <ConfirmationTitleRow variant="warning">
+          <AlertDialogTitle>採点方式を変えますか？</AlertDialogTitle>
+        </ConfirmationTitleRow>
+        <AlertDialogDescription>
+          {pending
+            ? `${cropRegionLabel} を「${SCORING_METHOD_LABELS[pending.nextMethod]}」にします。採点方式に合わない採点が ${pending.incompatibleCount}件あります。それまでは未採点として扱い、画面にも出力にも出しません。採点は消さずに残すので、方式を戻せば元の採点に戻ります。`
+            : ""}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>キャンセル</AlertDialogCancel>
+        <AlertDialogAction onPress={() => void pending?.proceed()}>
+          変える
+        </AlertDialogAction>
+      </AlertDialogFooter>
     </AlertDialog>
   )
 }

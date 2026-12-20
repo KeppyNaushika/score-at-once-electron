@@ -1,6 +1,7 @@
 "use client"
 
 import { CircleCheck, GitMerge } from "lucide-react"
+import { useId } from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -43,6 +44,7 @@ export function ArchiveConflictStep({
 }: {
   wizard: UnifiedArchiveImportWizardState
 }) {
+  const bulkChoiceLabelIdPrefix = useId()
   const {
     action,
     lastAnalysis,
@@ -69,16 +71,22 @@ export function ArchiveConflictStep({
       <CardContent className="space-y-3 p-4">
         <p className="text-sm font-medium">採用する id（一括）</p>
         <RadioGroup
+          aria-label="採用する id（一括）"
           value={conflictIdChoice}
-          onValueChange={(value) => {
+          onChange={(value) => {
             if (isArchiveIdChoice(value)) setConflictIdChoice(value)
           }}
           className="gap-2"
         >
           {(["existing", "archive"] as const).map((choice) => (
             <div key={choice} className="flex items-center gap-3">
-              <RadioGroupItem value={choice} id={`conflict-bulk-${choice}`} />
+              <RadioGroupItem
+                value={choice}
+                id={`conflict-bulk-${choice}`}
+                aria-labelledby={`${bulkChoiceLabelIdPrefix}-${choice}`}
+              />
               <Label
+                id={`${bulkChoiceLabelIdPrefix}-${choice}`}
                 htmlFor={`conflict-bulk-${choice}`}
                 className="font-normal"
               >
@@ -190,24 +198,23 @@ export function ArchiveConflictStep({
                           </span>
                         ) : (
                           <Select
+                            aria-label={`${tableLabel(table)}の採用する id`}
                             value={rowChoice}
-                            onValueChange={(value) => {
-                              if (isArchiveIdChoice(value)) {
-                                setConflictIdOverride(rowKey, value)
+                            onChange={(key) => {
+                              const choice = String(key)
+                              if (isArchiveIdChoice(choice)) {
+                                setConflictIdOverride(rowKey, choice)
                               }
                             }}
                           >
-                            <SelectTrigger
-                              className="w-48 shrink-0"
-                              aria-label={`${tableLabel(table)}の採用する id`}
-                            >
+                            <SelectTrigger className="w-48 shrink-0">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="existing">
+                              <SelectItem id="existing">
                                 {ID_CHOICE_LABELS.existing}
                               </SelectItem>
-                              <SelectItem value="archive">
+                              <SelectItem id="archive">
                                 {ID_CHOICE_LABELS.archive}
                               </SelectItem>
                             </SelectContent>
@@ -224,7 +231,7 @@ export function ArchiveConflictStep({
       )}
 
       <StepNextButton
-        onClick={() => void goNext()}
+        onPress={() => void goNext()}
         isProcessing={isProcessing}
       />
     </div>

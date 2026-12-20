@@ -196,11 +196,11 @@ export function FinalConfirmStep({ wizard, onExecute }: FinalConfirmStepProps) {
 
       {/* ボタン */}
       <div className="flex gap-4">
-        <Button variant="outline" onClick={goBack} className="gap-2">
+        <Button variant="outline" onPress={goBack} className="gap-2">
           <ArrowLeft className="h-4 w-4" />
           戻って確認
         </Button>
-        <Button onClick={onExecute} size="lg" className="gap-2 px-8">
+        <Button onPress={onExecute} size="lg" className="gap-2 px-8">
           <Import className="h-5 w-5" />
           取り込みを実行
         </Button>

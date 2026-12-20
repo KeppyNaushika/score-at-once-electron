@@ -1,18 +1,18 @@
 "use client"
 
 import { FileArchive, TriangleAlert } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import type { UseImportWizardReturn } from "@/hooks/import/useImportWizard"
 
@@ -54,9 +54,12 @@ function HszDisclaimerBody({
   onDismiss,
 }: HszDisclaimerBodyProps) {
   const [agreed, setAgreed] = useState(false)
+  // Checkbox はそれ自体が <label> なので外側を <label> で包まず、文字は htmlFor で結ぶ
+  const agreeCheckboxId = useId()
+  const agreeLabelId = useId()
 
   return (
-    <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+    <>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <TriangleAlert className="h-5 w-5 text-amber-500" />
@@ -137,24 +140,30 @@ function HszDisclaimerBody({
         </div>
 
         {/* 同意チェックボックス */}
-        <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 select-none has-checked:border-amber-400 has-checked:bg-amber-50 dark:has-checked:bg-amber-950/20">
+        <div className="flex items-start gap-3 rounded-lg border p-3 select-none has-checked:border-amber-400 has-checked:bg-amber-50 dark:has-checked:bg-amber-950/20">
           <Checkbox
-            checked={agreed}
-            onCheckedChange={(checked) => setAgreed(checked === true)}
-            disabled={isProcessing}
+            id={agreeCheckboxId}
+            aria-labelledby={agreeLabelId}
+            isSelected={agreed}
+            onChange={(checked) => setAgreed(checked === true)}
+            isDisabled={isProcessing}
             className="mt-0.5"
           />
-          <span className="text-sm">
+          <Label
+            id={agreeLabelId}
+            htmlFor={agreeCheckboxId}
+            className="flex-1 cursor-pointer leading-normal font-normal"
+          >
             上記の免責事項を確認し、同意のうえ変換を行います
-          </span>
-        </label>
+          </Label>
+        </div>
       </div>
 
       <DialogFooter>
-        <Button variant="outline" onClick={onDismiss} disabled={isProcessing}>
+        <Button variant="outline" onPress={onDismiss} isDisabled={isProcessing}>
           キャンセル
         </Button>
-        <Button onClick={onAccept} disabled={isProcessing || !agreed}>
+        <Button onPress={onAccept} isDisabled={isProcessing || !agreed}>
           {isProcessing ? (
             <>
               <Spinner className="mr-2" />
@@ -165,7 +174,7 @@ function HszDisclaimerBody({
           )}
         </Button>
       </DialogFooter>
-    </DialogContent>
+    </>
   )
 }
 
@@ -185,7 +194,8 @@ export function HszDisclaimerModal({ wizard }: HszDisclaimerModalProps) {
 
   return (
     <Dialog
-      open={state.showHszDisclaimer === true}
+      isOpen={state.showHszDisclaimer === true}
+      className="max-h-[90vh] max-w-lg overflow-y-auto"
       onOpenChange={(open) => {
         if (!open && !state.isProcessing) {
           dismissHszDisclaimer()

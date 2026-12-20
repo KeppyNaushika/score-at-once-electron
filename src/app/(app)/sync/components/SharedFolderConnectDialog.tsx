@@ -4,7 +4,6 @@ import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -54,61 +53,59 @@ export function SharedFolderConnectDialog({
 
   return (
     <AlertDialog
-      open={isOpen}
+      isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open && !isConnecting) onClose()
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <ConfirmationTitleRow variant="default">
-            <AlertDialogTitle>
-              {inspection?.kind === "empty"
-                ? "この共有フォルダには、共有しているデータがありません"
-                : "この共有フォルダは、既に共有されています"}
-            </AlertDialogTitle>
-          </ConfirmationTitleRow>
-          <AlertDialogDescription className="break-all whitespace-pre-line">
-            {inspected?.sharedFolderPath}
-            {"\n\n"}
+      <AlertDialogHeader>
+        <ConfirmationTitleRow variant="default">
+          <AlertDialogTitle>
             {inspection?.kind === "empty"
-              ? "このPCのローカルモードのデータ（データベースと画像）を写して共有を始めるか、空の共有プロファイルとして始めるかを選んでください。ローカルモードのデータはそのまま残ります。"
-              : isKnown
-                ? "このPCで登録済みの共有フォルダです。このパスで使うように登録し直します。"
-                : "共有フォルダのデータから、このPCの共有モードのデータベースを作ります。このPCのローカルモードのデータとは混ぜません（ローカルモードのデータはそのまま残ります）。まとめたい場合は、アーカイブの書き出しと取り込みを使ってください。"}
-            {"\n\n"}
-            設定は、再起動したあとに反映されます。
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isConnecting}>
-            キャンセル
-          </AlertDialogCancel>
-          {inspection?.kind === "empty" ? (
-            <>
-              <Button
-                variant="outline"
-                disabled={isConnecting}
-                onClick={() => onConnect("create-empty")}
-              >
-                空のプロファイルで始める
-              </Button>
-              <Button
-                disabled={isConnecting}
-                onClick={() => onConnect("migrate-local")}
-              >
-                {isConnecting && <Spinner className="mr-2" />}
-                ローカルのデータを移して始める
-              </Button>
-            </>
-          ) : (
-            <Button disabled={isConnecting} onClick={() => onConnect("join")}>
-              {isConnecting && <Spinner className="mr-2" />}
-              {isKnown ? "登録し直す" : "合流する"}
+              ? "この共有フォルダには、共有しているデータがありません"
+              : "この共有フォルダは、既に共有されています"}
+          </AlertDialogTitle>
+        </ConfirmationTitleRow>
+        <AlertDialogDescription className="break-all whitespace-pre-line">
+          {inspected?.sharedFolderPath}
+          {"\n\n"}
+          {inspection?.kind === "empty"
+            ? "このPCのローカルモードのデータ（データベースと画像）を写して共有を始めるか、空の共有プロファイルとして始めるかを選んでください。ローカルモードのデータはそのまま残ります。"
+            : isKnown
+              ? "このPCで登録済みの共有フォルダです。このパスで使うように登録し直します。"
+              : "共有フォルダのデータから、このPCの共有モードのデータベースを作ります。このPCのローカルモードのデータとは混ぜません（ローカルモードのデータはそのまま残ります）。まとめたい場合は、アーカイブの書き出しと取り込みを使ってください。"}
+          {"\n\n"}
+          設定は、再起動したあとに反映されます。
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel isDisabled={isConnecting}>
+          キャンセル
+        </AlertDialogCancel>
+        {inspection?.kind === "empty" ? (
+          <>
+            <Button
+              variant="outline"
+              isDisabled={isConnecting}
+              onPress={() => onConnect("create-empty")}
+            >
+              空のプロファイルで始める
             </Button>
-          )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
+            <Button
+              isDisabled={isConnecting}
+              onPress={() => onConnect("migrate-local")}
+            >
+              {isConnecting && <Spinner className="mr-2" />}
+              ローカルのデータを移して始める
+            </Button>
+          </>
+        ) : (
+          <Button isDisabled={isConnecting} onPress={() => onConnect("join")}>
+            {isConnecting && <Spinner className="mr-2" />}
+            {isKnown ? "登録し直す" : "合流する"}
+          </Button>
+        )}
+      </AlertDialogFooter>
     </AlertDialog>
   )
 }

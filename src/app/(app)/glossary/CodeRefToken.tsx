@@ -1,6 +1,7 @@
 import { Copy } from "lucide-react"
 import { toast } from "sonner"
 
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { codeRefName } from "./glossaryTerms"
@@ -57,11 +58,12 @@ export function CodeRefToken({
   }
 
   return (
-    <button
-      type="button"
-      onClick={copyName}
-      title={`${name}（${glossaryText.ui.copyHint}）`}
-      className="group/token -mx-1 inline-flex max-w-full items-baseline gap-1 rounded px-1 py-0.5 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    // 画面では列の名前を短く見せることがあるので、ボタンの名前には完全な名前を入れる
+    <Button
+      variant="ghost"
+      onPress={copyName}
+      aria-label={`${glossaryText.codeRefKinds[codeRef.kind]} ${name}（${glossaryText.ui.copyHint}）`}
+      className="group/token -mx-1 inline-flex h-auto max-w-full items-baseline justify-start gap-1 rounded px-1 py-0.5 text-left font-normal transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <span
         className={cn(
@@ -75,6 +77,6 @@ export function CodeRefToken({
         {shortCodeRefName(codeRef, tableModels)}
       </code>
       <Copy className="size-3 shrink-0 self-center text-muted-foreground opacity-0 transition-opacity group-hover/token:opacity-100 group-focus-visible/token:opacity-100" />
-    </button>
+    </Button>
   )
 }

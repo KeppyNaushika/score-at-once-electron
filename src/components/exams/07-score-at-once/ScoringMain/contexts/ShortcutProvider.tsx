@@ -26,7 +26,7 @@ import {
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import { normalizeKey } from "@/lib/normalizeKey"
 import { keySceneOf, resolveKeyBindings } from "@/lib/scoringKeybindings"
-import { isTextEntryTarget } from "@/lib/textEntryTarget"
+import { isKeyForTextEntry, isTextEntryTarget } from "@/lib/textEntryTarget"
 import {
   keyboardShortcutsQuery,
   resetKeyboardShortcutsMutation,
@@ -246,7 +246,7 @@ export function ShortcutProvider({ children }: ShortcutProviderProps) {
       // ============================================
       // 重要: input要素内での制御
       // ============================================
-      const isInputElement = isTextEntryTarget(event.target)
+      const isInputElement = isKeyForTextEntry(event)
 
       // input要素内では、モーダル制御キー以外をスルー
       // これにより、通常の文字入力（0-9, a-z, .等）とBackspace等は正常に動作する

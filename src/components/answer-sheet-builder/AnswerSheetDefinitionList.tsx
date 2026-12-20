@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { FilePen } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useId, useMemo, useState } from "react"
 
 import { EntityListArchiveDialogs } from "@/components/common/entity-list/EntityListArchiveDialogs"
 import { deleteFromEntityList } from "@/components/common/entity-list/entityListDeletion"
@@ -16,6 +16,7 @@ import { useEntityListArchive } from "@/components/common/entity-list/useEntityL
 import { useEntityListControls } from "@/components/common/entity-list/useEntityListControls"
 import { EntityListPage } from "@/components/common/EntityListPage"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import type { TagWithAllRelations } from "@/electron-src/lib/prisma/tag"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
@@ -56,6 +57,42 @@ const ASB_FILTER_ACCESSORS: ListFilterAccessors<ASBDefinitionListItem> = {
 
 /** 未取得のときに毎回新しい配列を作らないための空値 */
 const EMPTY_TAGS: TagWithAllRelations[] = []
+
+/**
+ * 「全員の解答用紙を表示」の切り替え。
+ *
+ * id を部品の中の useId で作るのは、同じ要素が幅を測る控えの並び（OverflowToolbar）と
+ * 本物の両方に描かれるため。呼び出し側で1つ作ると同じ id が2つ在り、文字を押すと
+ * 控えのほう（inert）のチェックを掴んでしまう。
+ * Checkbox はそれ自体が <label> なので外側を <label> で包まず、文字は htmlFor で結ぶ。
+ */
+function OwnerScopeToggle({
+  isSelected,
+  onChange,
+}: {
+  isSelected: boolean
+  onChange: (isSelected: boolean) => void
+}) {
+  const checkboxId = useId()
+  const checkboxLabelId = useId()
+  return (
+    <div className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
+      <Checkbox
+        id={checkboxId}
+        aria-labelledby={checkboxLabelId}
+        isSelected={isSelected}
+        onChange={onChange}
+      />
+      <Label
+        id={checkboxLabelId}
+        htmlFor={checkboxId}
+        className="cursor-pointer leading-normal font-normal"
+      >
+        全員の解答用紙を表示
+      </Label>
+    </div>
+  )
+}
 
 export function AnswerSheetDefinitionList() {
   const currentUser = useCurrentUser()
@@ -159,13 +196,10 @@ export function AnswerSheetDefinitionList() {
     // 並びに出す姿と「…」の中の姿が同じもの。作るのは1回にして、幅を測る控えの
     // 並びと本物で同じ要素が使われるようにする
     const ownerScopeToggle = (
-      <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
-        <Checkbox
-          checked={showAllOwners}
-          onCheckedChange={(checked) => setShowAllOwners(checked === true)}
-        />
-        全員の解答用紙を表示
-      </label>
+      <OwnerScopeToggle
+        isSelected={showAllOwners}
+        onChange={setShowAllOwners}
+      />
     )
 
     return entityListToolbarActions({

@@ -1,6 +1,7 @@
 "use client"
 
 import { Settings } from "lucide-react"
+import { useId } from "react"
 
 import { StatusDisplaySection } from "@/components/exams/09-export/components/scoring-mark-settings/components/StatusDisplaySection"
 import { Button } from "@/components/ui/button"
@@ -89,13 +90,22 @@ function PositionSelect({
   return (
     <div className="space-y-1">
       <Label className="text-xs text-muted-foreground">{label}</Label>
-      <Select value={value} onValueChange={onChange}>
+      <Select
+        aria-label={label}
+        value={value}
+        onChange={(key) => {
+          const selectedPosition = OVERLAY_ANCHORS.find(
+            (position) => position === key
+          )
+          if (selectedPosition) onChange(selectedPosition)
+        }}
+      >
         <SelectTrigger className="h-9 w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {OVERLAY_ANCHORS.map((position) => (
-            <SelectItem key={position} value={position}>
+            <SelectItem key={position} id={position}>
               {OVERLAY_ANCHOR_LABELS[position]}
             </SelectItem>
           ))}
@@ -109,6 +119,7 @@ export function ScoringMarkSettingsContainer({
   config,
   onChange,
 }: ScoringMarkSettingsContainerProps) {
+  const subtotalMarkColorLabelId = useId()
   const updateConfig = (updates: Partial<AnswerOverlaySettings>) => {
     onChange({ ...config, ...updates })
   }
@@ -274,12 +285,14 @@ export function ScoringMarkSettingsContainer({
       <div className="flex items-center space-x-3">
         <Checkbox
           id="subtotal-mark-color-enabled"
-          checked={config.subtotalMarkColorEnabled}
-          onCheckedChange={(checked) =>
-            updateConfig({ subtotalMarkColorEnabled: checked === true })
+          aria-labelledby={subtotalMarkColorLabelId}
+          isSelected={config.subtotalMarkColorEnabled}
+          onChange={(checked) =>
+            updateConfig({ subtotalMarkColorEnabled: checked })
           }
         />
         <Label
+          id={subtotalMarkColorLabelId}
           htmlFor="subtotal-mark-color-enabled"
           className="cursor-pointer text-sm"
         >
@@ -350,7 +363,7 @@ export function ScoringMarkSettingsContainer({
       <Separator />
 
       <div className="flex justify-end">
-        <Button variant="outline" size="sm" onClick={resetToDefaults}>
+        <Button variant="outline" size="sm" onPress={resetToDefaults}>
           デフォルトに戻す
         </Button>
       </div>

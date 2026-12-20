@@ -2,7 +2,7 @@ import { Check, ChevronRight } from "lucide-react"
 
 import { GuardedLink } from "@/components/common/GuardedLink"
 import type { WorkflowTab } from "@/components/common/WorkflowTabHeader"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import type { WorkflowPhaseGroup } from "@/lib/workflowTabs"
@@ -179,11 +179,16 @@ export function WorkflowPhaseCard({
         */}
         {isActive && nextStep && (
           <div className="mt-auto border-t pt-4">
-            <Button className={cn(FOOTER_ROW_CLASSES, "w-full")} asChild>
-              <GuardedLink href={entityHref + nextStep.tab.path}>
-                {nextStep.tab.label}へ
-              </GuardedLink>
-            </Button>
+            {/*
+              未保存の確認を挟む `GuardedLink` のまま、見た目だけボタンにする
+              （`LinkButton` はルーターへ直に渡り、確認を通らない）
+            */}
+            <GuardedLink
+              href={entityHref + nextStep.tab.path}
+              className={cn(buttonVariants(), FOOTER_ROW_CLASSES, "w-full")}
+            >
+              {nextStep.tab.label}へ
+            </GuardedLink>
           </div>
         )}
 

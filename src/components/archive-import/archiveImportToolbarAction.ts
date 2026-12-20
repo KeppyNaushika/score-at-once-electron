@@ -13,19 +13,19 @@ import {
 export function archiveImportToolbarAction({
   priority,
   isOpening,
-  onClick,
+  onPress,
 }: {
   priority: number
   /** 選んだファイルを開いている間（押せなくして、開いていることを見せる） */
   isOpening: boolean
-  onClick: () => void
+  onPress: () => void
 }): ToolbarAction {
   return toolbarButtonAction({
     id: "archive-import",
     priority,
     icon: FolderInput,
     label: isOpening ? "開いています..." : "取り込み",
-    onClick,
+    onPress,
     disabled: isOpening,
   })
 }

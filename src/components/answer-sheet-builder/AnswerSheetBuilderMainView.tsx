@@ -212,7 +212,7 @@ export function AnswerSheetBuilderMainView({
           解答用紙を読み込めませんでした
         </p>
         <p className="text-sm text-muted-foreground">{loadError.message}</p>
-        <Button variant="outline" onClick={() => router.back()}>
+        <Button variant="outline" onPress={() => router.back()}>
           戻る
         </Button>
       </div>
@@ -236,7 +236,7 @@ export function AnswerSheetBuilderMainView({
           編集できるのは担当の{ownerName ?? "ユーザー"}さんだけです。
           直したいときは担当を渡してもらってください。
         </p>
-        <Button variant="outline" onClick={() => router.back()}>
+        <Button variant="outline" onPress={() => router.back()}>
           戻る
         </Button>
       </div>
@@ -268,8 +268,8 @@ export function AnswerSheetBuilderMainView({
               variant="ghost"
               size="icon"
               className="h-7 w-7"
-              onClick={undo}
-              disabled={!canUndo}
+              onPress={undo}
+              isDisabled={!canUndo}
             >
               <Undo2 className="h-3.5 w-3.5" />
             </TooltipButton>
@@ -279,8 +279,8 @@ export function AnswerSheetBuilderMainView({
               variant="ghost"
               size="icon"
               className="h-7 w-7"
-              onClick={redo}
-              disabled={!canRedo}
+              onPress={redo}
+              isDisabled={!canRedo}
             >
               <Redo2 className="h-3.5 w-3.5" />
             </TooltipButton>
@@ -288,23 +288,23 @@ export function AnswerSheetBuilderMainView({
 
           {/* タブ付きフォーム本体 */}
           <Tabs
-            defaultValue="questions"
+            defaultSelectedKey="questions"
             className="flex min-h-0 flex-1 flex-col"
           >
             <TabsList className="mx-3 mt-2 w-auto">
-              <TabsTrigger value="questions" className="text-xs">
+              <TabsTrigger id="questions" className="text-xs">
                 問題構成
               </TabsTrigger>
-              <TabsTrigger value="paper" className="text-xs">
+              <TabsTrigger id="paper" className="text-xs">
                 用紙設定
               </TabsTrigger>
-              <TabsTrigger value="lines" className="text-xs">
+              <TabsTrigger id="lines" className="text-xs">
                 罫線
               </TabsTrigger>
-              <TabsTrigger value="header" className="text-xs">
+              <TabsTrigger id="header" className="text-xs">
                 ヘッダー
               </TabsTrigger>
-              <TabsTrigger value="omr" className="text-xs">
+              <TabsTrigger id="omr" className="text-xs">
                 OMR
                 {omrMarkerWarnings.length > 0 && (
                   <TriangleAlert
@@ -315,7 +315,7 @@ export function AnswerSheetBuilderMainView({
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="questions" className="min-h-0 flex-1">
+            <TabsContent id="questions" className="min-h-0 flex-1">
               <ScrollArea className="h-full">
                 <div className="p-3">
                   <QuestionListEditor
@@ -329,7 +329,7 @@ export function AnswerSheetBuilderMainView({
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="paper" className="min-h-0 flex-1">
+            <TabsContent id="paper" className="min-h-0 flex-1">
               <ScrollArea className="h-full">
                 <div className="space-y-6 p-3">
                   <GlobalSettingsForm
@@ -346,7 +346,7 @@ export function AnswerSheetBuilderMainView({
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="header" className="min-h-0 flex-1">
+            <TabsContent id="header" className="min-h-0 flex-1">
               <ScrollArea className="h-full">
                 <div className="p-3">
                   <HeaderFieldEditor
@@ -361,7 +361,7 @@ export function AnswerSheetBuilderMainView({
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="lines" className="min-h-0 flex-1">
+            <TabsContent id="lines" className="min-h-0 flex-1">
               <ScrollArea className="h-full">
                 <div className="p-3">
                   <LineStylePicker
@@ -379,7 +379,7 @@ export function AnswerSheetBuilderMainView({
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="omr" className="min-h-0 flex-1">
+            <TabsContent id="omr" className="min-h-0 flex-1">
               <ScrollArea className="h-full">
                 <div className="p-3">
                   <OMRMarkerSettings

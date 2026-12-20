@@ -193,22 +193,26 @@ export const RegionTableRow = ({
           </div>
         </td>
         <td className="border border-border px-2 py-1" onClick={stopRowToggle}>
-          {/* Radix の Select はマウスで押すと trigger に focus を渡さない（開いた一覧へ
+          {/* Select はマウスで押すと trigger に focus を渡さない（開いた一覧へ
               移す）ので、onFocus だけでは選択が点かない。開いたときにも点ける */}
           <Select
             value={region.type}
-            onValueChange={(value) => onRegionChange(region.id, "type", value)}
+            onChange={(selectedKey) => {
+              if (selectedKey === null) return
+              onRegionChange(region.id, "type", String(selectedKey))
+            }}
             onOpenChange={(open) => {
               if (open) ensureSelected()
             }}
-            disabled={disabled}
+            isDisabled={disabled}
+            aria-label="種類"
           >
             <SelectTrigger className="w-full" onFocus={ensureSelected}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {Object.values(CROP_REGION_AREA_TYPES).map((type) => (
-                <SelectItem key={type} value={type}>
+                <SelectItem key={type} id={type}>
                   {CROP_REGION_AREA_TYPE_LABELS[type]}
                 </SelectItem>
               ))}
@@ -274,10 +278,8 @@ export const RegionTableRow = ({
             <Button
               variant="ghost"
               size="sm"
-              onClick={(e) => {
-                e.stopPropagation()
-                setOmrExpanded((prev) => !prev)
-              }}
+              // 押下は行（tr）の onClick へ伝わらない（react-aria の press は伝播を止める）
+              onPress={() => setOmrExpanded((prev) => !prev)}
               className={`h-7 gap-1 ${hasOmrConfig ? "text-blue-600" : "text-muted-foreground"}`}
             >
               <ScanLine className="h-3.5 w-3.5" />
@@ -293,10 +295,7 @@ export const RegionTableRow = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete(region.id)
-            }}
+            onPress={() => onDelete(region.id)}
             className="text-destructive hover:text-destructive"
           >
             <Trash className="h-4 w-4" />

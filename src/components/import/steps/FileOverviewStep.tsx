@@ -14,7 +14,6 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Spinner } from "@/components/ui/spinner"
 import type { UseImportWizardReturn } from "@/hooks/import/useImportWizard"
 import type { PreMatchingResult } from "@/types/examArchive.types"
@@ -187,8 +186,8 @@ export function FileOverviewStep({ wizard }: FileOverviewStepProps) {
       {/* 次へボタン */}
       <div className="mt-6 flex justify-center">
         <Button
-          onClick={handleNext}
-          disabled={isLoading}
+          onPress={handleNext}
+          isDisabled={isLoading}
           size="lg"
           className="gap-2 px-8"
         >
@@ -263,18 +262,20 @@ function CategoryOverviewCard({
             </div>
           </div>
           {autoMatched > 0 && (
-            <Collapsible open={isExpanded} onOpenChange={onToggle}>
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1">
-                  <span className="text-xs">詳細</span>
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform ${
-                      isExpanded ? "rotate-180" : ""
-                    }`}
-                  />
-                </Button>
-              </CollapsibleTrigger>
-            </Collapsible>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1"
+              aria-expanded={isExpanded}
+              onPress={onToggle}
+            >
+              <span className="text-xs">詳細</span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${
+                  isExpanded ? "rotate-180" : ""
+                }`}
+              />
+            </Button>
           )}
         </div>
 

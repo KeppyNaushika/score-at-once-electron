@@ -1,7 +1,7 @@
 "use client"
 
+import { ButtonShowingUnavailableReason } from "@/components/common/ButtonShowingUnavailableReason"
 import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
-import { Button } from "@/components/ui/button"
 import { useScoringStatusColors } from "@/hooks/07-score-at-once/useScoringStatusColors"
 import { scoringCommandIdOf } from "@/lib/scoringKeybindings"
 import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
@@ -39,7 +39,7 @@ export function KeyboardScoringButtons({
       ).map((button) => {
         const Icon = button.icon
         const statusType = STATUS_MAP[button.status]
-        const keyBinding = keyBindings[scoringCommandIdOf(statusType)] || "?"
+        const keyBinding = keyBindings[scoringCommandIdOf(statusType)]
         const colors = scoringColors[statusType]
         return (
           <ShortcutTooltip
@@ -47,25 +47,29 @@ export function KeyboardScoringButtons({
             description={button.description}
             keys={[formatKeyForDisplay(keyBinding)]}
           >
-            <Button
+            {/* 答案を選んでいないときも押せるままにし、押したら理由を出す（無効にすると
+                フォーカスできず、キーを見せるツールチップも付けられない） */}
+            <ButtonShowingUnavailableReason
+              unavailableReason={
+                selectedAnswersCount === 0
+                  ? "採点する答案を選んでください"
+                  : null
+              }
               variant="outline"
               size="sm"
               className={`flex h-12 flex-col gap-1 border-2 ${
-                selectedAnswersCount === 0
-                  ? "cursor-not-allowed opacity-50"
-                  : "hover:opacity-80"
+                selectedAnswersCount === 0 ? "" : "hover:opacity-80"
               }`}
               style={{
                 backgroundColor: colors.bg,
                 color: colors.text,
                 borderColor: colors.bg,
               }}
-              onClick={() => onScore(button.status)}
-              disabled={selectedAnswersCount === 0}
+              onPress={() => onScore(button.status)}
             >
               <Icon className="h-4 w-4" />
               <div className="text-xs">{button.label}</div>
-            </Button>
+            </ButtonShowingUnavailableReason>
           </ShortcutTooltip>
         )
       })}

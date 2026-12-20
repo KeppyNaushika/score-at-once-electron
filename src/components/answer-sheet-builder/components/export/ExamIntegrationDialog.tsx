@@ -5,7 +5,6 @@ import { FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -33,68 +32,66 @@ export function ExamIntegrationDialog({
   const { convertToExam, isConverting } = useExamIntegration()
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>試験に変換</DialogTitle>
-          <DialogDescription>
-            この解答用紙から試験を作成します。
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog isOpen={open} onOpenChange={onOpenChange} className="max-w-md">
+      <DialogHeader>
+        <DialogTitle>試験に変換</DialogTitle>
+        <DialogDescription>
+          この解答用紙から試験を作成します。
+        </DialogDescription>
+      </DialogHeader>
 
-        <div className="space-y-3 py-3">
-          <div className="space-y-2 rounded-md border p-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">試験名</span>
-              <span className="font-medium">{definition.name}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">用紙</span>
-              <span>
-                {definition.settings.paperSize}{" "}
-                {definition.settings.orientation === "portrait" ? "縦" : "横"}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">設問数</span>
-              <span>{questionCount}問</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">合計配点</span>
-              <span>{totalPoints}点</span>
-            </div>
+      <div className="space-y-3 py-3">
+        <div className="space-y-2 rounded-md border p-3">
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">試験名</span>
+            <span className="font-medium">{definition.name}</span>
           </div>
-
-          <div className="space-y-1 text-xs text-muted-foreground">
-            <p>以下が自動作成されます:</p>
-            <ul className="list-disc space-y-0.5 pl-4">
-              <li>模範解答画像（PNG）</li>
-              <li>採点領域 × {questionCount}件</li>
-              <li>配点設定</li>
-            </ul>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">用紙</span>
+            <span>
+              {definition.settings.paperSize}{" "}
+              {definition.settings.orientation === "portrait" ? "縦" : "横"}
+            </span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">設問数</span>
+            <span>{questionCount}問</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">合計配点</span>
+            <span>{totalPoints}点</span>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isConverting}
-          >
-            キャンセル
-          </Button>
-          <Button
-            onClick={() => {
-              convertToExam(definition)
-              onOpenChange(false)
-            }}
-            disabled={isConverting}
-          >
-            <FolderOpen className="mr-2 h-4 w-4" />
-            {isConverting ? "変換中..." : "試験作成"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>以下が自動作成されます:</p>
+          <ul className="list-disc space-y-0.5 pl-4">
+            <li>模範解答画像（PNG）</li>
+            <li>採点領域 × {questionCount}件</li>
+            <li>配点設定</li>
+          </ul>
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button
+          variant="outline"
+          onPress={() => onOpenChange(false)}
+          isDisabled={isConverting}
+        >
+          キャンセル
+        </Button>
+        <Button
+          onPress={() => {
+            convertToExam(definition)
+            onOpenChange(false)
+          }}
+          isDisabled={isConverting}
+        >
+          <FolderOpen className="mr-2 h-4 w-4" />
+          {isConverting ? "変換中..." : "試験作成"}
+        </Button>
+      </DialogFooter>
     </Dialog>
   )
 }

@@ -7,7 +7,6 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -58,17 +57,16 @@ export function AiQuestionImageCropDialog(
 ) {
   return (
     <Dialog
-      open={props.source !== null}
+      isOpen={props.source !== null}
       onOpenChange={(open) => {
         if (!open && !props.isSaving) props.onSkip()
       }}
+      className="max-h-[95vh] max-w-4xl overflow-y-auto"
     >
-      <DialogContent className="max-h-[95vh] max-w-4xl overflow-y-auto">
-        {props.source && (
-          // 画像が替わるたびに範囲を全体へ戻す
-          <CropForm key={props.source.key} {...props} source={props.source} />
-        )}
-      </DialogContent>
+      {props.source && (
+        // 画像が替わるたびに範囲を全体へ戻す
+        <CropForm key={props.source.key} {...props} source={props.source} />
+      )}
     </Dialog>
   )
 }
@@ -201,16 +199,16 @@ function CropForm({
       <DialogFooter className="gap-2 sm:justify-between">
         <Button
           variant="outline"
-          onClick={() => setSelection(WHOLE_IMAGE_SELECTION)}
-          disabled={isWholeImage(selection)}
+          onPress={() => setSelection(WHOLE_IMAGE_SELECTION)}
+          isDisabled={isWholeImage(selection)}
         >
           全体を選ぶ
         </Button>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={onSkip} disabled={isSaving}>
+          <Button variant="outline" onPress={onSkip} isDisabled={isSaving}>
             {remainingCount > 0 ? "この画像を飛ばす" : "やめる"}
           </Button>
-          <Button onClick={() => void handleConfirm()} disabled={!canConfirm}>
+          <Button onPress={() => void handleConfirm()} isDisabled={!canConfirm}>
             {source.replaceIndex === null ? "取り込む" : "切り出して置き換える"}
           </Button>
         </div>

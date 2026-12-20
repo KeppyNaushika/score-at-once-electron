@@ -5,7 +5,6 @@ import { Rabbit, RotateCcw, Turtle } from "lucide-react"
 import { useCallback } from "react"
 import { toast } from "sonner"
 
-import { WithTooltip } from "@/components/common/WithTooltip"
 import { Button } from "@/components/ui/button"
 import { ColorPicker } from "@/components/ui/color-picker"
 import { Label } from "@/components/ui/label"
@@ -211,12 +210,13 @@ export function DisplaySettingsSection() {
                 </Label>
                 <Select
                   value={clickScoringConfig[clickCount]}
-                  onValueChange={(value) =>
+                  onChange={(selectedKey) =>
                     handleClickActionChange(
                       clickCount,
-                      toClickScoringAction(value)
+                      toClickScoringAction(String(selectedKey))
                     )
                   }
+                  aria-label={labels[clickCount]}
                 >
                   <SelectTrigger size="sm" className="flex-1">
                     <SelectValue />
@@ -225,7 +225,7 @@ export function DisplaySettingsSection() {
                     {actionOptions.map((actionOption) => (
                       <SelectItem
                         key={actionOption.value}
-                        value={actionOption.value}
+                        id={actionOption.value}
                       >
                         {actionOption.label}
                       </SelectItem>
@@ -245,9 +245,10 @@ export function DisplaySettingsSection() {
               </span>
               <Slider
                 {...debounceMsSlider.sliderProps}
+                aria-label="クリック判定の待ち時間"
                 className="flex-1"
-                min={100}
-                max={800}
+                minValue={100}
+                maxValue={800}
                 step={50}
               />
               <span className="shrink-0 text-muted-foreground" title="遅い">
@@ -273,11 +274,13 @@ export function DisplaySettingsSection() {
         <div className="flex items-center gap-3">
           {/* プリセット色 */}
           {SELECTION_BORDER_PRESETS.map((color) => (
-            <button
+            <Button
               key={color}
-              onClick={() => handleSelectionBorderColorChange(color)}
+              variant="ghost"
+              onPress={() => handleSelectionBorderColorChange(color)}
+              aria-pressed={selectionBorderColor === color}
               className={cn(
-                "h-8 w-8 rounded-lg border-2 transition-all hover:scale-105",
+                "h-8 w-8 rounded-lg border-2 p-0 transition-all hover:scale-105",
                 selectionBorderColor === color
                   ? "scale-110 border-gray-800 shadow-md"
                   : "border-gray-200 hover:border-gray-300"
@@ -311,7 +314,7 @@ export function DisplaySettingsSection() {
               採点パネル・一覧の背景色を変更できます
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={handleReset}>
+          <Button variant="outline" size="sm" onPress={handleReset}>
             <RotateCcw className="mr-2 h-4 w-4" />
             リセット
           </Button>
@@ -328,17 +331,23 @@ export function DisplaySettingsSection() {
               </span>
             )}
           </Label>
-          <div className="flex flex-wrap gap-2">
+          {/* 説明はタッチでも読めるよう、各プリセットの横に1行で出す */}
+          <div className="space-y-1.5">
             {SCORING_COLOR_PRESETS.map((preset) => (
-              <WithTooltip key={preset.id} content={preset.description}>
+              <div key={preset.id} className="flex items-center gap-3">
                 <Button
                   variant={isPresetSelected(preset.id) ? "default" : "outline"}
+                  aria-pressed={isPresetSelected(preset.id)}
                   size="sm"
-                  onClick={() => handlePresetSelect(preset.id)}
+                  className="w-28 shrink-0"
+                  onPress={() => handlePresetSelect(preset.id)}
                 >
                   {preset.name}
                 </Button>
-              </WithTooltip>
+                <span className="min-w-0 text-xs text-muted-foreground">
+                  {preset.description}
+                </span>
+              </div>
             ))}
           </div>
         </div>

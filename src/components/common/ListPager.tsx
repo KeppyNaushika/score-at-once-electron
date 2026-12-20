@@ -1,7 +1,6 @@
 "use client"
 
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import type { MouseEvent } from "react"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -13,11 +12,7 @@ import {
   PaginationItem,
   PaginationLink,
 } from "@/components/ui/pagination"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { useDialogAutoFocus } from "@/hooks/useDialogAutoFocus"
 import { cn } from "@/lib/utils"
 
@@ -63,7 +58,7 @@ function PageJumpEllipsis({
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [pageText, setPageText] = useState("")
-  const { inputRef, onOpenAutoFocus } = useDialogAutoFocus(isOpen)
+  const { inputRef } = useDialogAutoFocus(isOpen)
 
   const target = Number(pageText)
   const canJump =
@@ -73,8 +68,8 @@ function PageJumpEllipsis({
     target <= pageCount
 
   return (
-    <Popover
-      open={isOpen}
+    <PopoverTrigger
+      isOpen={isOpen}
       onOpenChange={(nextOpen) => {
         setIsOpen(nextOpen)
         // 閉じたら打ちかけを捨てる（次に開いたとき前回の入力が残っていると、
@@ -82,20 +77,10 @@ function PageJumpEllipsis({
         if (!nextOpen) setPageText("")
       }}
     >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label="ページ番号を指定して移動"
-          className="cursor-pointer rounded hover:bg-accent"
-        >
-          <PaginationEllipsis />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="center"
-        className="w-52 p-2"
-        onOpenAutoFocus={onOpenAutoFocus}
-      >
+      <Button variant="ghost" size="icon" aria-label="ページ番号を指定して移動">
+        <PaginationEllipsis />
+      </Button>
+      <Popover placement="bottom" className="w-52 p-2">
         <form
           className="flex items-center gap-1"
           onSubmit={(event) => {
@@ -108,6 +93,7 @@ function PageJumpEllipsis({
         >
           <Input
             ref={inputRef}
+            autoFocus
             value={pageText}
             onChange={(event) => setPageText(event.target.value)}
             inputMode="numeric"
@@ -115,12 +101,12 @@ function PageJumpEllipsis({
             aria-label={`移動先のページ（1〜${pageCount}）`}
             className="h-8 text-sm"
           />
-          <Button type="submit" size="sm" className="h-8" disabled={!canJump}>
+          <Button type="submit" size="sm" className="h-8" isDisabled={!canJump}>
             移動
           </Button>
         </form>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }
 
@@ -134,16 +120,16 @@ interface ListPagerProps {
 /**
  * ページ送り。監査ログと一覧4画面が同じものを使う。
  *
- * 行き先は URL ではなく画面の状態なので、`<a>` の既定の遷移は止める
- * （未保存の確認を挟む `GuardedLink` の経路にも乗せない）。
+ * 行き先は URL ではなく画面の状態なので、`href` を持たせず押したときに状態を変える
+ * （未保存の確認を挟む `GuardedLink` の経路にも乗せない）。端のページでは前へ・次へを
+ * 押せなくする。
  */
 export function ListPager({
   pageNumber,
   pageCount,
   onPageChange,
 }: ListPagerProps) {
-  const goTo = (target: number) => (e: MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault()
+  const goTo = (target: number) => () => {
     if (target < 1 || target > pageCount || target === pageNumber) return
     onPageChange(target)
   }
@@ -156,12 +142,11 @@ export function ListPager({
       <PaginationContent>
         <PaginationItem>
           <PaginationLink
-            href="#"
             aria-label="前のページ"
-            aria-disabled={isFirst}
+            isDisabled={isFirst}
             size="default"
             className={cn("gap-1 px-2.5", isFirst && "opacity-50")}
-            onClick={goTo(pageNumber - 1)}
+            onPress={goTo(pageNumber - 1)}
           >
             <ChevronLeft />
             <span>前へ</span>
@@ -179,10 +164,9 @@ export function ListPager({
           ) : (
             <PaginationItem key={slot.key}>
               <PaginationLink
-                href="#"
                 aria-label={`${slot.pageNumber}ページ目`}
                 isActive={slot.pageNumber === pageNumber}
-                onClick={goTo(slot.pageNumber)}
+                onPress={goTo(slot.pageNumber)}
               >
                 {slot.pageNumber}
               </PaginationLink>
@@ -192,12 +176,11 @@ export function ListPager({
 
         <PaginationItem>
           <PaginationLink
-            href="#"
             aria-label="次のページ"
-            aria-disabled={isLast}
+            isDisabled={isLast}
             size="default"
             className={cn("gap-1 px-2.5", isLast && "opacity-50")}
-            onClick={goTo(pageNumber + 1)}
+            onPress={goTo(pageNumber + 1)}
           >
             <span>次へ</span>
             <ChevronRight />

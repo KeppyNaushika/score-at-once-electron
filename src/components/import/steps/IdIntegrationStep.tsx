@@ -85,8 +85,8 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
           すべての生徒・学級・小計点グループ・採点者が自動的に紐づけられました。
         </p>
         <Button
-          onClick={goToNextStep}
-          disabled={state.isProcessing}
+          onPress={goToNextStep}
+          isDisabled={state.isProcessing}
           size="lg"
           className="px-8"
         >
@@ -112,12 +112,21 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
 
       {/* タブ形式でカテゴリ別に設定 */}
       <Tabs
-        value={activeTab}
-        onValueChange={(v) => setActiveTab(v as CategoryType)}
+        selectedKey={activeTab}
+        onSelectionChange={(key) => {
+          if (
+            key === "student" ||
+            key === "classroom" ||
+            key === "subtotalGroup" ||
+            key === "user"
+          ) {
+            setActiveTab(key)
+          }
+        }}
         className="flex-1"
       >
         <TabsList className="mb-4 grid w-full grid-cols-4">
-          <TabsTrigger value="student" className="gap-2">
+          <TabsTrigger id="student" className="gap-2">
             <Users className="h-4 w-4" />
             生徒
             {hasStudentDecisions && (
@@ -126,7 +135,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="classroom" className="gap-2">
+          <TabsTrigger id="classroom" className="gap-2">
             <School className="h-4 w-4" />
             学級
             {hasClassroomDecisions && (
@@ -135,7 +144,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="subtotalGroup" className="gap-2">
+          <TabsTrigger id="subtotalGroup" className="gap-2">
             <ListTree className="h-4 w-4" />
             小計点グループ
             {hasSubtotalGroupDecisions && (
@@ -144,7 +153,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="user" className="gap-2">
+          <TabsTrigger id="user" className="gap-2">
             <UserCog className="h-4 w-4" />
             採点者
             {hasUserDecisions && (
@@ -156,7 +165,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
         </TabsList>
 
         {/* 生徒タブ */}
-        <TabsContent value="student" className="mt-0">
+        <TabsContent id="student" className="mt-0">
           <StudentIntegrationPanel
             wizard={wizard}
             onStrategyChange={(strategy) =>
@@ -166,7 +175,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
         </TabsContent>
 
         {/* 学級タブ */}
-        <TabsContent value="classroom" className="mt-0">
+        <TabsContent id="classroom" className="mt-0">
           <ClassroomIntegrationPanel
             wizard={wizard}
             onStrategyChange={(strategy) =>
@@ -179,7 +188,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
         </TabsContent>
 
         {/* 小計グループタブ */}
-        <TabsContent value="subtotalGroup" className="mt-0">
+        <TabsContent id="subtotalGroup" className="mt-0">
           <SubtotalGroupIntegrationPanel
             wizard={wizard}
             onStrategyChange={(strategy) =>
@@ -192,7 +201,7 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
         </TabsContent>
 
         {/* 採点者タブ */}
-        <TabsContent value="user" className="mt-0">
+        <TabsContent id="user" className="mt-0">
           <UserIntegrationPanel wizard={wizard} />
         </TabsContent>
       </Tabs>
@@ -205,8 +214,8 @@ export function IdIntegrationStep({ wizard }: IdIntegrationStepProps) {
           </p>
         )}
         <Button
-          onClick={goToNextStep}
-          disabled={state.isProcessing || hasUndecidedSubtotalGroupNoMatch}
+          onPress={goToNextStep}
+          isDisabled={state.isProcessing || hasUndecidedSubtotalGroupNoMatch}
           size="lg"
           className="px-8"
         >

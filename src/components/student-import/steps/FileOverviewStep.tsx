@@ -113,7 +113,7 @@ export function FileOverviewStep({ wizard }: FileOverviewStepProps) {
       </div>
 
       <div className="flex justify-center pt-4">
-        <Button onClick={goToNextStep} className="gap-2">
+        <Button onPress={goToNextStep} className="gap-2">
           次へ
           <ChevronRight className="h-4 w-4" />
         </Button>

@@ -52,7 +52,7 @@ export function AssignmentScopeNotice({
         variant="outline"
         size="sm"
         className="h-5 shrink-0 px-2 text-[10px]"
-        onClick={() => onShowAllChange(!showAll)}
+        onPress={() => onShowAllChange(!showAll)}
       >
         {showAll ? "担当だけに戻す" : "すべて表示"}
       </Button>

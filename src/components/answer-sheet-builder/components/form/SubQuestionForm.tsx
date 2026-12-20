@@ -192,8 +192,9 @@ export function SubQuestionForm({
               枝問配点
             </span>
             <Switch
-              checked={subQuestion.usesBranchPoints !== false}
-              onCheckedChange={(value) => onUpdate({ usesBranchPoints: value })}
+              aria-label="枝問配点"
+              isSelected={subQuestion.usesBranchPoints !== false}
+              onChange={(value) => onUpdate({ usesBranchPoints: value })}
             />
           </div>
         )}
@@ -215,7 +216,7 @@ export function SubQuestionForm({
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-muted-foreground hover:text-primary"
-            onClick={() => actions.addBranchQuestion(subQuestion.id)}
+            onPress={() => actions.addBranchQuestion(subQuestion.id)}
           >
             <GitBranch className="h-3.5 w-3.5" />
           </TooltipButton>
@@ -225,7 +226,7 @@ export function SubQuestionForm({
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-muted-foreground hover:text-destructive"
-            onClick={() => actions.deleteSubQuestion(subQuestion.id)}
+            onPress={() => actions.deleteSubQuestion(subQuestion.id)}
           >
             <Trash className="h-3.5 w-3.5" />
           </TooltipButton>

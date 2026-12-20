@@ -297,10 +297,12 @@ test("09 で変えた出力設定は、07 へ移って戻っても残る", async
   await expect(markUnscored).toBeVisible({ timeout: 30_000 })
   await markDocument(page)
 
-  const before = await markUnscored.getAttribute("aria-checked")
-  await markUnscored.click()
-  await expect(markUnscored).not.toHaveAttribute("aria-checked", before ?? "")
-  const after = await markUnscored.getAttribute("aria-checked")
+  // react-aria の Checkbox は、目に見える枠（label）の中に隠した input を持つ。
+  // 押すのは枠、状態は input の checked で読む
+  const before = await markUnscored.isChecked()
+  await markUnscored.locator("xpath=ancestor::label[1]").click()
+  await expect(markUnscored).toBeChecked({ checked: !before })
+  const after = !before
 
   // 保存の debounce を跨いで 07 へ移る
   await clickWorkflowTab(page, "7. 採点")
@@ -312,7 +314,7 @@ test("09 で変えた出力設定は、07 へ移って戻っても残る", async
 
   await clickWorkflowTab(page, "9. 結果と出力")
   await expect(markUnscored).toBeVisible({ timeout: 30_000 })
-  await expect(markUnscored).toHaveAttribute("aria-checked", after ?? "")
+  await expect(markUnscored).toBeChecked({ checked: after })
   await expectSameDocument(page)
 })
 

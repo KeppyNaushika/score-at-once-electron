@@ -3,7 +3,6 @@ import { Copy, Ellipsis, FileArchive, Trash } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -26,31 +25,29 @@ export function GradeRowMenu({
   onRequestDelete,
 }: GradeRowMenuProps) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={`${grade.name}の操作`}
-        >
-          <Ellipsis className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={onDuplicate}>
+    <DropdownMenuTrigger>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8"
+        aria-label={`${grade.name}の操作`}
+      >
+        <Ellipsis className="h-4 w-4" />
+      </Button>
+      <DropdownMenu placement="bottom end">
+        <DropdownMenuItem onAction={onDuplicate}>
           <Copy />
           複製
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={onUnifiedExport}>
+        <DropdownMenuItem onAction={onUnifiedExport}>
           <FileArchive />
           .sao 書き出し
         </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onClick={onRequestDelete}>
+        <DropdownMenuItem variant="destructive" onAction={onRequestDelete}>
           <Trash />
           削除
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   )
 }

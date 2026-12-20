@@ -5,7 +5,7 @@ import {
   type PreviewModeToggleProps,
 } from "@/components/exams/06-student-answers/student-answer-table/types"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { selectSingleOption } from "@/lib/toggleSelection"
 
 export function PreviewModeToggle({
   previewMode,
@@ -16,21 +16,24 @@ export function PreviewModeToggle({
     <div className="flex items-center gap-2">
       <span className="text-sm text-gray-600">表示:</span>
       <ToggleGroup
-        type="single"
+        selectionMode="single"
+        disallowEmptySelection
         variant="outline"
         size="sm"
-        selectedTone="primary"
-        value={previewMode}
+        selectedKeys={[previewMode]}
         aria-label="表示"
-        onValueChange={ignoreDeselect(PREVIEW_MODES, onPreviewModeChange)}
+        onSelectionChange={selectSingleOption(
+          PREVIEW_MODES,
+          onPreviewModeChange
+        )}
       >
         {/* 項目の横幅は「配置戦略」のトグル（PlacementStrategySelector）とそろえる */}
-        <ToggleGroupItem value="full" className="w-20">
+        <ToggleGroupItem id="full" className="w-20">
           全体
         </ToggleGroupItem>
         <ToggleGroupItem
-          value="name-only"
-          disabled={!hasNameRegion}
+          id="name-only"
+          isDisabled={!hasNameRegion}
           className="w-20"
         >
           {/* 5文字ぶんの幅を80%に縮め、縮めた1文字ぶん（0.5em×2）を余白から詰める */}

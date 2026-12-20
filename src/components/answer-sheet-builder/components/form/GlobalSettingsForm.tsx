@@ -10,10 +10,7 @@ import {
 } from "@/components/ui/select"
 import type {
   GlobalSettings,
-  MajorNumberDisplayMode,
-  Orientation,
   PaperSettings,
-  PaperSize,
 } from "@/types/answerSheetDefinition.types"
 
 import { PAPER_SIZE_OPTIONS } from "../../constants"
@@ -42,15 +39,22 @@ export function GlobalSettingsForm({
         <div>
           <Label className="text-xs">用紙サイズ</Label>
           <Select
+            aria-label="用紙サイズ"
             value={settings.paperSize}
-            onValueChange={(v) => onUpdate({ paperSize: v as PaperSize })}
+            onChange={(key) => {
+              const paperSizeOption = PAPER_SIZE_OPTIONS.find(
+                (option) => option.value === key
+              )
+              if (paperSizeOption)
+                onUpdate({ paperSize: paperSizeOption.value })
+            }}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {PAPER_SIZE_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
+                <SelectItem key={option.value} id={option.value}>
                   {option.label}
                 </SelectItem>
               ))}
@@ -60,49 +64,56 @@ export function GlobalSettingsForm({
         <div>
           <Label className="text-xs">向き</Label>
           <Select
+            aria-label="向き"
             value={settings.orientation}
-            onValueChange={(v) => onUpdate({ orientation: v as Orientation })}
+            onChange={(key) => {
+              if (key === "portrait" || key === "landscape") {
+                onUpdate({ orientation: key })
+              }
+            }}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="portrait">縦</SelectItem>
-              <SelectItem value="landscape">横</SelectItem>
+              <SelectItem id="portrait">縦</SelectItem>
+              <SelectItem id="landscape">横</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div>
           <Label className="text-xs">大問番号</Label>
           <Select
+            aria-label="大問番号"
             value={settings.numberDisplayMode}
-            onValueChange={(v) =>
-              onUpdate({ numberDisplayMode: v as MajorNumberDisplayMode })
-            }
+            onChange={(key) => {
+              if (key === "multirow" || key === "boxed-top") {
+                onUpdate({ numberDisplayMode: key })
+              }
+            }}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="multirow">結合</SelectItem>
-              <SelectItem value="boxed-top">四角</SelectItem>
+              <SelectItem id="multirow">結合</SelectItem>
+              <SelectItem id="boxed-top">四角</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div>
           <Label className="text-xs">書字方向</Label>
           <Select
+            aria-label="書字方向"
             value={settings.verticalLayout ? "vertical" : "horizontal"}
-            onValueChange={(v) =>
-              onUpdate({ verticalLayout: v === "vertical" })
-            }
+            onChange={(key) => onUpdate({ verticalLayout: key === "vertical" })}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="horizontal">横書き</SelectItem>
-              <SelectItem value="vertical">縦書き（国語向け）</SelectItem>
+              <SelectItem id="horizontal">横書き</SelectItem>
+              <SelectItem id="vertical">縦書き（国語向け）</SelectItem>
             </SelectContent>
           </Select>
         </div>

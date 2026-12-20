@@ -5,7 +5,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -42,51 +41,45 @@ export function UnplacedAnswersModal({
   const previewNames = unplacedFileNames.slice(0, NAME_PREVIEW_LIMIT)
   const hiddenCount = unplacedFileNames.length - previewNames.length
 
-  const handleConfirm = () => {
-    onConfirm()
-    onClose()
-  }
-
   return (
-    <AlertDialog open={isOpen} onOpenChange={onClose}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <ConfirmationTitleRow variant="warning">
-            <AlertDialogTitle>置き場のない答案があります</AlertDialogTitle>
-          </ConfirmationTitleRow>
-          <AlertDialogDescription>
-            {`表の空きマスより答案が多いため、${unplacedFileNames.length}件はどのマスにも配置されていません。このまま実行すると、配置済みの${placedCount}件だけがアップロードされ、残りは破棄されます。`}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+    <AlertDialog isOpen={isOpen} onOpenChange={onClose}>
+      <AlertDialogHeader>
+        <ConfirmationTitleRow variant="warning">
+          <AlertDialogTitle>置き場のない答案があります</AlertDialogTitle>
+        </ConfirmationTitleRow>
+        <AlertDialogDescription>
+          {`表の空きマスより答案が多いため、${unplacedFileNames.length}件はどのマスにも配置されていません。このまま実行すると、配置済みの${placedCount}件だけがアップロードされ、残りは破棄されます。`}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
 
-        <div className="space-y-4">
-          <div className="rounded bg-amber-50 p-3 text-amber-900">
-            <p className="text-sm font-medium">
-              アップロードされない答案（{unplacedFileNames.length}件）
-            </p>
-            <ul className="mt-1 list-inside list-disc space-y-0.5 text-sm">
-              {previewNames.map((fileName) => (
-                <li key={fileName} className="truncate">
-                  {fileName}
-                </li>
-              ))}
-              {hiddenCount > 0 && <li>ほか{hiddenCount}件</li>}
-            </ul>
-          </div>
-
-          <p className="text-sm text-gray-600">
-            全て取り込むには、キャンセルして受験生徒か模範解答のページを増やすか、
-            答案を分けてアップロードしてください。
+      <div className="space-y-4">
+        <div className="rounded bg-amber-50 p-3 text-amber-900">
+          <p className="text-sm font-medium">
+            アップロードされない答案（{unplacedFileNames.length}件）
           </p>
+          <ul className="mt-1 list-inside list-disc space-y-0.5 text-sm">
+            {previewNames.map((fileName) => (
+              <li key={fileName} className="truncate">
+                {fileName}
+              </li>
+            ))}
+            {hiddenCount > 0 && <li>ほか{hiddenCount}件</li>}
+          </ul>
         </div>
 
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose}>キャンセル</AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirm}>
-            配置済みの{placedCount}件をアップロード
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+        <p className="text-sm text-gray-600">
+          全て取り込むには、キャンセルして受験生徒か模範解答のページを増やすか、
+          答案を分けてアップロードしてください。
+        </p>
+      </div>
+
+      <AlertDialogFooter>
+        {/* どちらも閉じる口（slot="close"）。閉じると onOpenChange から onClose が呼ばれる */}
+        <AlertDialogCancel>キャンセル</AlertDialogCancel>
+        <AlertDialogAction onPress={onConfirm}>
+          配置済みの{placedCount}件をアップロード
+        </AlertDialogAction>
+      </AlertDialogFooter>
     </AlertDialog>
   )
 }

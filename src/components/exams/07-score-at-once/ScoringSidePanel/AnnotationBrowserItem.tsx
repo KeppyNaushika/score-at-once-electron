@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  ChevronDown,
   Circle,
   Eye,
   Plus,
@@ -11,19 +12,20 @@ import {
 } from "lucide-react"
 
 import { TooltipButton } from "@/components/common/TooltipButton"
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
 import { useScoringAnonymity } from "@/components/exams/07-score-at-once/anonymity/ScoringAnonymityContext"
 import { Button } from "@/components/ui/button"
 import {
   ContextMenu,
-  ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import type { AnnotationWithContext } from "@/types/drawingAnnotation.types"
 
@@ -74,6 +76,33 @@ function getSourceInfo(
   return parts.join(" / ") || "—"
 }
 
+/** 移動先として選べる1件（同じ手書きの出どころの生徒・設問） */
+interface NavigationTarget {
+  annotationId: string
+  examStudentId: string
+  cropRegionId: string
+  studentLabel: string
+  questionLabel: string
+}
+
+/** 移動先の1件の表示（右クリックの一覧と ▾ の一覧で同じ見た目にする） */
+function NavigationTargetLabel({
+  navigationTarget,
+}: {
+  navigationTarget: NavigationTarget
+}) {
+  return (
+    <>
+      {navigationTarget.studentLabel}
+      {navigationTarget.questionLabel && (
+        <span className="text-xs text-gray-400">
+          {navigationTarget.questionLabel}
+        </span>
+      )}
+    </>
+  )
+}
+
 /** 手書きの一覧の1行（種類・説明・出どころ・お気に入り・移動・追加） */
 export function AnnotationBrowserItem({
   item,
@@ -104,6 +133,24 @@ export function AnnotationBrowserItem({
     const name = `${student.lastName}${student.firstName}`
     return withStudentNumber ? `${student.studentNumber} ${name}` : name
   }
+
+  /** 同じ手書きの出どころ（移動先として選べる生徒・設問）。右クリックと ▾ の一覧で同じものを出す */
+  const navigationTargets: NavigationTarget[] = item.allIds.flatMap((id) => {
+    const annotation = allAnnotations.find((candidate) => candidate.id === id)
+    const examStudentId = annotation?.questionScore?.examStudentId
+    const cropRegionId = annotation?.questionScore?.cropRegionId
+    if (!annotation || !examStudentId || !cropRegionId) return []
+    return [
+      {
+        annotationId: annotation.id,
+        examStudentId,
+        cropRegionId,
+        studentLabel:
+          studentLabelOf(annotation, true) ?? examStudentId.slice(0, 8),
+        questionLabel: annotation.questionScore?.cropRegion?.label ?? "",
+      },
+    ]
+  })
 
   return (
     <div
@@ -142,9 +189,15 @@ export function AnnotationBrowserItem({
       )}
 
       {/* 星アイコン */}
-      <button
-        className="shrink-0 text-gray-400 hover:text-yellow-500"
-        onClick={() =>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="shrink-0 text-gray-400 hover:bg-transparent hover:text-yellow-500"
+        aria-label={
+          item.isFavorite ? "お気に入りから外す" : "お気に入りに入れる"
+        }
+        aria-pressed={item.isFavorite}
+        onPress={() =>
           onToggleFavorite(item.representative.id, item.isFavorite)
         }
       >
@@ -154,74 +207,86 @@ export function AnnotationBrowserItem({
             item.isFavorite && "fill-yellow-400 text-yellow-400"
           )}
         />
-      </button>
+      </Button>
 
-      {/* 移動ボタン（左クリック: 代表に移動, 右クリック: 生徒選択メニュー） */}
+      {/* 移動ボタン（押す: 代表に移動。同じ手書きが複数あれば、横の ▾ か右クリックで生徒を選ぶ） */}
       {onNavigateTo &&
         item.representative.questionScore?.examStudentId &&
         item.representative.questionScore?.cropRegionId &&
         (item.count > 1 ? (
-          <ContextMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ContextMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 shrink-0 px-1.5 text-gray-400 hover:text-blue-500"
-                    aria-label="クリック: 移動 / 右クリック: 生徒選択"
-                    onClick={() =>
+          <div className="flex shrink-0 items-center">
+            <ContextMenuTrigger>
+              <TooltipTriggerIgnoringRestoredFocus>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 shrink-0 px-1.5 text-gray-400 hover:text-blue-500"
+                  aria-label="この生徒・設問に移動"
+                  onPress={() =>
+                    onNavigateTo(
+                      item.representative.questionScore!.examStudentId!,
+                      item.representative.questionScore!.cropRegionId!
+                    )
+                  }
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                </Button>
+                <Tooltip>この生徒・設問に移動</Tooltip>
+              </TooltipTriggerIgnoringRestoredFocus>
+              <ContextMenu>
+                {navigationTargets.map((navigationTarget) => (
+                  <ContextMenuItem
+                    key={navigationTarget.annotationId}
+                    id={navigationTarget.annotationId}
+                    textValue={navigationTarget.studentLabel}
+                    onAction={() =>
                       onNavigateTo(
-                        item.representative.questionScore!.examStudentId!,
-                        item.representative.questionScore!.cropRegionId!
+                        navigationTarget.examStudentId,
+                        navigationTarget.cropRegionId
                       )
                     }
                   >
-                    <Eye className="h-3.5 w-3.5" />
-                  </Button>
-                </ContextMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent>
-                クリック: 移動 / 右クリック: 生徒選択
-              </TooltipContent>
-            </Tooltip>
-            <ContextMenuContent>
-              {item.allIds
-                .map((id) =>
-                  allAnnotations.find((annotation) => annotation.id === id)
-                )
-                .filter(
-                  (annotation): annotation is AnnotationWithContext =>
-                    !!annotation?.questionScore?.examStudentId &&
-                    !!annotation?.questionScore?.cropRegionId
-                )
-                .map((annotation) => {
-                  const label =
-                    studentLabelOf(annotation, true) ??
-                    annotation.questionScore!.examStudentId!.slice(0, 8)
-                  const question =
-                    annotation.questionScore!.cropRegion?.label ?? ""
-                  return (
-                    <ContextMenuItem
-                      key={annotation.id}
-                      onClick={() =>
-                        onNavigateTo(
-                          annotation.questionScore!.examStudentId!,
-                          annotation.questionScore!.cropRegionId!
-                        )
-                      }
-                    >
-                      {label}
-                      {question && (
-                        <span className="text-xs text-gray-400">
-                          {question}
-                        </span>
-                      )}
-                    </ContextMenuItem>
-                  )
-                })}
-            </ContextMenuContent>
-          </ContextMenu>
+                    <NavigationTargetLabel
+                      navigationTarget={navigationTarget}
+                    />
+                  </ContextMenuItem>
+                ))}
+              </ContextMenu>
+            </ContextMenuTrigger>
+            {/* 右クリックを知らなくても、タッチでもキーボードでも同じ一覧を開けるようにする */}
+            <DropdownMenuTrigger>
+              <TooltipTriggerIgnoringRestoredFocus>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-4 shrink-0 text-gray-400 hover:text-blue-500"
+                  aria-label="移動先の生徒を選ぶ"
+                >
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+                <Tooltip>移動先の生徒を選ぶ</Tooltip>
+              </TooltipTriggerIgnoringRestoredFocus>
+              <DropdownMenu placement="bottom end" className="w-auto">
+                {navigationTargets.map((navigationTarget) => (
+                  <DropdownMenuItem
+                    key={navigationTarget.annotationId}
+                    id={navigationTarget.annotationId}
+                    textValue={navigationTarget.studentLabel}
+                    onAction={() =>
+                      onNavigateTo(
+                        navigationTarget.examStudentId,
+                        navigationTarget.cropRegionId
+                      )
+                    }
+                  >
+                    <NavigationTargetLabel
+                      navigationTarget={navigationTarget}
+                    />
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenu>
+            </DropdownMenuTrigger>
+          </div>
         ) : (
           <TooltipButton
             label="この生徒・設問に移動"
@@ -229,7 +294,7 @@ export function AnnotationBrowserItem({
             variant="ghost"
             size="sm"
             className="h-6 shrink-0 px-1.5 text-gray-400 hover:text-blue-500"
-            onClick={() =>
+            onPress={() =>
               onNavigateTo(
                 item.representative.questionScore!.examStudentId!,
                 item.representative.questionScore!.cropRegionId!
@@ -245,7 +310,8 @@ export function AnnotationBrowserItem({
         variant="ghost"
         size="sm"
         className="h-6 shrink-0 px-1.5"
-        onClick={() => onAdd(item)}
+        aria-label="この手書きを今の答案に追加"
+        onPress={() => onAdd(item)}
       >
         <Plus className="h-3.5 w-3.5" />
       </Button>

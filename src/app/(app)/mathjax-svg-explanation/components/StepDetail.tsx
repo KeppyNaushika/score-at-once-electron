@@ -53,7 +53,7 @@ export function StepDetail({
           {/* 実行ボタン */}
           <div className="flex gap-2">
             <Button
-              onClick={() => onRunStep(currentStep)}
+              onPress={() => onRunStep(currentStep)}
               className="flex items-center gap-2"
             >
               <Play size={16} />
@@ -62,7 +62,7 @@ export function StepDetail({
             {currentStep < steps.length - 1 && (
               <Button
                 variant="outline"
-                onClick={() => onSelectStep(currentStep + 1)}
+                onPress={() => onSelectStep(currentStep + 1)}
               >
                 次のステップ
                 <ArrowRight size={16} className="ml-2" />

@@ -208,7 +208,7 @@ function renderWizard(
 const clickNext = async (user: ReturnType<typeof userEvent.setup>) =>
   user.click(await screen.findByRole("button", { name: "次へ" }))
 
-/** Radix の Select をキーボードで開き、出た選択肢の名前を返す */
+/** Select をキーボードで開き、出た選択肢の名前を返す */
 async function optionNamesOf(
   user: ReturnType<typeof userEvent.setup>,
   trigger: HTMLElement
@@ -305,14 +305,14 @@ describe("UnifiedArchiveImportWizard", () => {
 
     const studentOptions = await optionNamesOf(
       user,
-      screen.getByRole("combobox", { name: "山田 太郎 (1001)の扱い" })
+      screen.getByRole("button", { name: /山田 太郎 \(1001\)の扱い$/ })
     )
     expect(studentOptions).toContain("取り込まない")
 
     await user.click(screen.getByRole("tab", { name: /ユーザー/ }))
     const userOptions = await optionNamesOf(
       user,
-      await screen.findByRole("combobox", { name: "佐藤（sato）の扱い" })
+      await screen.findByRole("button", { name: /佐藤（sato）の扱い$/ })
     )
     expect(userOptions).toEqual(["同じものとして紐づける", "新しく登録する"])
   })
@@ -327,7 +327,7 @@ describe("UnifiedArchiveImportWizard", () => {
     await screen.findByText("データの紐づけ")
 
     expect(
-      screen.queryByRole("combobox", { name: "山田 太郎 (1001)の id" })
+      screen.queryByRole("button", { name: /山田 太郎 \(1001\)の id$/ })
     ).not.toBeInTheDocument()
     expect(
       screen.getByText(/このPCの id に合わせます/)
@@ -337,7 +337,7 @@ describe("UnifiedArchiveImportWizard", () => {
     expect(await screen.findByText("既存の行に合わせます")).toBeInTheDocument()
     expect(screen.queryByText("採用する id（一括）")).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("combobox", { name: "タグの採用する id" })
+      screen.queryByRole("button", { name: /タグの採用する id$/ })
     ).not.toBeInTheDocument()
     expect(
       screen.getByText(/は版をまたいで同じものかを id で判断できません/)

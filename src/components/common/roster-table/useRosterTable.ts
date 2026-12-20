@@ -173,7 +173,7 @@ export function useRosterTable({
   // 行・チェックボックスのトグル。Shift+クリックは起点の行から押した行までを
   // 押した行の新しい状態に揃える。キーボード（Space）は Shift を伴わないので単独のトグル
   const handleToggleSelection = useCallback(
-    (studentId: string, event: React.MouseEvent) => {
+    (studentId: string, event: { shiftKey: boolean }) => {
       const isTargetSelected = selectedIds.has(studentId)
       const rangeRowIds = event.shiftKey
         ? rosterRowIdsInRange(

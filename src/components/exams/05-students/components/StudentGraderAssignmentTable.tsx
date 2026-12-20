@@ -5,6 +5,14 @@ import { useMutation } from "@tanstack/react-query"
 import { ChevronDown, Users } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { CheckboxCellWithFillHandle } from "@/components/exams/shared/CheckboxCellWithFillHandle"
 import type { FillUpdate } from "@/components/exams/shared/useFillHandleDrag"
 import { useFillHandleDrag } from "@/components/exams/shared/useFillHandleDrag"
@@ -12,20 +20,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import type { ExamClassroomPlacement } from "@/lib/examClassroomPlacement"
 import { setExamStudentAssignmentsMutation } from "@/queries/scoring"
@@ -238,10 +238,13 @@ export function StudentGraderAssignmentTable({
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
         >
-          <Table className="w-auto" style={{ width: "fit-content" }}>
-            <TableHeader>
-              <TableRow>
-                <TableHead
+          <VegaNonReactAriaTable
+            className="w-auto"
+            style={{ width: "fit-content" }}
+          >
+            <VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableRow>
+                <VegaNonReactAriaTableHead
                   className="sticky top-0 left-0 z-30 border-r-2 border-gray-200 bg-white px-2 py-1 text-center"
                   style={{
                     width: "220px",
@@ -250,9 +253,9 @@ export function StudentGraderAssignmentTable({
                   }}
                 >
                   生徒
-                </TableHead>
+                </VegaNonReactAriaTableHead>
                 {graders.map((grader) => (
-                  <TableHead
+                  <VegaNonReactAriaTableHead
                     key={grader.id}
                     className="sticky top-0 z-20 bg-blue-50 px-3 py-1 text-center"
                   >
@@ -263,66 +266,70 @@ export function StudentGraderAssignmentTable({
                       {assignedStudentCountOf(grader)}人
                     </div>
                     {canManage && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-xs"
-                            disabled={isSaving}
-                          >
-                            学級から
-                            <ChevronDown className="ml-1 h-3 w-3" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="center">
-                          <DropdownMenuLabel className="text-xs">
-                            {grader.name}に割り当てる
-                          </DropdownMenuLabel>
-                          {classrooms.length === 0 && (
-                            <DropdownMenuItem disabled>
-                              学級に属する受験生徒がいません
-                            </DropdownMenuItem>
-                          )}
-                          {classrooms.map((classroom) => (
-                            <DropdownMenuItem
-                              key={classroom.id}
-                              onSelect={() =>
-                                setGraderAssignments(
-                                  grader,
-                                  examStudentsOfClassroom(classroom.id),
-                                  true
-                                )
-                              }
-                            >
-                              {classroom.name}
-                              <span className="ml-auto pl-3 text-xs text-muted-foreground">
-                                {examStudentsOfClassroom(classroom.id).length}人
-                              </span>
-                            </DropdownMenuItem>
-                          ))}
+                      <DropdownMenuTrigger>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-xs"
+                          isDisabled={isSaving}
+                        >
+                          学級から
+                          <ChevronDown className="ml-1 h-3 w-3" />
+                        </Button>
+                        <DropdownMenu placement="bottom" className="w-auto">
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel className="text-xs">
+                              {grader.name}に割り当てる
+                            </DropdownMenuLabel>
+                            {classrooms.length === 0 && (
+                              <DropdownMenuItem isDisabled>
+                                学級に属する受験生徒がいません
+                              </DropdownMenuItem>
+                            )}
+                            {classrooms.map((classroom) => (
+                              <DropdownMenuItem
+                                key={classroom.id}
+                                id={classroom.id}
+                                textValue={classroom.name}
+                                onAction={() =>
+                                  setGraderAssignments(
+                                    grader,
+                                    examStudentsOfClassroom(classroom.id),
+                                    true
+                                  )
+                                }
+                              >
+                                {classroom.name}
+                                <span className="ml-auto pl-3 text-xs text-muted-foreground">
+                                  {examStudentsOfClassroom(classroom.id).length}
+                                  人
+                                </span>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuGroup>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            onSelect={() =>
+                            textValue={`${grader.name}への割り当てをすべて解除`}
+                            onAction={() =>
                               setGraderAssignments(grader, examStudents, false)
                             }
                           >
                             {grader.name}への割り当てをすべて解除
                           </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                        </DropdownMenu>
+                      </DropdownMenuTrigger>
                     )}
-                  </TableHead>
+                  </VegaNonReactAriaTableHead>
                 ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+              </VegaNonReactAriaTableRow>
+            </VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableBody>
               {/* 並び順はこの入れ子だけが持つ。添字は塗る範囲の計算にしか渡さない */}
               {examStudents.map((examStudent, rowIndex) => {
                 const rowLabel = rowLabelOf(examStudent)
                 return (
-                  <TableRow key={examStudent.id}>
-                    <TableCell
+                  <VegaNonReactAriaTableRow key={examStudent.id}>
+                    <VegaNonReactAriaTableCell
                       className="sticky left-0 z-10 border-r-2 border-gray-200 bg-white px-2 py-1"
                       style={{
                         width: "220px",
@@ -338,9 +345,9 @@ export function StudentGraderAssignmentTable({
                           {rowLabel.name}
                         </span>
                       </div>
-                    </TableCell>
+                    </VegaNonReactAriaTableCell>
                     {graders.map((grader, colIndex) => (
-                      <TableCell
+                      <VegaNonReactAriaTableCell
                         key={grader.id}
                         className="p-0 text-center"
                         onPointerEnter={() =>
@@ -353,6 +360,7 @@ export function StudentGraderAssignmentTable({
                         }
                       >
                         <CheckboxCellWithFillHandle
+                          checkboxLabel={`${rowLabel.name} の ${grader.name}`}
                           checked={isAssigned(examStudent, grader)}
                           onChange={(checked) =>
                             setGraderAssignments(grader, [examStudent], checked)
@@ -383,13 +391,13 @@ export function StudentGraderAssignmentTable({
                           isInFillRange={isInFillRange(examStudent, grader)}
                           disableFillHandle={!canManage}
                         />
-                      </TableCell>
+                      </VegaNonReactAriaTableCell>
                     ))}
-                  </TableRow>
+                  </VegaNonReactAriaTableRow>
                 )
               })}
-            </TableBody>
-          </Table>
+            </VegaNonReactAriaTableBody>
+          </VegaNonReactAriaTable>
         </div>
       </div>
 

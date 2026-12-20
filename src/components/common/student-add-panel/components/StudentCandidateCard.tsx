@@ -1,5 +1,7 @@
 "use client"
 
+import { useId } from "react"
+
 import type { SelectableStudent } from "@/components/common/student-add-panel/types"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -20,19 +22,23 @@ export function StudentCandidateCard({
   onSelectionChange,
 }: StudentCandidateCardProps) {
   const checkboxId = `add-student-${student.id}`
+  const checkboxLabelId = useId()
   return (
     <Card className="p-3">
       <div className="flex items-center space-x-3">
         <Checkbox
           id={checkboxId}
-          checked={student.isSelected}
-          onCheckedChange={(checked) =>
-            onSelectionChange(student.id, checked === true)
-          }
+          aria-labelledby={checkboxLabelId}
+          isSelected={student.isSelected}
+          onChange={(isSelected) => onSelectionChange(student.id, isSelected)}
         />
         <div className="flex-1">
           <div className="flex items-center justify-between">
-            <label htmlFor={checkboxId} className="cursor-pointer">
+            <label
+              id={checkboxLabelId}
+              htmlFor={checkboxId}
+              className="cursor-pointer"
+            >
               <div className="font-medium">
                 {student.lastName} {student.firstName}
               </div>

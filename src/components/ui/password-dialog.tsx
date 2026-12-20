@@ -6,7 +6,6 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -37,7 +36,7 @@ export function PasswordDialog({
 }: PasswordDialogProps) {
   const [password, setPassword] = useState("")
   const [isShaking, setIsShaking] = useState(false)
-  const { inputRef, onOpenAutoFocus } = useDialogAutoFocus(isOpen)
+  const { inputRef } = useDialogAutoFocus(isOpen)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -84,8 +83,8 @@ export function PasswordDialog({
   }, [error, isFirstAttempt])
 
   // パスワード違いの再試行では、呼び出し側（usePdfPasswordConversion）が
-  // isOpen を true のまま isLoading だけ戻すため Dialog は再マウントされず、
-  // onOpenAutoFocus も再発火しない。入力のクリアは handleSubmit 側で済むので、
+  // isOpen を true のまま isLoading だけ戻すため、開いたときのフォーカス
+  // （useDialogAutoFocus）は再発火しない。入力のクリアは handleSubmit 側で済むので、
   // ここではフォーカスを戻すだけにする。
   useEffect(() => {
     if (isOpen && !isLoading && error && !isFirstAttempt) {
@@ -99,62 +98,68 @@ export function PasswordDialog({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={onOpenAutoFocus}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-amber-600" />
-            PDFパスワード入力
-          </DialogTitle>
-          <DialogDescription>
-            <span className="font-medium">{fileName}</span>{" "}
-            はパスワードで保護されています。
-          </DialogDescription>
-          <p className="mt-1 text-sm text-muted-foreground">
-            パスワードを入力してファイルを読み込んでください。
-          </p>
-        </DialogHeader>
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          handleClose()
+        }
+      }}
+      className="sm:max-w-md"
+    >
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <Lock className="h-5 w-5 text-amber-600" />
+          PDFパスワード入力
+        </DialogTitle>
+        <DialogDescription>
+          <span className="font-medium">{fileName}</span>{" "}
+          はパスワードで保護されています。
+        </DialogDescription>
+        <p className="mt-1 text-sm text-muted-foreground">
+          パスワードを入力してファイルを読み込んでください。
+        </p>
+      </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="pdf-password">パスワード</Label>
-            <Input
-              ref={inputRef}
-              id="pdf-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="PDFのパスワードを入力"
-              disabled={isLoading}
-              className={isShaking ? "animate-pulse border-red-500" : ""}
-              style={{
-                animation: isShaking ? "shake 0.6s ease-in-out" : "none",
-              }}
-            />
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="pdf-password">パスワード</Label>
+          <Input
+            ref={inputRef}
+            id="pdf-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="PDFのパスワードを入力"
+            disabled={isLoading}
+            className={isShaking ? "animate-pulse border-red-500" : ""}
+            style={{
+              animation: isShaking ? "shake 0.6s ease-in-out" : "none",
+            }}
+          />
+        </div>
+
+        {error && !isFirstAttempt && (
+          <div className="flex items-center gap-2 rounded-md bg-red-50 p-3 text-sm text-red-600">
+            <CircleAlert className="h-4 w-4" />
+            パスワードが間違っている可能性があります
           </div>
+        )}
 
-          {error && !isFirstAttempt && (
-            <div className="flex items-center gap-2 rounded-md bg-red-50 p-3 text-sm text-red-600">
-              <CircleAlert className="h-4 w-4" />
-              パスワードが間違っている可能性があります
-            </div>
-          )}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleClose}
-              disabled={isLoading}
-            >
-              キャンセル
-            </Button>
-            <Button type="submit" disabled={!password.trim() || isLoading}>
-              {isLoading ? "処理中..." : "OK"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onPress={handleClose}
+            isDisabled={isLoading}
+          >
+            キャンセル
+          </Button>
+          <Button type="submit" isDisabled={!password.trim() || isLoading}>
+            {isLoading ? "処理中..." : "OK"}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   )
 }

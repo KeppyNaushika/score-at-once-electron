@@ -4,7 +4,7 @@ import { ChevronDown, FileText, Info, RefreshCw } from "lucide-react"
 import { useState } from "react"
 
 import { ImportActionChoice } from "@/components/import/ImportActionChoice"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Collapsible,
@@ -126,16 +126,23 @@ export function ArchiveOverviewStep({
               </li>
             ))}
           </ul>
-          <Collapsible open={showAllTables} onOpenChange={setShowAllTables}>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-1 px-2">
-                <span className="text-xs">
-                  すべての表（{allRowCounts.length}）
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${showAllTables ? "rotate-180" : ""}`}
-                />
-              </Button>
+          <Collapsible
+            isExpanded={showAllTables}
+            onExpandedChange={setShowAllTables}
+          >
+            <CollapsibleTrigger
+              className={buttonVariants({
+                variant: "ghost",
+                size: "sm",
+                className: "gap-1 px-2",
+              })}
+            >
+              <span className="text-xs">
+                すべての表（{allRowCounts.length}）
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${showAllTables ? "rotate-180" : ""}`}
+              />
             </CollapsibleTrigger>
             <CollapsibleContent>
               <ul className="mt-2 grid grid-cols-3 gap-x-4 gap-y-1 text-xs">
@@ -203,7 +210,7 @@ export function ArchiveOverviewStep({
       />
 
       <StepNextButton
-        onClick={() => void goNext()}
+        onPress={() => void goNext()}
         isProcessing={isProcessing}
       />
     </div>

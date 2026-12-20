@@ -5,7 +5,6 @@ import { ChevronLeft, CircleAlert, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -71,78 +70,80 @@ function UnifiedArchiveImportWizardDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(nextOpen) => !nextOpen && handleClose()}>
-      <DialogContent className="flex max-h-[90vh] min-w-4xl flex-col gap-0 p-0">
-        {/* ヘッダー */}
-        <DialogHeader className="border-b bg-muted/30 px-6 py-4">
-          <DialogTitle className="text-xl font-semibold">
-            統合アーカイブ（.sao）の取り込み
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            統合アーカイブを開き、紐づけと衝突を確かめてから取り込みます
-          </DialogDescription>
-          <WizardStepIndicator currentStep={step} />
-        </DialogHeader>
+    <Dialog
+      isOpen
+      onOpenChange={(nextOpen) => !nextOpen && handleClose()}
+      className="flex max-h-[90vh] min-w-4xl flex-col gap-0 p-0 *:data-[slot=dialog]:min-h-0 *:data-[slot=dialog]:flex-1 *:data-[slot=dialog]:flex-col"
+    >
+      {/* ヘッダー */}
+      <DialogHeader className="border-b bg-muted/30 px-6 py-4">
+        <DialogTitle className="text-xl font-semibold">
+          統合アーカイブ（.sao）の取り込み
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          統合アーカイブを開き、紐づけと衝突を確かめてから取り込みます
+        </DialogDescription>
+        <WizardStepIndicator currentStep={step} />
+      </DialogHeader>
 
-        {/* 段の中身 */}
-        <div className="min-h-100 flex-1 overflow-y-auto px-6 py-6">
-          {step === "fileSelect" && <ArchiveFileSelectStep wizard={wizard} />}
-          {step === "overview" && <ArchiveOverviewStep wizard={wizard} />}
-          {step === "match" && <ArchiveMatchStep wizard={wizard} />}
-          {step === "conflict" && <ArchiveConflictStep wizard={wizard} />}
-          {step === "confirm" && <ArchiveConfirmStep wizard={wizard} />}
-          {step === "execute" && (
-            <ArchiveExecuteStep wizard={wizard} onClose={handleClose} />
-          )}
-        </div>
-
-        {/* エラー（非中断。閉じずにその場で直せる）。上に出すと押した直後に中身が下へずれるので、フッターの上に出す */}
-        {error && (
-          <div
-            role="alert"
-            className="mx-6 mb-4 rounded-lg border border-destructive/20 bg-destructive/10 p-4"
-          >
-            <div className="flex items-start gap-3">
-              <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-destructive">エラー</p>
-                <p className="mt-1 text-sm text-destructive/80">{error}</p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={wizard.clearError}
-                aria-label="エラーを閉じる"
-                className="-mt-2 -mr-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+      {/* 段の中身 */}
+      <div className="min-h-100 flex-1 overflow-y-auto px-6 py-6">
+        {step === "fileSelect" && <ArchiveFileSelectStep wizard={wizard} />}
+        {step === "overview" && <ArchiveOverviewStep wizard={wizard} />}
+        {step === "match" && <ArchiveMatchStep wizard={wizard} />}
+        {step === "conflict" && <ArchiveConflictStep wizard={wizard} />}
+        {step === "confirm" && <ArchiveConfirmStep wizard={wizard} />}
+        {step === "execute" && (
+          <ArchiveExecuteStep wizard={wizard} onClose={handleClose} />
         )}
+      </div>
 
-        {/* フッター */}
-        <div className="flex items-center justify-between border-t bg-muted/30 px-6 py-4">
-          <Button
-            variant="ghost"
-            onClick={wizard.goBack}
-            disabled={
-              step === "fileSelect" || step === "execute" || isProcessing
-            }
-            className="gap-2"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            戻る
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleClose}
-            disabled={isProcessing}
-          >
-            {wizard.importOutcome?.kind === "ok" ? "閉じる" : "キャンセル"}
-          </Button>
+      {/* エラー（非中断。閉じずにその場で直せる）。上に出すと押した直後に中身が下へずれるので、フッターの上に出す */}
+      {error && (
+        <div
+          role="alert"
+          className="mx-6 mb-4 rounded-lg border border-destructive/20 bg-destructive/10 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+            <div className="flex-1">
+              <p className="text-sm font-medium text-destructive">エラー</p>
+              <p className="mt-1 text-sm text-destructive/80">{error}</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={wizard.clearError}
+              aria-label="エラーを閉じる"
+              className="-mt-2 -mr-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-      </DialogContent>
+      )}
+
+      {/* フッター */}
+      <div className="flex items-center justify-between border-t bg-muted/30 px-6 py-4">
+        <Button
+          variant="ghost"
+          onPress={wizard.goBack}
+          isDisabled={
+            step === "fileSelect" || step === "execute" || isProcessing
+          }
+          className="gap-2"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          戻る
+        </Button>
+        <Button
+          variant="outline"
+          onPress={handleClose}
+          isDisabled={isProcessing}
+        >
+          {wizard.importOutcome?.kind === "ok" ? "閉じる" : "キャンセル"}
+        </Button>
+      </div>
     </Dialog>
   )
 }

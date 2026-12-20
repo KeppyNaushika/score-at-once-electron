@@ -5,7 +5,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -42,28 +41,26 @@ export function RubricRecalculationDialog({
 }: RubricRecalculationDialogProps) {
   return (
     <AlertDialog
-      open={pending !== null}
+      isOpen={pending !== null}
       onOpenChange={(open) => {
         if (!open) onCancel()
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <ConfirmationTitleRow variant="warning">
-            <AlertDialogTitle>{pending?.title}</AlertDialogTitle>
-          </ConfirmationTitleRow>
-          <AlertDialogDescription>
-            {pending?.description}
-            {pending ? describeRubricRecalculation(pending.summary) : ""}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>キャンセル</AlertDialogCancel>
-          <AlertDialogAction onClick={() => void pending?.proceed()}>
-            {pending?.confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <AlertDialogHeader>
+        <ConfirmationTitleRow variant="warning">
+          <AlertDialogTitle>{pending?.title}</AlertDialogTitle>
+        </ConfirmationTitleRow>
+        <AlertDialogDescription>
+          {pending?.description}
+          {pending ? describeRubricRecalculation(pending.summary) : ""}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>キャンセル</AlertDialogCancel>
+        <AlertDialogAction onPress={() => void pending?.proceed()}>
+          {pending?.confirmLabel}
+        </AlertDialogAction>
+      </AlertDialogFooter>
     </AlertDialog>
   )
 }

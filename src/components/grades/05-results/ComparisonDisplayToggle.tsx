@@ -1,7 +1,7 @@
 "use client"
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { selectSingleOption } from "@/lib/toggleSelection"
 import { GRADE_COMPARISON_DISPLAYS } from "@/lib/userPreferences"
 
 import type { ComparisonDisplay } from "./types"
@@ -26,13 +26,13 @@ export function ComparisonDisplayToggle({
     <div className="flex items-center gap-3">
       <span className="text-sm font-medium">変化の表示</span>
       <ToggleGroup
-        type="single"
+        selectionMode="single"
+        disallowEmptySelection
         variant="outline"
         size="sm"
-        selectedTone="primary"
-        value={display}
+        selectedKeys={[display]}
         aria-label="変化の表示"
-        onValueChange={ignoreDeselect(
+        onSelectionChange={selectSingleOption(
           GRADE_COMPARISON_DISPLAYS,
           onDisplayChange
         )}
@@ -40,7 +40,7 @@ export function ComparisonDisplayToggle({
         {GRADE_COMPARISON_DISPLAYS.map((stepDisplay) => (
           <ToggleGroupItem
             key={stepDisplay}
-            value={stepDisplay}
+            id={stepDisplay}
             className="px-2.5 text-xs"
           >
             {DISPLAY_LABELS[stepDisplay]}

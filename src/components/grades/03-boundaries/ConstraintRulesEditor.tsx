@@ -152,7 +152,7 @@ export function ConstraintRulesEditor({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => handleAdd("consistency")}
+          onPress={() => handleAdd("consistency")}
         >
           ＋ 整合ルール
         </Button>
@@ -160,7 +160,7 @@ export function ConstraintRulesEditor({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => handleAdd("mutual_exclusion")}
+          onPress={() => handleAdd("mutual_exclusion")}
         >
           ＋ 混在禁止
         </Button>
@@ -168,7 +168,7 @@ export function ConstraintRulesEditor({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => handleAdd("expression")}
+          onPress={() => handleAdd("expression")}
         >
           ＋ 上級: 式
         </Button>
@@ -259,8 +259,8 @@ function ConstraintCard({
           className="h-8 w-8 cursor-pointer rounded border"
         />
         <Switch
-          checked={constraint.enabled}
-          onCheckedChange={(checked) => onUpdate({ enabled: checked })}
+          isSelected={constraint.enabled}
+          onChange={(checked) => onUpdate({ enabled: checked })}
           aria-label="有効"
         />
         <Button
@@ -268,7 +268,7 @@ function ConstraintCard({
           variant="ghost"
           size="icon"
           className="h-8 w-8 shrink-0"
-          onClick={onDelete}
+          onPress={onDelete}
           aria-label="削除"
         >
           <Trash className="h-4 w-4" />

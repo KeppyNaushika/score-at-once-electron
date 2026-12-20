@@ -11,7 +11,7 @@ import {
   SquareCheckBig,
   Users,
 } from "lucide-react"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useId, useMemo, useState } from "react"
 
 import { Combobox } from "@/components/common/Combobox"
 import { Button } from "@/components/ui/button"
@@ -48,6 +48,7 @@ interface ExportContainerProps {
 }
 
 export function ExportContainer({ gradeId }: ExportContainerProps) {
+  const studentLabelIdPrefix = useId()
   const {
     data: result = null,
     isPending: loading,
@@ -202,7 +203,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2">
         <p className="text-destructive">{error}</p>
-        <Button variant="outline" onClick={recalculate}>
+        <Button variant="outline" onPress={recalculate}>
           <RefreshCw className="mr-2 h-4 w-4" />
           再計算
         </Button>
@@ -229,7 +230,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
             {result.students.length}名
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={recalculate}>
+        <Button variant="outline" size="sm" onPress={recalculate}>
           <RefreshCw className="mr-2 h-4 w-4" />
           再計算
         </Button>
@@ -241,18 +242,20 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
           {/* ───── 左列: 生徒選択 + プレビュー ───── */}
           <div className="h-full min-h-0">
             <Tabs
-              value={selectionTab}
-              onValueChange={(value) =>
-                setSelectionTab(value as "selection" | "preview")
-              }
+              selectedKey={selectionTab}
+              onSelectionChange={(key) => {
+                if (key === "selection" || key === "preview") {
+                  setSelectionTab(key)
+                }
+              }}
               className="flex h-full flex-col rounded-lg border p-4"
             >
               <TabsList className="mb-2 grid w-full shrink-0 grid-cols-2">
-                <TabsTrigger value="selection" className="gap-1">
+                <TabsTrigger id="selection" className="gap-1">
                   <Users className="h-4 w-4" />
                   生徒選択
                 </TabsTrigger>
-                <TabsTrigger value="preview" className="gap-1">
+                <TabsTrigger id="preview" className="gap-1">
                   <Eye className="h-4 w-4" />
                   プレビュー
                 </TabsTrigger>
@@ -260,7 +263,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
 
               {/* ── 生徒選択タブ ── */}
               <TabsContent
-                value="selection"
+                id="selection"
                 className="mt-0 flex min-h-0 flex-1 flex-col"
               >
                 <div className="mb-2 shrink-0">
@@ -279,15 +282,18 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
                   {classNames.length > 1 && (
                     <Select
                       value={selectedClassroom}
-                      onValueChange={setSelectedClassroom}
+                      onChange={(key) => {
+                        if (key !== null) setSelectedClassroom(String(key))
+                      }}
+                      aria-label="学級"
                     >
                       <SelectTrigger className="h-8 w-32 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__all__">全学級</SelectItem>
+                        <SelectItem id="__all__">全学級</SelectItem>
                         {classNames.map((name) => (
-                          <SelectItem key={name} value={name}>
+                          <SelectItem key={name} id={name}>
                             {name}
                           </SelectItem>
                         ))}
@@ -299,7 +305,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
                       variant="outline"
                       size="sm"
                       className="h-8 text-xs"
-                      onClick={selectAllFiltered}
+                      onPress={selectAllFiltered}
                     >
                       <SquareCheckBig className="mr-1 h-3 w-3" />
                       全選択
@@ -308,7 +314,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
                       variant="outline"
                       size="sm"
                       className="h-8 text-xs"
-                      onClick={deselectAllFiltered}
+                      onPress={deselectAllFiltered}
                     >
                       <Square className="mr-1 h-3 w-3" />
                       全解除
@@ -333,13 +339,13 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
                       >
                         <Checkbox
                           id={`student-${student.studentId}`}
-                          checked={selectedStudents.has(student.studentId)}
-                          onCheckedChange={() =>
-                            toggleStudent(student.studentId)
-                          }
+                          aria-labelledby={`${studentLabelIdPrefix}-${student.studentId}`}
+                          isSelected={selectedStudents.has(student.studentId)}
+                          onChange={() => toggleStudent(student.studentId)}
                           className="h-4 w-4"
                         />
                         <Label
+                          id={`${studentLabelIdPrefix}-${student.studentId}`}
                           htmlFor={`student-${student.studentId}`}
                           className="flex-1 cursor-pointer"
                         >
@@ -369,7 +375,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
 
               {/* ── プレビュータブ ── */}
               <TabsContent
-                value="preview"
+                id="preview"
                 className="mt-0 flex min-h-0 flex-1 flex-col"
               >
                 {exportTab === "excel" ? (
@@ -421,21 +427,23 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
           <div className="h-full min-h-0 overflow-y-auto">
             <div className="rounded-lg border p-4">
               <Tabs
-                value={exportTab}
-                onValueChange={(value) =>
-                  setExportTab(value as GradeExportTabType)
-                }
+                selectedKey={exportTab}
+                onSelectionChange={(key) => {
+                  if (key === "excel" || key === "individual-report") {
+                    setExportTab(key)
+                  }
+                }}
               >
                 <TabsList className="mb-4 w-full">
                   <TabsTrigger
-                    value={"excel" satisfies GradeExportTabType}
+                    id={"excel" satisfies GradeExportTabType}
                     className="flex-1"
                   >
                     <FileSpreadsheet className="mr-1.5 h-4 w-4" />
                     Excel出力
                   </TabsTrigger>
                   <TabsTrigger
-                    value={"individual-report" satisfies GradeExportTabType}
+                    id={"individual-report" satisfies GradeExportTabType}
                     className="flex-1"
                   >
                     <FileText className="mr-1.5 h-4 w-4" />
@@ -444,7 +452,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
                 </TabsList>
 
                 <TabsContent
-                  value={"excel" satisfies GradeExportTabType}
+                  id={"excel" satisfies GradeExportTabType}
                   className="mt-0"
                 >
                   <ExcelExportTab
@@ -460,7 +468,7 @@ export function ExportContainer({ gradeId }: ExportContainerProps) {
                 </TabsContent>
 
                 <TabsContent
-                  value={"individual-report" satisfies GradeExportTabType}
+                  id={"individual-report" satisfies GradeExportTabType}
                   className="mt-0"
                 >
                   <IndividualReportTab

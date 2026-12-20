@@ -14,6 +14,7 @@ import {
 import type { ComponentType } from "react"
 
 import type { CropRegionArea } from "@/components/exams/02-template/types"
+import { Button } from "@/components/ui/button"
 import { CROP_REGION_AREA_TYPE_LABELS } from "@/lib/cropRegionAreaTypeLabels"
 import { toCropRegionAreaType } from "@/types/cropRegionAreaType.types"
 
@@ -74,20 +75,21 @@ const CropRegionList = ({
                 CROP_REGION_AREA_TYPE_LABELS[toCropRegionAreaType(area.type)]
 
               return (
-                <button
+                <Button
                   key={area.id}
-                  type="button"
-                  onClick={() => onSelectArea(area.id)}
-                  disabled={disabled}
-                  className={`w-full rounded-md border px-2 py-1.5 text-left transition-all hover:shadow-md ${
+                  variant="ghost"
+                  onPress={() => onSelectArea(area.id)}
+                  isDisabled={disabled}
+                  aria-pressed={isSelected}
+                  className={`block h-auto w-full rounded-md border px-2 py-1.5 text-left font-normal whitespace-normal transition-all hover:shadow-md ${
                     isSelected
-                      ? "border-primary bg-primary text-primary-foreground shadow-lg"
+                      ? "border-primary bg-primary text-primary-foreground shadow-lg hover:bg-primary hover:text-primary-foreground"
                       : "border-border bg-background hover:bg-accent"
                   }`}
                 >
                   <div className="flex items-center space-x-2">
                     <IconComponent
-                      className={`h-3.5 w-3.5 shrink-0 ${
+                      className={`size-3.5 shrink-0 ${
                         isSelected
                           ? "text-primary-foreground"
                           : "text-muted-foreground"
@@ -109,7 +111,7 @@ const CropRegionList = ({
                     位置: {(area.x * 100).toFixed(0)}%,{" "}
                     {(area.y * 100).toFixed(0)}%
                   </div>
-                </button>
+                </Button>
               )
             })}
           </div>

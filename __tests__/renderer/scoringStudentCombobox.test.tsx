@@ -3,7 +3,7 @@
  * 個別採点の受験者の切り替え（Combobox）と、採点キーの関係の検査。
  *
  * - Combobox の絞り込み欄で打った文字は採点にならない（`ShortcutProvider` は
- *   フォーカスが input にあると採点キーを止める。cmdk の欄も input であることを固定する）
+ *   フォーカスが input にあると採点キーを止める。絞り込み欄も input であることを固定する）
  * - 選んで閉じるとフォーカスはボタンへ戻り、採点キーはまた効く
  * - 受験者は読み（カナ）でも探せる（ひらがなで打ってもカタカナの読みに当たる）
  */
@@ -135,8 +135,12 @@ async function renderPanel() {
   })
 }
 
+/** 受験者を切り替えるボタン（今の受験者の名前が出ている） */
+const studentButton = () =>
+  screen.getByRole("button", { name: "山田 太郎 (1001)" })
+
 beforeAll(() => {
-  // cmdk は選択中の項目を scrollIntoView する。jsdom は持たない
+  // 一覧は今いる項目を scrollIntoView する。jsdom は持たない
   Element.prototype.scrollIntoView = () => {}
 })
 
@@ -162,7 +166,7 @@ describe("個別採点の受験者の切り替え", () => {
     const user = userEvent.setup()
     await renderPanel()
 
-    await user.click(screen.getByRole("combobox"))
+    await user.click(studentButton())
     const searchInput = screen.getByPlaceholderText("氏名・番号・カナで検索")
     expect(searchInput).toHaveFocus()
 
@@ -176,8 +180,9 @@ describe("個別採点の受験者の切り替え", () => {
     await user.keyboard("佐藤{Enter}")
     expect(changeStudent).toHaveBeenCalledWith("exam-student-2")
 
-    // 閉じたらボタンへ戻り、採点キーはまた効く
-    expect(screen.getByRole("combobox")).toHaveFocus()
+    // 閉じたらボタンへ戻り、採点キーはまた効く（react-aria はフォーカスを
+    // requestAnimationFrame で戻す）
+    await waitFor(() => expect(studentButton()).toHaveFocus())
     await user.keyboard("e")
     expect(scoreCorrect).toHaveBeenCalledTimes(1)
   })
@@ -186,9 +191,9 @@ describe("個別採点の受験者の切り替え", () => {
     const user = userEvent.setup()
     await renderPanel()
 
-    await user.click(screen.getByRole("combobox"))
+    await user.click(studentButton())
     await user.keyboard("{Escape}")
-    expect(screen.getByRole("combobox")).toHaveFocus()
+    await waitFor(() => expect(studentButton()).toHaveFocus())
 
     await user.keyboard("e")
     expect(scoreCorrect).toHaveBeenCalledTimes(1)
@@ -198,7 +203,7 @@ describe("個別採点の受験者の切り替え", () => {
     const user = userEvent.setup()
     await renderPanel()
 
-    await user.click(screen.getByRole("combobox"))
+    await user.click(studentButton())
     await user.keyboard("はなこ{Enter}")
     expect(changeStudent).toHaveBeenCalledWith("exam-student-2")
   })

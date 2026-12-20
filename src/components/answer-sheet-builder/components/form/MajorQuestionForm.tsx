@@ -97,7 +97,7 @@ export function MajorQuestionForm({
           variant="ghost"
           size="icon"
           className="h-6 w-6 shrink-0"
-          onClick={() => setIsOpen(!isOpen)}
+          onPress={() => setIsOpen(!isOpen)}
         >
           {isOpen ? (
             <ChevronDown className="h-4 w-4" />
@@ -124,7 +124,7 @@ export function MajorQuestionForm({
               variant="outline"
               size="sm"
               className="h-7 text-xs"
-              onClick={() => actions.addSubQuestion(majorQuestion.id)}
+              onPress={() => actions.addSubQuestion(majorQuestion.id)}
             >
               <Plus className="mr-1 h-3 w-3" />
               小問
@@ -137,8 +137,8 @@ export function MajorQuestionForm({
               variant="ghost"
               size="icon"
               className="h-7 w-7 text-muted-foreground"
-              onClick={onMoveUp}
-              disabled={!onMoveUp}
+              onPress={onMoveUp}
+              isDisabled={!onMoveUp}
             >
               <ChevronUp className="h-3.5 w-3.5" />
             </TooltipButton>
@@ -149,8 +149,8 @@ export function MajorQuestionForm({
               variant="ghost"
               size="icon"
               className="h-7 w-7 text-muted-foreground"
-              onClick={onMoveDown}
-              disabled={!onMoveDown}
+              onPress={onMoveDown}
+              isDisabled={!onMoveDown}
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </TooltipButton>
@@ -161,7 +161,7 @@ export function MajorQuestionForm({
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-muted-foreground hover:text-destructive"
-            onClick={() => actions.deleteMajorQuestion(majorQuestion.id)}
+            onPress={() => actions.deleteMajorQuestion(majorQuestion.id)}
           >
             <Trash className="h-3.5 w-3.5" />
           </TooltipButton>

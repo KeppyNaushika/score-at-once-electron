@@ -81,21 +81,23 @@ export function GradeExcelPreview({
   return (
     <div className="flex h-full flex-col">
       <Tabs
-        value={sheetTab}
-        onValueChange={(value) => setSheetTab(value as "result" | "detail")}
+        selectedKey={sheetTab}
+        onSelectionChange={(key) => {
+          if (key === "result" || key === "detail") setSheetTab(key)
+        }}
         className="flex flex-1 flex-col"
       >
         <TabsList className="mb-1 grid w-full grid-cols-2">
-          <TabsTrigger value="result" className="text-xs">
+          <TabsTrigger id="result" className="text-xs">
             成績一覧
           </TabsTrigger>
-          <TabsTrigger value="detail" className="text-xs">
+          <TabsTrigger id="detail" className="text-xs">
             詳細
           </TabsTrigger>
         </TabsList>
 
         {/* ── 成績一覧シート ── */}
-        <TabsContent value="result" className="mt-0 flex-1 overflow-auto">
+        <TabsContent id="result" className="mt-0 flex-1 overflow-auto">
           <table className="w-full border-collapse text-[10px]">
             <thead className="sticky top-0 bg-muted">
               <tr>
@@ -183,7 +185,7 @@ export function GradeExcelPreview({
         </TabsContent>
 
         {/* ── 詳細シート ── */}
-        <TabsContent value="detail" className="mt-0 flex-1 overflow-auto">
+        <TabsContent id="detail" className="mt-0 flex-1 overflow-auto">
           <table className="w-full border-collapse text-[10px]">
             <thead className="sticky top-0 bg-muted">
               <tr>

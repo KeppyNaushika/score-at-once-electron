@@ -90,12 +90,17 @@ export function AiChatConfirmationGroup({
           {question.cropRegion.label}
         </p>
         {confirmations.length > 1 ? (
-          <Tabs value={activeId} onValueChange={setActiveId}>
+          <Tabs
+            selectedKey={activeId}
+            onSelectionChange={(selectedKey) =>
+              setActiveId(String(selectedKey))
+            }
+          >
             <TabsList className="h-auto flex-wrap">
               {confirmations.map((confirmation) => (
                 <TabsTrigger
                   key={confirmation.id}
-                  value={confirmation.id}
+                  id={confirmation.id}
                   className="gap-1"
                 >
                   {isConfirmationAnswered(confirmation) && (
@@ -106,7 +111,7 @@ export function AiChatConfirmationGroup({
               ))}
             </TabsList>
             {confirmations.map((confirmation) => (
-              <TabsContent key={confirmation.id} value={confirmation.id}>
+              <TabsContent key={confirmation.id} id={confirmation.id}>
                 {body(confirmation)}
               </TabsContent>
             ))}

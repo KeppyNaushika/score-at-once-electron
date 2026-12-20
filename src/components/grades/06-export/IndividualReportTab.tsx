@@ -351,8 +351,8 @@ export function IndividualReportTab({
       {/* 印刷ボタン */}
       <div className="space-y-2 border-t pt-4">
         <Button
-          onClick={handlePrint}
-          disabled={
+          onPress={handlePrint}
+          isDisabled={
             openPrintDialog.isPending ||
             waitsForComparisons ||
             selectedStudentIds.length === 0

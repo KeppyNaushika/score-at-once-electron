@@ -6,7 +6,7 @@ import {
   MEMBERSHIP_STATUS_FILTERS,
   type MembershipStatusFilter,
 } from "@/lib/membership"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { isOneOf } from "@/types/stringUnion"
 
 interface MembershipStatusToggleProps {
   statusFilter: MembershipStatusFilter
@@ -20,20 +20,25 @@ export function MembershipStatusToggle({
 }: MembershipStatusToggleProps) {
   return (
     <ToggleGroup
-      type="single"
+      selectionMode="single"
+      disallowEmptySelection
       variant="outline"
       size="sm"
-      value={statusFilter}
+      selectedKeys={[statusFilter]}
       aria-label="在籍状況で絞り込む"
-      onValueChange={ignoreDeselect(
-        MEMBERSHIP_STATUS_FILTERS,
-        onStatusFilterChange
-      )}
+      onSelectionChange={(selectedKeys) => {
+        selectedKeys.forEach((selectedKey) => {
+          const selectedStatusFilter = String(selectedKey)
+          if (isOneOf(MEMBERSHIP_STATUS_FILTERS, selectedStatusFilter)) {
+            onStatusFilterChange(selectedStatusFilter)
+          }
+        })
+      }}
     >
       {MEMBERSHIP_STATUS_FILTER_OPTIONS.map((filterOption) => (
         <ToggleGroupItem
           key={filterOption.statusFilter}
-          value={filterOption.statusFilter}
+          id={filterOption.statusFilter}
           className="px-3"
         >
           {filterOption.label}

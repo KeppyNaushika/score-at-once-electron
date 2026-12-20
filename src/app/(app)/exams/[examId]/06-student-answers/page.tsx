@@ -168,20 +168,23 @@ export default function StudentAnswersPage() {
               ? `すべての生徒を表示しています（自分の担当は${assignedStudentCount}/${loadedStudents.length}人）`
               : `自分の担当の生徒だけ表示しています（${assignedStudentCount}/${loadedStudents.length}人）`}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-6 px-2 text-xs"
-            disabled={isDirty}
+          <span
             title={
               isDirty
                 ? "未アップロードの画像や未反映の変更があるあいだは切り替えられません"
                 : undefined
             }
-            onClick={() => setShowAllAssignments(!showAllAssignments)}
           >
-            {showAllAssignments ? "担当だけに戻す" : "すべて表示"}
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-6 px-2 text-xs"
+              isDisabled={isDirty}
+              onPress={() => setShowAllAssignments(!showAllAssignments)}
+            >
+              {showAllAssignments ? "担当だけに戻す" : "すべて表示"}
+            </Button>
+          </span>
         </div>
       )}
       {/*
@@ -192,7 +195,7 @@ export default function StudentAnswersPage() {
         <div className="flex justify-end border-b px-3 py-2">
           <Button
             variant="default"
-            onClick={openConfirmModal}
+            onPress={openConfirmModal}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
           >
             <FilePen className="h-4 w-4" />

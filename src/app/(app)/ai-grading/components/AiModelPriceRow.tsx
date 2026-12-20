@@ -5,10 +5,13 @@ import { Trash } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import {
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { TableCell, TableRow } from "@/components/ui/table"
 import type { AiModelPrice } from "@/electron-src/lib/aiGrading/providerCredentialStore"
 import type { GradingProviderId } from "@/electron-src/lib/aiGrading/providers/types"
 import {
@@ -59,8 +62,8 @@ export function AiModelPriceRow({
   }
 
   return (
-    <TableRow>
-      <TableCell className="font-mono text-xs">
+    <VegaNonReactAriaTableRow>
+      <VegaNonReactAriaTableCell className="font-mono text-xs">
         <div className="flex flex-wrap items-center gap-2">
           {model}
           {modelPrice === null && (
@@ -69,9 +72,9 @@ export function AiModelPriceRow({
             </Badge>
           )}
         </div>
-      </TableCell>
+      </VegaNonReactAriaTableCell>
       {PRICE_FIELD_KEYS.map((key) => (
-        <TableCell key={key}>
+        <VegaNonReactAriaTableCell key={key}>
           <Input
             type="number"
             min={0}
@@ -92,16 +95,16 @@ export function AiModelPriceRow({
             }}
             className="h-8 w-24 text-right tabular-nums"
           />
-        </TableCell>
+        </VegaNonReactAriaTableCell>
       ))}
-      <TableCell>
+      <VegaNonReactAriaTableCell>
         <div className="flex items-center gap-1">
           <Button
             type="button"
             size="sm"
             variant={isDirty ? "default" : "outline"}
-            disabled={!isDirty || setPrices.isPending}
-            onClick={handleSave}
+            isDisabled={!isDirty || setPrices.isPending}
+            onPress={handleSave}
           >
             保存
           </Button>
@@ -111,14 +114,14 @@ export function AiModelPriceRow({
               size="icon"
               variant="ghost"
               aria-label={`${model} の単価を消す`}
-              disabled={removePrice.isPending}
-              onClick={() => removePrice.mutate({ provider, model })}
+              isDisabled={removePrice.isPending}
+              onPress={() => removePrice.mutate({ provider, model })}
             >
               <Trash className="h-4 w-4" />
             </Button>
           )}
         </div>
-      </TableCell>
-    </TableRow>
+      </VegaNonReactAriaTableCell>
+    </VegaNonReactAriaTableRow>
   )
 }

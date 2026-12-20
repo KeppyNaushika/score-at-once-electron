@@ -68,7 +68,7 @@ export function AiPolicyList({ policies }: AiPolicyListProps) {
                     variant="ghost"
                     size="icon"
                     aria-label={`「${policy.text}」を編集`}
-                    onClick={() =>
+                    onPress={() =>
                       setEditing({ policyId: policy.id, text: policy.text })
                     }
                   >
@@ -78,7 +78,7 @@ export function AiPolicyList({ policies }: AiPolicyListProps) {
                     variant="ghost"
                     size="icon"
                     aria-label={`「${policy.text}」を削除`}
-                    onClick={() => deletePolicy.mutate(policy.id)}
+                    onPress={() => deletePolicy.mutate(policy.id)}
                   >
                     <Trash2 className="size-4" />
                   </Button>

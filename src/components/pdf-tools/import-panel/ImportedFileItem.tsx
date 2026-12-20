@@ -80,10 +80,11 @@ export default function ImportedFileItem({
   const selectedCount = file.selectedPages.size
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+    <Collapsible isExpanded={isOpen} onExpandedChange={setIsOpen}>
       <div className="rounded-lg border bg-card">
-        <CollapsibleTrigger asChild>
-          <div className="flex cursor-pointer items-center gap-2 p-3 hover:bg-muted/50">
+        {/* 開閉の押し場所はファイル名の側だけ。削除などのボタンを開閉ボタンの中に入れ子にしない */}
+        <div className="flex items-center gap-2 p-3 hover:bg-muted/50">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
             {isOpen ? (
               <ChevronDown className="h-4 w-4 shrink-0" />
             ) : (
@@ -92,51 +93,41 @@ export default function ImportedFileItem({
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{file.name}</p>
-              <div className="flex items-center gap-1.5">
-                <p className="text-xs text-muted-foreground">
-                  {selectedCount}/{file.pageCount}ページ選択
-                </p>
-                {excludedCount > 0 && (
-                  <div className="flex items-center gap-0.5">
-                    <Badge
-                      variant="destructive"
-                      className="h-4 px-1 py-0 text-[10px]"
-                    >
-                      削除 {excludedCount}ページ
-                    </Badge>
-                    <TooltipButton
-                      label="削除をリセット"
-
-                      variant="ghost"
-                      size="icon"
-                      className="h-4 w-4"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onResetExcluded()
-                      }}
-                    >
-                      <RotateCcw className="h-2.5 w-2.5" />
-                    </TooltipButton>
-                  </div>
-                )}
-              </div>
+              <p className="text-xs text-muted-foreground">
+                {selectedCount}/{file.pageCount}ページ選択
+              </p>
             </div>
-            <TooltipButton
-              label="ファイルを削除"
-
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              onClick={(e) => {
-                e.stopPropagation()
-                onRemove()
-              }}
-              disabled={isProcessing}
-            >
-              <Trash className="h-4 w-4" />
-            </TooltipButton>
-          </div>
-        </CollapsibleTrigger>
+          </CollapsibleTrigger>
+          {excludedCount > 0 && (
+            <div className="flex shrink-0 items-center gap-0.5">
+              <Badge
+                variant="destructive"
+                className="h-4 px-1 py-0 text-[10px]"
+              >
+                削除 {excludedCount}ページ
+              </Badge>
+              <TooltipButton
+                label="削除をリセット"
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4"
+                onPress={onResetExcluded}
+              >
+                <RotateCcw className="h-2.5 w-2.5" />
+              </TooltipButton>
+            </div>
+          )}
+          <TooltipButton
+            label="ファイルを削除"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0"
+            onPress={onRemove}
+            isDisabled={isProcessing}
+          >
+            <Trash className="h-4 w-4" />
+          </TooltipButton>
+        </div>
 
         <CollapsibleContent>
           <div className="border-t p-3">
@@ -154,7 +145,7 @@ export default function ImportedFileItem({
                   variant="outline"
                   size="sm"
                   className="h-8 text-xs"
-                  onClick={handleSelectAll}
+                  onPress={handleSelectAll}
                 >
                   全選択
                 </Button>
@@ -162,7 +153,7 @@ export default function ImportedFileItem({
                   variant="outline"
                   size="sm"
                   className="h-8 text-xs"
-                  onClick={handleDeselectAll}
+                  onPress={handleDeselectAll}
                 >
                   全解除
                 </Button>
@@ -180,12 +171,14 @@ export default function ImportedFileItem({
                 const pageNumber = index + 1
                 const isSelected = file.selectedPages.has(pageNumber)
                 return (
-                  <button
+                  <Button
                     key={pageNumber}
-                    type="button"
-                    onClick={() => handlePageToggle(pageNumber)}
+                    variant="ghost"
+                    onPress={() => handlePageToggle(pageNumber)}
+                    aria-pressed={isSelected}
+                    aria-label={`${pageNumber}ページ`}
                     className={cn(
-                      "relative aspect-3/4 overflow-hidden rounded border-2 bg-white transition-all",
+                      "relative block aspect-3/4 h-auto overflow-hidden rounded border-2 bg-white p-0 transition-all hover:bg-white",
                       isSelected
                         ? "border-primary ring-2 ring-primary/20"
                         : "border-muted hover:border-muted-foreground/50"
@@ -214,7 +207,7 @@ export default function ImportedFileItem({
                     >
                       {pageNumber}
                     </span>
-                  </button>
+                  </Button>
                 )
               })}
             </div>

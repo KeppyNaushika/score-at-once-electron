@@ -24,7 +24,7 @@ export function useEntityListArchive() {
       archiveImportToolbarAction({
         priority: 70,
         isOpening: isOpeningArchive,
-        onClick: () => void startArchiveImport(),
+        onPress: () => void startArchiveImport(),
       }),
     [isOpeningArchive, startArchiveImport]
   )

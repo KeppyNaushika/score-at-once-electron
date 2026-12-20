@@ -123,8 +123,8 @@ export function ScoreScaleLevelTable({
                       size="sm"
                       className="h-7 w-7 p-0"
                       aria-label="上へ"
-                      disabled={disabled || levelIndex === 0}
-                      onClick={() => onMoveLevel(levelIndex, levelIndex - 1)}
+                      isDisabled={disabled || levelIndex === 0}
+                      onPress={() => onMoveLevel(levelIndex, levelIndex - 1)}
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </Button>
@@ -134,8 +134,8 @@ export function ScoreScaleLevelTable({
                       size="sm"
                       className="h-7 w-7 p-0"
                       aria-label="下へ"
-                      disabled={disabled || levelIndex === levels.length - 1}
-                      onClick={() => onMoveLevel(levelIndex, levelIndex + 1)}
+                      isDisabled={disabled || levelIndex === levels.length - 1}
+                      onPress={() => onMoveLevel(levelIndex, levelIndex + 1)}
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </Button>
@@ -145,8 +145,8 @@ export function ScoreScaleLevelTable({
                       size="sm"
                       className="h-7 w-7 p-0 text-destructive hover:text-destructive"
                       aria-label="類型を削除"
-                      disabled={disabled || usageCount > 0}
-                      onClick={() => onDeleteLevel(levelIndex)}
+                      isDisabled={disabled || usageCount > 0}
+                      onPress={() => onDeleteLevel(levelIndex)}
                     >
                       <Trash className="h-3.5 w-3.5" />
                     </Button>
@@ -166,8 +166,8 @@ export function ScoreScaleLevelTable({
         variant="outline"
         size="sm"
         className="ml-1 h-7 text-xs"
-        disabled={disabled}
-        onClick={onAddLevel}
+        isDisabled={disabled}
+        onPress={onAddLevel}
       >
         <Plus className="mr-1 h-3 w-3" />
         類型を追加

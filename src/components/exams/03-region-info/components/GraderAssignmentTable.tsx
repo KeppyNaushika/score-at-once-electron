@@ -4,18 +4,18 @@ import { useMutation } from "@tanstack/react-query"
 import { Users } from "lucide-react"
 import { useState } from "react"
 
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { CheckboxCellWithFillHandle } from "@/components/exams/shared/CheckboxCellWithFillHandle"
 import type { FillUpdate } from "@/components/exams/shared/useFillHandleDrag"
 import { useFillHandleDrag } from "@/components/exams/shared/useFillHandleDrag"
 import { Badge } from "@/components/ui/badge"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import type { CropRegionRow } from "@/queries/cropRegion"
 import {
@@ -188,10 +188,13 @@ export function GraderAssignmentTable({
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
         >
-          <Table className="w-auto" style={{ width: "fit-content" }}>
-            <TableHeader>
-              <TableRow>
-                <TableHead
+          <VegaNonReactAriaTable
+            className="w-auto"
+            style={{ width: "fit-content" }}
+          >
+            <VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableRow>
+                <VegaNonReactAriaTableHead
                   className="sticky top-0 left-0 z-30 border-r-2 border-gray-200 bg-white px-2 py-1 text-center"
                   style={{
                     width: "160px",
@@ -200,9 +203,9 @@ export function GraderAssignmentTable({
                   }}
                 >
                   設問
-                </TableHead>
+                </VegaNonReactAriaTableHead>
                 {graders.map((grader) => (
-                  <TableHead
+                  <VegaNonReactAriaTableHead
                     key={grader.id}
                     className="sticky top-0 z-20 bg-blue-50/50 px-3 text-center"
                   >
@@ -212,15 +215,15 @@ export function GraderAssignmentTable({
                     <div className="text-xs font-normal text-muted-foreground">
                       {assignedQuestionCountOf(grader)}問
                     </div>
-                  </TableHead>
+                  </VegaNonReactAriaTableHead>
                 ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+              </VegaNonReactAriaTableRow>
+            </VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableBody>
               {/* 並び順はこの入れ子だけが持つ。添字は塗る範囲の計算にしか渡さない */}
               {questionRegions.map((questionRegion, rowIndex) => (
-                <TableRow key={questionRegion.id}>
-                  <TableCell
+                <VegaNonReactAriaTableRow key={questionRegion.id}>
+                  <VegaNonReactAriaTableCell
                     className="sticky left-0 z-10 border-r-2 border-gray-200 bg-white px-2 py-1"
                     style={{
                       width: "160px",
@@ -236,9 +239,9 @@ export function GraderAssignmentTable({
                         {questionRegion.points ?? 0}
                       </Badge>
                     </div>
-                  </TableCell>
+                  </VegaNonReactAriaTableCell>
                   {graders.map((grader, colIndex) => (
-                    <TableCell
+                    <VegaNonReactAriaTableCell
                       key={grader.id}
                       className="p-0 text-center"
                       onPointerEnter={() =>
@@ -251,6 +254,7 @@ export function GraderAssignmentTable({
                       }
                     >
                       <CheckboxCellWithFillHandle
+                        checkboxLabel={`${questionRegion.label || `問${rowIndex + 1}`} の ${grader.name}`}
                         checked={isAssigned(questionRegion, grader)}
                         onChange={(checked) =>
                           setCellAssignment(questionRegion, grader, checked)
@@ -281,12 +285,12 @@ export function GraderAssignmentTable({
                         isInFillRange={isInFillRange(questionRegion, grader)}
                         disableFillHandle={!canManage}
                       />
-                    </TableCell>
+                    </VegaNonReactAriaTableCell>
                   ))}
-                </TableRow>
+                </VegaNonReactAriaTableRow>
               ))}
-            </TableBody>
-          </Table>
+            </VegaNonReactAriaTableBody>
+          </VegaNonReactAriaTable>
         </div>
       </div>
 

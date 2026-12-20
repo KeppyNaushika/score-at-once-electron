@@ -162,21 +162,21 @@ export default function StudentsPage() {
   return (
     <div className="flex h-full flex-col">
       <Tabs
-        value={activeTab}
-        onValueChange={setActiveTab}
+        selectedKey={activeTab}
+        onSelectionChange={(selectedKey) => setActiveTab(String(selectedKey))}
         className="flex flex-1 flex-col px-6 pt-4"
       >
         {/* タブ・統計・アクションボタン */}
         <div className="mb-4 flex items-center gap-4">
           <TabsList className="flex-1">
-            <TabsTrigger value="students" className="flex-1">
+            <TabsTrigger id="students" className="flex-1">
               受験生徒一覧
             </TabsTrigger>
-            <TabsTrigger value="classrooms" className="flex-1">
+            <TabsTrigger id="classrooms" className="flex-1">
               学級の対応付け
             </TabsTrigger>
             {showAssignments && (
-              <TabsTrigger value="grader-assignment" className="flex-1">
+              <TabsTrigger id="grader-assignment" className="flex-1">
                 採点担当
               </TabsTrigger>
             )}
@@ -190,14 +190,14 @@ export default function StudentsPage() {
                   {selectedStudentsForRemoval.size > 0 && (
                     <Button
                       variant="destructive"
-                      onClick={initiateStudentRemoval}
+                      onPress={initiateStudentRemoval}
                     >
                       <Users className="mr-2 h-4 w-4" />
                       選択した生徒の登録を外す (
                       {selectedStudentsForRemoval.size})
                     </Button>
                   )}
-                  <Button onClick={() => setShowAddDialog(true)}>
+                  <Button onPress={() => setShowAddDialog(true)}>
                     <Plus className="mr-2 h-4 w-4" />
                     生徒を登録
                   </Button>
@@ -206,7 +206,7 @@ export default function StudentsPage() {
             ) : activeTab === "classrooms" ? (
               <>
                 <ClassroomStatisticsCards examClassrooms={examClassrooms} />
-                <Button onClick={() => setShowAddClassroomDialog(true)}>
+                <Button onPress={() => setShowAddClassroomDialog(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   学級を対応付ける
                 </Button>
@@ -216,7 +216,7 @@ export default function StudentsPage() {
         </div>
 
         {/* 受験生徒タブ */}
-        <TabsContent value="students" className="flex-1 overflow-auto pb-6">
+        <TabsContent id="students" className="flex-1 overflow-auto pb-6">
           {/* 生徒一覧テーブル */}
           <div className="mb-6">
             <SortableStudentTable
@@ -241,7 +241,7 @@ export default function StudentsPage() {
         </TabsContent>
 
         {/* 受験学級タブ */}
-        <TabsContent value="classrooms" className="flex-1 overflow-auto pb-6">
+        <TabsContent id="classrooms" className="flex-1 overflow-auto pb-6">
           <ClassroomExamManager
             examId={examId}
             examClassrooms={examClassrooms}
@@ -258,7 +258,7 @@ export default function StudentsPage() {
         {/* 採点担当タブ（協調採点の試験だけ） */}
         {showAssignments && (
           <TabsContent
-            value="grader-assignment"
+            id="grader-assignment"
             className="flex-1 overflow-auto pb-6"
           >
             <StudentGraderAssignmentTable

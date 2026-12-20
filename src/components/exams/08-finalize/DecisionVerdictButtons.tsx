@@ -1,5 +1,6 @@
 "use client"
 
+import { ButtonShowingUnavailableReason } from "@/components/common/ButtonShowingUnavailableReason"
 import { useKeyBindings } from "@/components/exams/07-score-at-once/hooks/useKeyBindings"
 import type { ScaleQuestionState } from "@/components/exams/07-score-at-once/ScaleLevel/hooks/useScaleScoringGate"
 import { ScaleLevelButtons } from "@/components/exams/07-score-at-once/ScaleLevel/ScaleLevelButtons"
@@ -8,7 +9,6 @@ import {
   GRID_4_3_STYLE,
 } from "@/components/exams/07-score-at-once/ScoringSidePanel/scoringToolbarButtons"
 import { ShortcutTooltip } from "@/components/exams/07-score-at-once/ScoringSidePanel/ShortcutTooltip"
-import { Button } from "@/components/ui/button"
 import { useScoringStatusColors } from "@/hooks/07-score-at-once/useScoringStatusColors"
 import { scoringCommandIdOf } from "@/lib/scoringKeybindings"
 import { formatKeyForDisplay } from "@/lib/shortcutCatalog"
@@ -16,7 +16,8 @@ import { isStatusCompatibleWithScoringMethod } from "@/types/rubric.types"
 import type { ScoringStatus } from "@/types/scoringStatus.types"
 
 interface DecisionVerdictButtonsProps {
-  disabled: boolean
+  /** 確定できない理由（所有者でない・成績算出のロック中。確定できるなら null） */
+  readOnlyReason: string | null
   /** 選んでいる答案の数 */
   selectedCount: number
   onDecide: (status: Exclude<ScoringStatus, "unscored">) => void
@@ -33,7 +34,7 @@ interface DecisionVerdictButtonsProps {
  * （§4-8-5「確定は類型を選ぶ」）。保留・無答・Wマークは残す。
  */
 export function DecisionVerdictButtons({
-  disabled,
+  readOnlyReason,
   selectedCount,
   onDecide,
   scaleQuestion,
@@ -46,6 +47,10 @@ export function DecisionVerdictButtons({
         isStatusCompatibleWithScoringMethod("scale", button.status)
       )
     : BRUSH_BUTTONS
+  // 押せないときも押せるままにし、押したら理由を出す（07 の採点のボタンと同じ）
+  const unavailableReason =
+    readOnlyReason ??
+    (selectedCount === 0 ? "確定する答案を選んでください" : null)
 
   return (
     <div className="space-y-2">
@@ -53,16 +58,14 @@ export function DecisionVerdictButtons({
         <ScaleLevelButtons
           scaleLevels={scaleQuestion.scaleLevels}
           isScaleLevelsLoading={scaleQuestion.isScaleLevelsLoading}
-          selectedAnswersCount={selectedCount}
-          disabled={disabled}
+          unavailableReason={unavailableReason}
           onApplyScaleLevel={onDecideScaleLevel}
         />
       )}
       <div style={GRID_4_3_STYLE}>
         {verdictButtons.map((button) => {
           const Icon = button.icon
-          const keyBinding =
-            keyBindings[scoringCommandIdOf(button.status)] || "?"
+          const keyBinding = keyBindings[scoringCommandIdOf(button.status)]
           const colors = scoringColors[button.status]
           return (
             <ShortcutTooltip
@@ -70,25 +73,23 @@ export function DecisionVerdictButtons({
               description={`${button.label}で確定`}
               keys={[formatKeyForDisplay(keyBinding)]}
             >
-              <Button
+              <ButtonShowingUnavailableReason
+                unavailableReason={unavailableReason}
                 variant="outline"
                 size="sm"
                 className={`flex h-12 flex-col gap-1 border-2 ${
-                  disabled
-                    ? "cursor-not-allowed opacity-50"
-                    : "hover:opacity-80"
+                  unavailableReason === null ? "hover:opacity-80" : ""
                 }`}
                 style={{
                   backgroundColor: colors.bg,
                   color: colors.text,
                   borderColor: colors.bg,
                 }}
-                onClick={() => onDecide(button.status)}
-                disabled={disabled}
+                onPress={() => onDecide(button.status)}
               >
                 <Icon className="h-4 w-4" />
                 <div className="text-xs">{button.label}</div>
-              </Button>
+              </ButtonShowingUnavailableReason>
             </ShortcutTooltip>
           )
         })}

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowRight } from "lucide-react"
 
 import { FocusSection } from "@/components/help/common/DocComponents"
+import { Button } from "@/components/ui/button"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import { useScoringStatusColors } from "@/hooks/07-score-at-once/useScoringStatusColors"
 import { parsePreference } from "@/lib/userPreferences"
@@ -119,19 +120,20 @@ function StyleCard({
   desc,
   animation,
   active,
-  onClick,
+  onPress,
 }: {
   title: string
   desc: string
   animation: React.ReactNode
   active: boolean
-  onClick: () => void
+  onPress: () => void
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`group flex flex-col gap-3 rounded-xl border p-5 text-left transition-colors ${
+    <Button
+      variant="ghost"
+      onPress={onPress}
+      aria-pressed={active}
+      className={`group flex h-auto flex-col items-stretch justify-start gap-3 rounded-xl border p-5 text-left font-normal whitespace-normal transition-colors ${
         active
           ? "border-blue-500 bg-blue-50/60 ring-1 ring-blue-200"
           : "border-gray-200 bg-white hover:border-blue-400 hover:bg-blue-50/40"
@@ -150,7 +152,7 @@ function StyleCard({
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         )}
       </span>
-    </button>
+    </Button>
   )
 }
 
@@ -173,14 +175,14 @@ export function StyleChooser({
             desc="同じ設問の答案を全員ぶん並べて表示し、次々と採点します。同じ問題をまとめて見られます。"
             animation={<GridStyleAnimation />}
             active={selected === "grid"}
-            onClick={() => onSelect("grid")}
+            onPress={() => onSelect("grid")}
           />
           <StyleCard
             title="個別表示"
             desc="1人ぶんの答案を大きく表示し、じっくり採点します。答案に直接、記号やコメントを書き込めます。"
             animation={<IndividualStyleAnimation />}
             active={selected === "individual"}
-            onClick={() => onSelect("individual")}
+            onPress={() => onSelect("individual")}
           />
         </div>
       </FocusSection>

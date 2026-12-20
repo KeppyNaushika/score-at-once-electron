@@ -37,8 +37,8 @@ export function CaptureReturnVersionButton({
       variant="outline"
       size={size}
       className={className}
-      onClick={() => capture(selectedExamStudentIds)}
-      disabled={capturing || selectedExamStudentIds.length === 0}
+      onPress={() => capture(selectedExamStudentIds)}
+      isDisabled={capturing || selectedExamStudentIds.length === 0}
     >
       <FileCheck className="mr-1 h-4 w-4" />
       {label}

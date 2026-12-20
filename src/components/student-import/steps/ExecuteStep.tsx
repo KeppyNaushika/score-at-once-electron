@@ -68,7 +68,7 @@ export function ExecuteStep({ wizard, onClose }: ExecuteStepProps) {
 
       <ImportWarningsCard warnings={warnings} />
 
-      <Button onClick={onClose} size="lg" className="px-8">
+      <Button onPress={onClose} size="lg" className="px-8">
         閉じる
       </Button>
     </div>

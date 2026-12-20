@@ -7,11 +7,7 @@ import { useState } from "react"
 import type { ToolbarAction } from "@/components/common/OverflowToolbar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { useDialogAutoFocus } from "@/hooks/useDialogAutoFocus"
 import { matchesSearchTerm } from "@/lib/searchText"
 
@@ -86,15 +82,15 @@ function BulkTagAssignPanel({
           {allTags
             .filter((tag) => matchesSearchTerm(tagInput, [tag.name]))
             .map((tag) => (
-              <button
+              <Button
                 key={tag.id}
-                type="button"
-                className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-accent"
-                onClick={() => void handleAssign(tag.name)}
+                variant="ghost"
+                className="flex h-auto w-full justify-start gap-2 rounded border-0 px-2 py-1 text-left text-sm font-normal whitespace-normal hover:bg-accent"
+                onPress={() => void handleAssign(tag.name)}
               >
-                <Tag className="h-3 w-3 opacity-50" />
+                <Tag className="size-3 opacity-50" />
                 {tag.name}
-              </button>
+              </Button>
             ))}
         </div>
       )}
@@ -108,28 +104,22 @@ function BulkTagAssignPanel({
  */
 function BulkTagAssignButton(props: BulkTagAssignPanelProps) {
   const [open, setOpen] = useState(false)
-  const { inputRef, onOpenAutoFocus } = useDialogAutoFocus(open)
+  const { inputRef } = useDialogAutoFocus(open)
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="rounded-lg">
-          <Tag className="mr-2 h-4 w-4" />
-          タグを付ける
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-64 p-3"
-        align="start"
-        onOpenAutoFocus={onOpenAutoFocus}
-      >
+    <PopoverTrigger isOpen={open} onOpenChange={setOpen}>
+      <Button variant="outline" size="sm" className="rounded-lg">
+        <Tag className="mr-2 h-4 w-4" />
+        タグを付ける
+      </Button>
+      <Popover className="w-64 p-3" placement="bottom start">
         <BulkTagAssignPanel
           {...props}
           inputRef={inputRef}
           onAssigned={() => setOpen(false)}
         />
-      </PopoverContent>
-    </Popover>
+      </Popover>
+    </PopoverTrigger>
   )
 }
 

@@ -179,6 +179,20 @@ export function AnswerTableShell({
         )
       : undefined
 
+  // upload でマスに置かれた答案のうち、OMR マーカー補正をスキップしたものの数。
+  // 補正の結果は表示ソース（fileDisplayById）が持つ。置かれていない答案は送られないので数えない
+  const markerCorrectionSkippedCount =
+    mode === "upload"
+      ? tableRows
+          .flatMap(({ cells }) => cells)
+          .filter(
+            (cell) =>
+              cell.type === "file" &&
+              cell.file !== undefined &&
+              fileDisplayById.get(cell.file.id)?.correctionStatus === "skipped"
+          ).length
+      : 0
+
   // 孤立答案のカード（表示ラベル付き）。孤立が無いときは Set も確保しない。
   // 分類は partitionAnswerItemsByPlacement（tableDataUtils）の配置可能規則に対応する
   // ——名簿外（除籍）か、列に無い examPageId（ページ削除）か。規則を増やす場合は両者を揃えること。
@@ -332,6 +346,7 @@ export function AnswerTableShell({
             markerCorrectionEnabled={markerCorrectionEnabled}
             markerCorrectionAvailable={markerCorrectionAvailable}
             markerDiagnostics={markerDiagnostics}
+            markerCorrectionSkippedCount={markerCorrectionSkippedCount}
             onMarkerCorrectionChange={onMarkerCorrectionChange}
           />
 

@@ -5,7 +5,6 @@ import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -37,26 +36,25 @@ export function LegacyArchiveImportDialogFrame({
 }: LegacyArchiveImportDialogFrameProps) {
   return (
     <Dialog
-      open
+      isOpen
       onOpenChange={(nextOpen) => !nextOpen && !importing && onClose()}
+      className="max-w-2xl"
     >
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
 
-        {children}
+      {children}
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={importing}>
-            キャンセル
-          </Button>
-          <Button onClick={onConfirm} disabled={importing}>
-            {importing ? "取り込み中..." : "取り込む"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      <DialogFooter>
+        <Button variant="ghost" onPress={onClose} isDisabled={importing}>
+          キャンセル
+        </Button>
+        <Button onPress={onConfirm} isDisabled={importing}>
+          {importing ? "取り込み中..." : "取り込む"}
+        </Button>
+      </DialogFooter>
     </Dialog>
   )
 }

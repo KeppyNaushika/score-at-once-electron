@@ -161,8 +161,8 @@ export function AiQuestionImagesField({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={intake.isBusy}
+            onPress={() => fileInputRef.current?.click()}
+            isDisabled={intake.isBusy}
           >
             <ImagePlus className="h-4 w-4" />
             ファイルから追加
@@ -171,8 +171,8 @@ export function AiQuestionImagesField({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void pasteFromClipboard()}
-            disabled={intake.isBusy}
+            onPress={() => void pasteFromClipboard()}
+            isDisabled={intake.isBusy}
           >
             <ClipboardPaste className="h-4 w-4" />
             貼り付け

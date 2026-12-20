@@ -99,7 +99,7 @@ export function SubtotalGroupSelector({
             variant="ghost"
             size="sm"
             className="h-5 px-2 text-xs"
-            onClick={handleSelectAll}
+            onPress={handleSelectAll}
           >
             全選択
           </Button>
@@ -107,7 +107,7 @@ export function SubtotalGroupSelector({
             variant="ghost"
             size="sm"
             className="h-5 px-2 text-xs"
-            onClick={handleDeselectAll}
+            onPress={handleDeselectAll}
           >
             全解除
           </Button>
@@ -129,10 +129,9 @@ export function SubtotalGroupSelector({
               onClick={() => handleGroupToggle(group.id, !isSelected)}
             >
               <Checkbox
-                checked={isSelected}
-                onCheckedChange={(value) =>
-                  handleGroupToggle(group.id, value === true)
-                }
+                aria-label={group.name}
+                isSelected={isSelected}
+                onChange={(checked) => handleGroupToggle(group.id, checked)}
                 onClick={(e) => e.stopPropagation()}
               />
               <Label className="cursor-pointer text-xs">{group.name}</Label>

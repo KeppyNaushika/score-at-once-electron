@@ -1,14 +1,13 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { BetaBadge } from "@/components/common/BetaBadge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -40,6 +39,7 @@ export function SyncConsentDialog({
   onConsented,
   onClose,
 }: SyncConsentDialogProps) {
+  const consentLabelIdPrefix = useId()
   const [checkedItemKeys, setCheckedItemKeys] = useState<ReadonlySet<string>>(
     () => new Set()
   )
@@ -68,72 +68,74 @@ export function SyncConsentDialog({
 
   return (
     <Dialog
-      open
+      isOpen
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
+      className="flex max-h-[90vh] flex-col *:data-[slot=dialog]:min-h-0 *:data-[slot=dialog]:flex-1 *:data-[slot=dialog]:flex-col sm:max-w-2xl"
     >
-      <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            共有モードの注意事項への同意
-            <BetaBadge />
-          </DialogTitle>
-          <DialogDescription>
-            {situation === "while-running"
-              ? "このPCは共有モードで動いていますが、今の注意事項にまだ同意していません。閉じても同期は続きます。同意するまで、起動するたびにこの画面を出します。"
-              : "共有モードを使う前に、以下の項目をお読みいただき、それぞれ確認のうえチェックしてください。"}
-            共有モードの注意事項への同意は、PCごとに必要です。同じ共有フォルダを使用する他のPCでも、それぞれ同意してください。
-          </DialogDescription>
-        </DialogHeader>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          共有モードの注意事項への同意
+          <BetaBadge />
+        </DialogTitle>
+        <DialogDescription>
+          {situation === "while-running"
+            ? "このPCは共有モードで動いていますが、今の注意事項にまだ同意していません。閉じても同期は続きます。同意するまで、起動するたびにこの画面を出します。"
+            : "共有モードを使う前に、以下の項目をお読みいただき、それぞれ確認のうえチェックしてください。"}
+          共有モードの注意事項への同意は、PCごとに必要です。同じ共有フォルダを使用する他のPCでも、それぞれ同意してください。
+        </DialogDescription>
+      </DialogHeader>
 
-        <ol className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-          {SYNC_CONSENT_ITEMS.map((consentItem, index) => {
-            const checkboxId = `sync-consent-${consentItem.key}`
-            return (
-              <li
-                key={consentItem.key}
-                className="flex items-start gap-3 rounded-md border p-3"
-              >
-                <Checkbox
-                  id={checkboxId}
-                  className="mt-1"
-                  checked={checkedItemKeys.has(consentItem.key)}
-                  onCheckedChange={(checked) =>
-                    toggleItem(consentItem.key, checked === true)
-                  }
-                />
-                <label htmlFor={checkboxId} className="space-y-1 text-sm">
-                  <span className="block font-medium">
-                    {index + 1}. {consentItem.title}
-                  </span>
-                  <span className="block text-muted-foreground">
-                    {consentItem.body}
-                  </span>
-                </label>
-              </li>
-            )
-          })}
-        </ol>
-
-        <DialogFooter className="items-center gap-2 sm:justify-between">
-          <span className="text-xs text-muted-foreground">
-            確認済み: {checkedItemKeys.size} / {SYNC_CONSENT_ITEMS.length}
-          </span>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              {situation === "while-running" ? "あとで" : "キャンセル"}
-            </Button>
-            <Button
-              type="button"
-              disabled={!allChecked || recordConsent.isPending}
-              onClick={handleConsent}
+      <ol className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+        {SYNC_CONSENT_ITEMS.map((consentItem, index) => {
+          const checkboxId = `sync-consent-${consentItem.key}`
+          return (
+            <li
+              key={consentItem.key}
+              className="flex items-start gap-3 rounded-md border p-3"
             >
-              同意する
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
+              <Checkbox
+                id={checkboxId}
+                aria-labelledby={`${consentLabelIdPrefix}-${consentItem.key}`}
+                className="mt-1"
+                isSelected={checkedItemKeys.has(consentItem.key)}
+                onChange={(checked) => toggleItem(consentItem.key, checked)}
+              />
+              <label
+                id={`${consentLabelIdPrefix}-${consentItem.key}`}
+                htmlFor={checkboxId}
+                className="space-y-1 text-sm"
+              >
+                <span className="block font-medium">
+                  {index + 1}. {consentItem.title}
+                </span>
+                <span className="block text-muted-foreground">
+                  {consentItem.body}
+                </span>
+              </label>
+            </li>
+          )
+        })}
+      </ol>
+
+      <DialogFooter className="items-center gap-2 sm:justify-between">
+        <span className="text-xs text-muted-foreground">
+          確認済み: {checkedItemKeys.size} / {SYNC_CONSENT_ITEMS.length}
+        </span>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onPress={onClose}>
+            {situation === "while-running" ? "あとで" : "キャンセル"}
+          </Button>
+          <Button
+            type="button"
+            isDisabled={!allChecked || recordConsent.isPending}
+            onPress={handleConsent}
+          >
+            同意する
+          </Button>
+        </div>
+      </DialogFooter>
     </Dialog>
   )
 }

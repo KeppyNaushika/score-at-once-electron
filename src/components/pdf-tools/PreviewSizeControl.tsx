@@ -30,12 +30,11 @@ export default function PreviewSizeControl({
       </span>
       <TooltipButton
         label="小さくする（1行の枚数を増やす）"
-
         variant="outline"
         size="sm"
         className="h-8 w-8 p-0"
-        onClick={() => onColumnsChange(columns + 1)}
-        disabled={columns >= PREVIEW_COLUMNS_MAX}
+        onPress={() => onColumnsChange(columns + 1)}
+        isDisabled={columns >= PREVIEW_COLUMNS_MAX}
       >
         <ZoomOut className="h-4 w-4" />
       </TooltipButton>
@@ -44,12 +43,11 @@ export default function PreviewSizeControl({
       </span>
       <TooltipButton
         label="大きくする（1行の枚数を減らす）"
-
         variant="outline"
         size="sm"
         className="h-8 w-8 p-0"
-        onClick={() => onColumnsChange(columns - 1)}
-        disabled={columns <= PREVIEW_COLUMNS_MIN}
+        onPress={() => onColumnsChange(columns - 1)}
+        isDisabled={columns <= PREVIEW_COLUMNS_MIN}
       >
         <ZoomIn className="h-4 w-4" />
       </TooltipButton>

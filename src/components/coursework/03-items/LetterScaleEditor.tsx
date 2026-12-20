@@ -178,7 +178,7 @@ export function LetterScaleEditor({
         variant="ghost"
         size="sm"
         className="h-6 text-xs text-muted-foreground"
-        onClick={addRow}
+        onPress={addRow}
       >
         <Plus className="mr-1 h-3 w-3" />
         資料評価記号を追加
@@ -258,7 +258,7 @@ function ScaleRow({
         variant="ghost"
         size="icon"
         className="h-6 w-6"
-        onClick={() => onRemove(letterScale)}
+        onPress={() => onRemove(letterScale)}
       >
         <X className="h-3 w-3" />
       </TooltipButton>

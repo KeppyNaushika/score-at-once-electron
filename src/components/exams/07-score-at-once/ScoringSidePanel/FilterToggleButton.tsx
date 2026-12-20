@@ -14,7 +14,7 @@ interface FilterToggleColors {
 
 type FilterToggleButtonProps = Omit<
   ComponentProps<typeof Button>,
-  "children" | "style" | "onClick"
+  "children" | "style" | "onClick" | "onPress"
 > & {
   label: string
   icon: LucideIcon
@@ -56,7 +56,7 @@ export function FilterToggleButton({
               borderColor: colors.icon,
             }
       }
-      onClick={onToggle}
+      onPress={onToggle}
     >
       <Icon className="h-3 w-3 shrink-0" />
       <span className="w-10 shrink-0 text-center text-[10px]">{label}</span>

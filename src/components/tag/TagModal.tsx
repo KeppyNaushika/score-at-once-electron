@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { ColorPicker } from "@/components/ui/color-picker"
 import {
   Dialog,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -44,7 +43,7 @@ export function TagModal({
   // 開くたびに対象タグの値からフォームが始まる。
   const [name, setName] = useState(tag?.name ?? "")
   const [color, setColor] = useState<string | null>(tag?.color ?? null)
-  const { inputRef: nameInputRef, onOpenAutoFocus } = useDialogAutoFocus(open)
+  const { inputRef: nameInputRef } = useDialogAutoFocus(open)
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -56,69 +55,67 @@ export function TagModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-sm" onOpenAutoFocus={onOpenAutoFocus}>
-        <DialogHeader>
-          <DialogTitle>{tag ? "タグを編集" : "新規タグ作成"}</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label className="text-right">タグ名</Label>
-            <Input
-              ref={nameInputRef}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  void handleSave()
-                }
-              }}
-              className="col-span-3"
-              placeholder="例: 数学"
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label className="text-right">色</Label>
-            <div className="col-span-3 flex items-center gap-2">
-              {color ? (
-                <>
-                  <ColorPicker
-                    value={color}
-                    onChange={setColor}
-                    presets={TAG_COLOR_PRESETS}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-2 text-xs"
-                    onClick={() => setColor(null)}
-                  >
-                    <XIcon className="mr-1 h-3 w-3" />
-                    色なし
-                  </Button>
-                </>
-              ) : (
+    <Dialog isOpen={open} onOpenChange={onClose} className="sm:max-w-sm">
+      <DialogHeader>
+        <DialogTitle>{tag ? "タグを編集" : "新規タグ作成"}</DialogTitle>
+      </DialogHeader>
+      <div className="grid gap-4 py-4">
+        <div className="grid grid-cols-4 items-center gap-4">
+          <Label className="text-right">タグ名</Label>
+          <Input
+            ref={nameInputRef}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                void handleSave()
+              }
+            }}
+            className="col-span-3"
+            placeholder="例: 数学"
+          />
+        </div>
+        <div className="grid grid-cols-4 items-center gap-4">
+          <Label className="text-right">色</Label>
+          <div className="col-span-3 flex items-center gap-2">
+            {color ? (
+              <>
+                <ColorPicker
+                  value={color}
+                  onChange={setColor}
+                  presets={TAG_COLOR_PRESETS}
+                />
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  onClick={() => setColor(TAG_COLOR_PRESETS[5])}
+                  className="h-7 px-2 text-xs"
+                  onPress={() => setColor(null)}
                 >
-                  色を設定
+                  <XIcon className="mr-1 h-3 w-3" />
+                  色なし
                 </Button>
-              )}
-            </div>
+              </>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onPress={() => setColor(TAG_COLOR_PRESETS[5])}
+              >
+                色を設定
+              </Button>
+            )}
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            キャンセル
-          </Button>
-          <Button onClick={() => void handleSave()}>
-            {tag ? "保存" : "作成"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onPress={onClose}>
+          キャンセル
+        </Button>
+        <Button onPress={() => void handleSave()}>
+          {tag ? "保存" : "作成"}
+        </Button>
+      </DialogFooter>
     </Dialog>
   )
 }

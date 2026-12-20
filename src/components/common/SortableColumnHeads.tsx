@@ -1,7 +1,7 @@
 "use client"
 
+import { VegaNonReactAriaTableHead } from "@/components/common/VegaNonReactAriaTable"
 import { SortableTableHead } from "@/components/ui/SortableTableHead"
-import { TableHead } from "@/components/ui/table"
 import type { SortDirection } from "@/hooks/useTableSort"
 
 /** 見出し行の1列。`sortKey` を持つ列だけが押して並べ替えられる */
@@ -35,9 +35,12 @@ export function SortableColumnHeads<SortKey extends string>({
 }: SortableColumnHeadsProps<SortKey>) {
   return columns.map((column) =>
     column.sortKey === undefined ? (
-      <TableHead key={column.label} className={column.className}>
+      <VegaNonReactAriaTableHead
+        key={column.label}
+        className={column.className}
+      >
         {column.label}
-      </TableHead>
+      </VegaNonReactAriaTableHead>
     ) : (
       <SortableTableHead
         key={column.label}

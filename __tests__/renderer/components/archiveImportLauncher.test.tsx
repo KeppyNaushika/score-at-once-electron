@@ -140,7 +140,7 @@ function ListWithImport() {
   const action = archiveImportToolbarAction({
     priority: 70,
     isOpening: launcher.isOpening,
-    onClick: () => void launcher.start(),
+    onPress: () => void launcher.start(),
   })
   return (
     <>

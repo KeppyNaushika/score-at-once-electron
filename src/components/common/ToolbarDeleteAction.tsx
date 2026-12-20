@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button"
  * 何をするか（確認を開く）は呼び手が決める。
  */
 export function toolbarDeleteAction({
-  onClick,
+  onPress,
 }: {
-  onClick: () => void
+  onPress: () => void
 }): ToolbarAction {
   return {
     id: "delete",
@@ -23,7 +23,7 @@ export function toolbarDeleteAction({
         variant="ghost"
         size="sm"
         className="rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-        onClick={onClick}
+        onPress={onPress}
       >
         <Trash className="mr-2 h-4 w-4" />
         削除
@@ -34,7 +34,7 @@ export function toolbarDeleteAction({
         variant="ghost"
         size="sm"
         className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={onClick}
+        onPress={onPress}
       >
         <Trash className="mr-2 h-4 w-4" />
         削除

@@ -18,10 +18,13 @@ export function GradeDistributionChart({
 
   return (
     <div className="rounded-lg border p-4">
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        selectedKey={activeTab}
+        onSelectionChange={(key) => setActiveTab(String(key))}
+      >
         <TabsList className="w-full">
           {result.gradeItems.map((gradeItem) => (
-            <TabsTrigger key={gradeItem.id} value={gradeItem.id}>
+            <TabsTrigger key={gradeItem.id} id={gradeItem.id}>
               {gradeItem.name}
             </TabsTrigger>
           ))}
@@ -54,11 +57,7 @@ export function GradeDistributionChart({
           const total = entries.reduce((sum, [, count]) => sum + count, 0)
 
           return (
-            <TabsContent
-              key={gradeItem.id}
-              value={gradeItem.id}
-              className="mt-3"
-            >
+            <TabsContent key={gradeItem.id} id={gradeItem.id} className="mt-3">
               <div className="space-y-2">
                 {entries.map(([label, count]) => (
                   <div key={label} className="flex items-center gap-3">

@@ -14,7 +14,6 @@ import ImportValidationMessages from "@/components/common/ImportValidationMessag
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -148,51 +147,53 @@ export default function ClassroomStudentImportModal({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="flex max-h-[90vh] min-w-[95%] flex-col overflow-hidden">
-        <DialogHeader className="shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            <ClipboardPaste className="h-5 w-5" />
-            {className}の在籍の一括登録
-          </DialogTitle>
-          <DialogDescription>
-            学籍番号、出席番号、在籍期間を入力して、学級に生徒の在籍を一括で登録できます。
-            同じ学籍番号の生徒が既に在籍中の場合は上書きされます。
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={onClose}
+      className="flex max-h-[90vh] min-w-[95%] flex-col overflow-hidden *:data-[slot=dialog]:min-h-0 *:data-[slot=dialog]:flex-1 *:data-[slot=dialog]:flex-col"
+    >
+      <DialogHeader className="shrink-0">
+        <DialogTitle className="flex items-center gap-2">
+          <ClipboardPaste className="h-5 w-5" />
+          {className}の在籍の一括登録
+        </DialogTitle>
+        <DialogDescription>
+          学籍番号、出席番号、在籍期間を入力して、学級に生徒の在籍を一括で登録できます。
+          同じ学籍番号の生徒が既に在籍中の場合は上書きされます。
+        </DialogDescription>
+      </DialogHeader>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          <div className="overflow-x-auto">
-            <ClassroomStudentImportTable
-              data={studentData}
-              onDataChange={handleDataChange}
-            />
-          </div>
-
-          <ImportValidationMessages
-            validation={{
-              valid: validCount,
-              errors: validation.errors,
-              warnings: validation.warnings,
-            }}
-            validRowNoun="学籍番号"
+      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="overflow-x-auto">
+          <ClassroomStudentImportTable
+            data={studentData}
+            onDataChange={handleDataChange}
           />
         </div>
 
-        <DialogFooter className="shrink-0 border-t pt-4">
-          <Button variant="outline" onClick={onClose}>
-            キャンセル
-          </Button>
-          <Button
-            onClick={handleImport}
-            disabled={
-              validation.errors.length > 0 || validCount === 0 || isProcessing
-            }
-          >
-            {isProcessing ? "登録中..." : `${validCount}名の在籍を登録`}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+        <ImportValidationMessages
+          validation={{
+            valid: validCount,
+            errors: validation.errors,
+            warnings: validation.warnings,
+          }}
+          validRowNoun="学籍番号"
+        />
+      </div>
+
+      <DialogFooter className="shrink-0 border-t pt-4">
+        <Button variant="outline" onPress={onClose}>
+          キャンセル
+        </Button>
+        <Button
+          onPress={handleImport}
+          isDisabled={
+            validation.errors.length > 0 || validCount === 0 || isProcessing
+          }
+        >
+          {isProcessing ? "登録中..." : `${validCount}名の在籍を登録`}
+        </Button>
+      </DialogFooter>
     </Dialog>
   )
 }

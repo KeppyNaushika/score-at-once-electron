@@ -3,7 +3,6 @@ import { Ellipsis, FileArchive, Trash } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -24,27 +23,29 @@ export function CourseworkRowMenu({
   onRequestDelete,
 }: CourseworkRowMenuProps) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={`${coursework.name}の操作`}
-        >
-          <Ellipsis className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={onUnifiedExport}>
+    <DropdownMenuTrigger>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8"
+        aria-label={`${coursework.name}の操作`}
+      >
+        <Ellipsis className="h-4 w-4" />
+      </Button>
+      <DropdownMenu placement="bottom end">
+        <DropdownMenuItem textValue=".sao 書き出し" onAction={onUnifiedExport}>
           <FileArchive />
           .sao 書き出し
         </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onClick={onRequestDelete}>
+        <DropdownMenuItem
+          variant="destructive"
+          textValue="削除"
+          onAction={onRequestDelete}
+        >
           <Trash />
           削除
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   )
 }

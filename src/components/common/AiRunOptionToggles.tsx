@@ -5,7 +5,7 @@ import { type ReactNode } from "react"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { GradingEffort } from "@/electron-src/lib/aiGrading/providers/types"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { selectSingleOption } from "@/lib/toggleSelection"
 import {
   AI_GRADING_RUN_MODES,
   type AiGradingRunMode,
@@ -77,8 +77,8 @@ interface AiRunOptionTogglesProps {
  * 画像の拡大率は選ばせない（常に原寸で送る）。拡大しても画像の情報は増えず、縮小は
  * 読み取りへの影響を目で確かめてから入れる
  *
- * 単一選択の ToggleGroup（Radix）なので、Tab で入り、←→ で移り、Space / Enter で選べる。
- * 選んでいるものをもう一度押しても外れない（どれかが必ず選ばれている）。
+ * 単一選択の ToggleGroup（react-aria）なので、Tab で入り、←→ で移り、Space / Enter で選べる。
+ * 選んでいるものをもう一度押しても外れない（`disallowEmptySelection` で、どれかが必ず選ばれている）。
  */
 export function AiRunOptionToggles({
   idPrefix,
@@ -103,18 +103,21 @@ export function AiRunOptionToggles({
       <div className="grid grid-cols-2 gap-3">
         <ToggleColumn id={effortId} label="Effort">
           <ToggleGroup
-            id={effortId}
-            type="single"
+            selectionMode="single"
+            disallowEmptySelection
             variant="outline"
             size="sm"
-            value={effort}
+            selectedKeys={[effort]}
             aria-labelledby={`${effortId}-label`}
-            disabled={isEffortDisabled}
-            onValueChange={ignoreDeselect(EFFORT_OPTIONS, onEffortChange)}
+            isDisabled={isEffortDisabled}
+            onSelectionChange={selectSingleOption(
+              EFFORT_OPTIONS,
+              onEffortChange
+            )}
             className="w-full"
           >
             {EFFORT_OPTIONS.map((effortOption) => (
-              <ToggleGroupItem key={effortOption} value={effortOption}>
+              <ToggleGroupItem key={effortOption} id={effortOption}>
                 {EFFORT_LABELS[effortOption]}
               </ToggleGroupItem>
             ))}
@@ -124,13 +127,13 @@ export function AiRunOptionToggles({
         {sendingOptions && (
           <ToggleColumn id={modeId} label="処理">
             <ToggleGroup
-              id={modeId}
-              type="single"
+              selectionMode="single"
+              disallowEmptySelection
               variant="outline"
               size="sm"
-              value={sendingOptions.mode}
+              selectedKeys={[sendingOptions.mode]}
               aria-labelledby={`${modeId}-label`}
-              onValueChange={ignoreDeselect(
+              onSelectionChange={selectSingleOption(
                 AI_GRADING_RUN_MODES,
                 sendingOptions.onModeChange
               )}
@@ -139,8 +142,8 @@ export function AiRunOptionToggles({
               {AI_GRADING_RUN_MODES.map((mode) => (
                 <ToggleGroupItem
                   key={mode}
-                  value={mode}
-                  disabled={
+                  id={mode}
+                  isDisabled={
                     mode === "batch" && !sendingOptions.isBatchAvailable
                   }
                 >

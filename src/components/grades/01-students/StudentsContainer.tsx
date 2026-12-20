@@ -1,7 +1,6 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import Link from "next/link"
 import { useCallback, useMemo, useState } from "react"
 
 import {
@@ -16,7 +15,7 @@ import {
 } from "@/components/common/roster-table"
 import { StudentAddPanel } from "@/components/common/student-add-panel/components/StudentAddPanel"
 import type { StudentAddPanelAdapter } from "@/components/common/student-add-panel/types"
-import { Button } from "@/components/ui/button"
+import { LinkButton } from "@/components/ui/button"
 import {
   gradeWorkflowSteps,
   nextStepLabel,
@@ -240,17 +239,16 @@ export function StudentsContainer({ gradeId }: StudentsContainerProps) {
       />
 
       <div className="mt-6 flex justify-end">
-        <Button asChild disabled={loading || studentCount === 0}>
-          <Link
-            href={workflowStepHref(
-              `/grades/${gradeId}`,
-              gradeWorkflowSteps,
-              "02-items"
-            )}
-          >
-            {nextStepLabel(gradeWorkflowSteps, "02-items")}
-          </Link>
-        </Button>
+        <LinkButton
+          href={workflowStepHref(
+            `/grades/${gradeId}`,
+            gradeWorkflowSteps,
+            "02-items"
+          )}
+          isDisabled={loading || studentCount === 0}
+        >
+          {nextStepLabel(gradeWorkflowSteps, "02-items")}
+        </LinkButton>
       </div>
     </div>
   )

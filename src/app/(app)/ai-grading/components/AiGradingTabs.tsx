@@ -62,43 +62,45 @@ export function AiGradingTabs({ initialTab }: AiGradingTabsProps) {
 
   return (
     <Tabs
-      value={activeTab}
-      onValueChange={(value) => setChosenTab(parseAiGradingTab(value))}
+      selectedKey={activeTab}
+      onSelectionChange={(selectedKey) =>
+        setChosenTab(parseAiGradingTab(String(selectedKey)))
+      }
       className="space-y-6"
     >
       <TabsList className="w-full">
-        <TabsTrigger value="settings" className="gap-2">
+        <TabsTrigger id="settings" className="gap-2">
           <Settings className="h-4 w-4" />
           設定
         </TabsTrigger>
         <TabsTrigger
-          value="defaults"
+          id="defaults"
           className="gap-2"
-          disabled={!hasAnyCurrentConsent}
+          isDisabled={!hasAnyCurrentConsent}
         >
           <SlidersHorizontal className="h-4 w-4" />
           既定値
         </TabsTrigger>
         <TabsTrigger
-          value="policies"
+          id="policies"
           className="gap-2"
-          disabled={!hasAnyCurrentConsent}
+          isDisabled={!hasAnyCurrentConsent}
         >
           <BookMarked className="h-4 w-4" />
           メモリ
         </TabsTrigger>
         <TabsTrigger
-          value="pricing"
+          id="pricing"
           className="gap-2"
-          disabled={!hasAnyCurrentConsent}
+          isDisabled={!hasAnyCurrentConsent}
         >
           <CircleDollarSign className="h-4 w-4" />
           料金
         </TabsTrigger>
         <TabsTrigger
-          value="usage"
+          id="usage"
           className="gap-2"
-          disabled={!hasAnyCurrentConsent}
+          isDisabled={!hasAnyCurrentConsent}
         >
           <Coins className="h-4 w-4" />
           使用トークン
@@ -110,21 +112,21 @@ export function AiGradingTabs({ initialTab }: AiGradingTabsProps) {
         </p>
       )}
 
-      <TabsContent value="settings">
+      <TabsContent id="settings">
         <AiGradingSettingsTab />
       </TabsContent>
       {hasAnyCurrentConsent && (
         <>
-          <TabsContent value="defaults">
+          <TabsContent id="defaults">
             <AiGradingDefaultsTab />
           </TabsContent>
-          <TabsContent value="policies">
+          <TabsContent id="policies">
             <AiPolicyMemoryTab />
           </TabsContent>
-          <TabsContent value="pricing">
+          <TabsContent id="pricing">
             <AiPricingTab />
           </TabsContent>
-          <TabsContent value="usage">
+          <TabsContent id="usage">
             <AiTokenUsageTab />
           </TabsContent>
         </>

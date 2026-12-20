@@ -3,8 +3,7 @@
 import { Slash } from "lucide-react"
 
 import { Label } from "@/components/ui/label"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ignoreDeselect } from "@/lib/toggleSelection"
+import { Toggle } from "@/components/ui/toggle"
 import { LINE_STYLES, type LineStyle } from "@/types/drawingAnnotation.types"
 
 import { ColorPaletteGrid } from "./ColorPaletteGrid"
@@ -70,29 +69,28 @@ export function LineToolPopover({
       {/* 線種選択 */}
       <div onPointerDown={(e) => e.stopPropagation()}>
         <Label className="text-xs">線種</Label>
-        {/* 採点画面はキーボード優先。Tab で1つずつ辿れる並びを保つため、矢印キーでの移動（roving focus）は切る */}
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          selectedTone="primary"
-          rovingFocus={false}
-          value={lineStyle}
+        {/* 採点画面はキーボード優先。Tab で1つずつ辿れる並びを保つため、矢印キーで移る ToggleGroup（ToggleButtonGroup）は使わず、Toggle を並べる */}
+        <div
+          role="group"
           aria-label="線種"
-          className="mt-1 grid w-full grid-cols-2 gap-1 data-[variant=outline]:shadow-none"
-          onValueChange={ignoreDeselect(LINE_STYLES, onLineStyleChange)}
+          className="mt-1 grid w-full grid-cols-2 gap-1"
         >
           {LINE_STYLES.map((lineStyleValue) => (
-            <ToggleGroupItem
+            <Toggle
               key={lineStyleValue}
-              value={lineStyleValue}
-              onClick={(e) => e.stopPropagation()}
-              className="h-8 rounded-md text-xs data-[variant=outline]:border-l"
+              variant="outline"
+              size="sm"
+              isSelected={lineStyle === lineStyleValue}
+              // 選択中のものをもう一度押しても外さない（どれかが必ず選ばれている）
+              onChange={(isSelected) => {
+                if (isSelected) onLineStyleChange(lineStyleValue)
+              }}
+              className="h-8 rounded-md text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground data-selected:bg-primary data-selected:text-primary-foreground"
             >
               {LINE_STYLE_LABELS[lineStyleValue]}
-            </ToggleGroupItem>
+            </Toggle>
           ))}
-        </ToggleGroup>
+        </div>
       </div>
 
       <StrokeWidthSlider

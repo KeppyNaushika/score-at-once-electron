@@ -3,9 +3,12 @@
 import { SquarePen, Trash } from "lucide-react"
 
 import { TooltipButton } from "@/components/common/TooltipButton"
+import {
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
-import { TableCell, TableRow } from "@/components/ui/table"
 import type { ClassroomWithMemberships } from "@/types/prismaExtensions"
 
 interface ClassroomManagementRowProps {
@@ -56,19 +59,22 @@ export function ClassroomManagementRow({
   onDelete,
 }: ClassroomManagementRowProps) {
   return (
-    <TableRow
+    <VegaNonReactAriaTableRow
       onClick={onOpen}
       className="group cursor-pointer"
       data-state={isSelected ? "selected" : undefined}
     >
-      <TableCell className="w-10" onClick={(e) => e.stopPropagation()}>
+      <VegaNonReactAriaTableCell
+        className="w-10"
+        onClick={(e) => e.stopPropagation()}
+      >
         <Checkbox
-          checked={isSelected}
-          onCheckedChange={onToggleSelect}
+          isSelected={isSelected}
+          onChange={onToggleSelect}
           aria-label={`${classroom.name}を選択`}
         />
-      </TableCell>
-      <TableCell className="font-medium">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="font-medium">
         {classroom.name}
         {classroom.isVisible === false && (
           <Badge
@@ -83,8 +89,8 @@ export function ClassroomManagementRow({
             {sameLookingClassroomDetail(classroom)}
           </div>
         )}
-      </TableCell>
-      <TableCell>
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell>
         {classroom.classroomCode ? (
           <Badge
             variant="outline"
@@ -95,13 +101,13 @@ export function ClassroomManagementRow({
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         )}
-      </TableCell>
-      <TableCell className="tabular-nums">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="tabular-nums">
         {classroom.grade || (
           <span className="text-muted-foreground">未設定</span>
         )}
-      </TableCell>
-      <TableCell>
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell>
         {classroom.description ? (
           <span className="max-w-xs truncate text-sm">
             {classroom.description}
@@ -109,9 +115,11 @@ export function ClassroomManagementRow({
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         )}
-      </TableCell>
-      <TableCell className="tabular-nums">{memberCount}名</TableCell>
-      <TableCell className="text-right">
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="tabular-nums">
+        {memberCount}名
+      </VegaNonReactAriaTableCell>
+      <VegaNonReactAriaTableCell className="text-right">
         <div className="flex justify-end gap-1.5 opacity-60 transition-opacity group-hover:opacity-100">
           <TooltipButton
             label="学級を編集"
@@ -119,10 +127,7 @@ export function ClassroomManagementRow({
             variant="ghost"
             size="icon"
             className="h-8 w-8 rounded-lg transition-colors hover:bg-muted"
-            onClick={(e) => {
-              e.stopPropagation()
-              onEdit()
-            }}
+            onPress={onEdit}
           >
             <SquarePen className="h-4 w-4" />
           </TooltipButton>
@@ -132,15 +137,12 @@ export function ClassroomManagementRow({
             variant="ghost"
             size="icon"
             className="h-8 w-8 rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete()
-            }}
+            onPress={onDelete}
           >
             <Trash className="h-4 w-4" />
           </TooltipButton>
         </div>
-      </TableCell>
-    </TableRow>
+      </VegaNonReactAriaTableCell>
+    </VegaNonReactAriaTableRow>
   )
 }

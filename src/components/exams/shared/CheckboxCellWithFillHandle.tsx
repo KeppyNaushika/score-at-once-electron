@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils"
  */
 
 interface CheckboxCellWithFillHandleProps {
+  /** チェックボックスの名前（表のマスなら「{行の名前} の {列の名前}」） */
+  checkboxLabel: string
   /** チェック状態 */
   checked: boolean
   /** チェック状態変更時のコールバック */
@@ -37,6 +39,7 @@ interface CheckboxCellWithFillHandleProps {
  * @example
  * ```tsx
  * <CheckboxCellWithFillHandle
+ *   checkboxLabel={`${rowName} の ${columnName}`}
  *   checked={isChecked}
  *   onChange={handleChange}
  *   onFillHandleDragStart={(e, value) => {
@@ -48,6 +51,7 @@ interface CheckboxCellWithFillHandleProps {
  * ```
  */
 export function CheckboxCellWithFillHandle({
+  checkboxLabel,
   checked,
   onChange,
   onFillHandleDragStart,
@@ -74,9 +78,10 @@ export function CheckboxCellWithFillHandle({
     >
       {/* チェックボックス本体 */}
       <Checkbox
-        checked={checked}
-        onCheckedChange={onChange}
-        disabled={disabled}
+        aria-label={checkboxLabel}
+        isSelected={checked}
+        onChange={onChange}
+        isDisabled={disabled}
         className={checkboxClassName}
       />
 

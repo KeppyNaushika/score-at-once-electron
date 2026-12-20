@@ -1,11 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -45,6 +44,7 @@ export default function ClassroomModal({
   onSave,
   classroomToEdit,
 }: ClassroomModalProps) {
+  const visibilityLabelId = useId()
   // 呼び出し側は閉じている間このコンポーネントをマウントしないため、
   // 開くたびに classroomToEdit の内容からフォームが始まる。
   const [name, setName] = useState(classroomToEdit?.name ?? "")
@@ -59,7 +59,7 @@ export default function ClassroomModal({
   )
   const [isVisible, setIsVisible] = useState(classroomToEdit?.isVisible ?? true)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
-  const { inputRef: nameInputRef, onOpenAutoFocus } = useDialogAutoFocus(isOpen)
+  const { inputRef: nameInputRef } = useDialogAutoFocus(isOpen)
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {}
@@ -89,138 +89,138 @@ export default function ClassroomModal({
   // isSubjectClassroom の判定は削除
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md" onOpenAutoFocus={onOpenAutoFocus}>
-        <DialogHeader>
-          <DialogTitle>
-            {classroomToEdit ? "学級情報を編集" : "新しい学級を作成"}
-          </DialogTitle>
-          <DialogDescription>
-            学級の詳細情報を入力してください。
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-5 py-4">
-          {/* 学級名 */}
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="className"
-              className="text-right font-normal text-muted-foreground"
-            >
-              学級名
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="className"
-                ref={nameInputRef}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="例: 1年A組、数学基礎クラス"
-              />
-              {errors.name && (
-                <p className="mt-1 text-sm text-red-500">{errors.name}</p>
-              )}
-            </div>
-          </div>
-
-          {/* 学級コード */}
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="classroomCode"
-              className="text-right font-normal text-muted-foreground"
-            >
-              学級コード
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="classroomCode"
-                value={classroomCode}
-                onChange={(e) => setClassroomCode(e.target.value)}
-                placeholder="例: E1、M2、1A (任意)"
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                生徒の在籍学級の表示で使用される短縮表記
-              </p>
-            </div>
-          </div>
-
-          {/* 表示設定 */}
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="isVisible"
-              className="text-right font-normal text-muted-foreground"
-            >
-              表示設定
-            </Label>
-            <div className="col-span-3 flex items-center space-x-2">
-              <Switch
-                id="isVisible"
-                checked={isVisible}
-                onCheckedChange={setIsVisible}
-              />
-              <Label htmlFor="isVisible" className="text-sm">
-                {isVisible ? "表示" : "非表示"}
-              </Label>
-              {!isVisible && (
-                <span className="text-xs text-muted-foreground">
-                  （非表示の学級は学級管理の一覧から隠れます。生徒や在籍はそのまま残り、生徒管理の絞り込みでも選べます）
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* 学年 */}
-          <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
-            <Label
-              htmlFor="grade"
-              className="text-right font-normal text-muted-foreground"
-            >
-              学年
-            </Label>
-            <div className="col-span-3">
-              <Input
-                id="grade"
-                type="number"
-                value={grade === undefined ? "" : grade.toString()}
-                onChange={(e) =>
-                  setGrade(
-                    e.target.value === "" ? undefined : parseInt(e.target.value)
-                  )
-                }
-                placeholder="例: 1 (任意)"
-                min="1"
-                max="6"
-              />
-            </div>
-          </div>
-
-          {/* 説明 */}
-          <div className="grid grid-cols-4 items-start gap-x-4 gap-y-1">
-            <Label
-              htmlFor="classroomDescription"
-              className="pt-2 text-right font-normal text-muted-foreground"
-            >
-              説明
-            </Label>
-            <div className="col-span-3">
-              <Textarea
-                id="classroomDescription"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="学級の説明・特徴など（任意）"
-                rows={3}
-              />
-            </div>
+    <Dialog isOpen={isOpen} onOpenChange={onClose} className="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle>
+          {classroomToEdit ? "学級情報を編集" : "新しい学級を作成"}
+        </DialogTitle>
+        <DialogDescription>
+          学級の詳細情報を入力してください。
+        </DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-5 py-4">
+        {/* 学級名 */}
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="className"
+            className="text-right font-normal text-muted-foreground"
+          >
+            学級名
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="className"
+              ref={nameInputRef}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="例: 1年A組、数学基礎クラス"
+            />
+            {errors.name && (
+              <p className="mt-1 text-sm text-red-500">{errors.name}</p>
+            )}
           </div>
         </div>
-        <DialogFooter className="gap-3 border-t pt-4">
-          <Button variant="outline" className="rounded-lg" onClick={onClose}>
-            キャンセル
-          </Button>
-          <Button className="rounded-lg" onClick={handleSubmit}>
-            保存
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+
+        {/* 学級コード */}
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="classroomCode"
+            className="text-right font-normal text-muted-foreground"
+          >
+            学級コード
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="classroomCode"
+              value={classroomCode}
+              onChange={(e) => setClassroomCode(e.target.value)}
+              placeholder="例: E1、M2、1A (任意)"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              生徒の在籍学級の表示で使用される短縮表記
+            </p>
+          </div>
+        </div>
+
+        {/* 表示設定 */}
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            id={visibilityLabelId}
+            htmlFor="isVisible"
+            className="text-right font-normal text-muted-foreground"
+          >
+            表示設定
+          </Label>
+          <div className="col-span-3 flex items-center space-x-2">
+            <Switch
+              id="isVisible"
+              aria-labelledby={visibilityLabelId}
+              isSelected={isVisible}
+              onChange={setIsVisible}
+            />
+            <Label htmlFor="isVisible" className="text-sm">
+              {isVisible ? "表示" : "非表示"}
+            </Label>
+            {!isVisible && (
+              <span className="text-xs text-muted-foreground">
+                （非表示の学級は学級管理の一覧から隠れます。生徒や在籍はそのまま残り、生徒管理の絞り込みでも選べます）
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 学年 */}
+        <div className="grid grid-cols-4 items-center gap-x-4 gap-y-1">
+          <Label
+            htmlFor="grade"
+            className="text-right font-normal text-muted-foreground"
+          >
+            学年
+          </Label>
+          <div className="col-span-3">
+            <Input
+              id="grade"
+              type="number"
+              value={grade === undefined ? "" : grade.toString()}
+              onChange={(e) =>
+                setGrade(
+                  e.target.value === "" ? undefined : parseInt(e.target.value)
+                )
+              }
+              placeholder="例: 1 (任意)"
+              min="1"
+              max="6"
+            />
+          </div>
+        </div>
+
+        {/* 説明 */}
+        <div className="grid grid-cols-4 items-start gap-x-4 gap-y-1">
+          <Label
+            htmlFor="classroomDescription"
+            className="pt-2 text-right font-normal text-muted-foreground"
+          >
+            説明
+          </Label>
+          <div className="col-span-3">
+            <Textarea
+              id="classroomDescription"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="学級の説明・特徴など（任意）"
+              rows={3}
+            />
+          </div>
+        </div>
+      </div>
+      <DialogFooter className="gap-3 border-t pt-4">
+        <Button variant="outline" className="rounded-lg" onPress={onClose}>
+          キャンセル
+        </Button>
+        <Button className="rounded-lg" onPress={handleSubmit}>
+          保存
+        </Button>
+      </DialogFooter>
     </Dialog>
   )
 }

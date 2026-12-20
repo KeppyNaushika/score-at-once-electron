@@ -45,11 +45,6 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { useAuth } from "@/contexts/AuthContext"
 import { useIsWebRuntime } from "@/hooks/useIsWebRuntime"
 
@@ -149,7 +144,7 @@ export default function Navigation() {
           variant="ghost"
           size="icon"
           className="size-8 shrink-0"
-          onClick={toggleSidebar}
+          onPress={toggleSidebar}
         >
           {isCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
           <span className="sr-only">
@@ -174,25 +169,21 @@ export default function Navigation() {
                     return (
                       <SidebarMenuItem key={navItem.label}>
                         <SidebarMenuButton
-                          asChild
+                          href={navItem.href}
+                          onPress={closeMobileSidebar}
+                          aria-label={
+                            hasNavItemBadge(navItem)
+                              ? navItemAccessibleName(navItem)
+                              : undefined
+                          }
                           isActive={isActive}
                           tooltip={navItemAccessibleName(navItem)}
                           className={
                             hasNavItemBadge(navItem) ? "pr-16" : undefined
                           }
                         >
-                          <GuardedLink
-                            href={navItem.href}
-                            onClick={closeMobileSidebar}
-                            aria-label={
-                              hasNavItemBadge(navItem)
-                                ? navItemAccessibleName(navItem)
-                                : undefined
-                            }
-                          >
-                            <navItem.icon />
-                            <span>{navItem.label}</span>
-                          </GuardedLink>
+                          <navItem.icon />
+                          <span>{navItem.label}</span>
                         </SidebarMenuButton>
                         {navItem.isExperimental && (
                           <SidebarMenuBadge className="top-1.5">
@@ -221,29 +212,23 @@ export default function Navigation() {
           {user ? (
             <>
               <SidebarMenuItem>
-                {/* ボタンではないので SidebarMenuButton は使わず、ツールチップだけ同じ出し方にする。
+                {/* ボタンではないので SidebarMenuButton は使わない。畳むと氏名は隠れる
+                    （フォーカスできないのでツールチップは付けない）。
                     畳んでも高さは変えない（変えると下のログアウトが跳ねる） */}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="flex h-12 items-center gap-2 overflow-hidden rounded-md p-2 text-sm group-data-[collapsible=icon]:w-8">
-                      <User className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">
-                          {user.name}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {user.username}
-                        </span>
-                      </span>
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" hidden={!isCollapsed}>
-                    {`${user.name} (${user.username})`}
-                  </TooltipContent>
-                </Tooltip>
+                <div className="flex h-12 items-center gap-2 overflow-hidden rounded-md p-2 text-sm group-data-[collapsible=icon]:w-8">
+                  <User className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {user.name}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {user.username}
+                    </span>
+                  </span>
+                </div>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="ログアウト" onClick={logout}>
+                <SidebarMenuButton tooltip="ログアウト" onPress={logout}>
                   <LogOut />
                   <span>ログアウト</span>
                 </SidebarMenuButton>
@@ -252,14 +237,13 @@ export default function Navigation() {
           ) : (
             <SidebarMenuItem>
               <SidebarMenuButton
-                asChild
+                href="/"
+                onPress={closeMobileSidebar}
                 isActive={pathname === "/"}
                 tooltip="ログイン"
               >
-                <GuardedLink href="/" onClick={closeMobileSidebar}>
-                  <LogIn />
-                  <span>ログイン</span>
-                </GuardedLink>
+                <LogIn />
+                <span>ログイン</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}

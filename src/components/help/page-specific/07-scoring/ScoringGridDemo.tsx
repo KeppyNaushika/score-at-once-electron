@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from "react"
 
 import { getDynamicScoreStatusConfig } from "@/components/exams/07-score-at-once/ScoringGrid/constants/scoreStatusConfig"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
 import { useScoringStatusColors } from "@/hooks/07-score-at-once/useScoringStatusColors"
 import { parsePreference } from "@/lib/userPreferences"
@@ -201,11 +202,12 @@ export function ScoringGridDemo({
             : statusConfig.bgStyle
           const scoreDisplay = scoreText(cell)
           return (
-            <button
-              type="button"
+            <Button
               key={cell.name}
-              onClick={() => scoring.select(i)}
-              className={`${DEMO_CELL_W} flex shrink-0 flex-col gap-1 border-2 p-2 text-left outline-none focus:outline-none focus-visible:outline-none`}
+              variant="ghost"
+              onPress={() => scoring.select(i)}
+              aria-pressed={isSelected}
+              className={`${DEMO_CELL_W} flex h-auto shrink-0 flex-col items-stretch justify-start gap-1 rounded-none border-2 p-2 text-left font-normal whitespace-normal outline-none hover:bg-transparent focus:outline-none focus-visible:ring-0 focus-visible:outline-none active:translate-y-0`}
               style={{
                 ...bg,
                 borderColor: isSelected ? selectionColor : "transparent",
@@ -245,7 +247,7 @@ export function ScoringGridDemo({
                   <Icon className="h-3 w-3" style={statusConfig.iconStyle} />
                 </div>
               </div>
-            </button>
+            </Button>
           )
         })}
       </div>

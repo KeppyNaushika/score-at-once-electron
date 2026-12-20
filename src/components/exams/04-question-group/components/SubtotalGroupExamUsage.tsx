@@ -55,7 +55,7 @@ export function SubtotalGroupExamUsage({
         )
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
+    <Collapsible isExpanded={open} onExpandedChange={setOpen}>
       <div className="flex flex-wrap items-center gap-x-2">
         <span>
           使用中 {exams.length}試験（

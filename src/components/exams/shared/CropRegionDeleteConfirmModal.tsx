@@ -6,15 +6,13 @@ import { CautionNotice } from "@/components/common/CautionNotice"
 import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import {
   buildItemDeletionWarning,
   cropRegionUsages,
@@ -58,37 +56,32 @@ export const CropRegionDeleteConfirmModal = ({
 
   return (
     <AlertDialog
-      open={isOpen}
+      isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <ConfirmationTitleRow variant="destructive">
-            <AlertDialogTitle>領域を削除しますか？</AlertDialogTitle>
-          </ConfirmationTitleRow>
-          <AlertDialogDescription>
-            この領域の採点データも一緒に削除されます。この操作は元に戻すことができません。
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {gradeWarning && <CautionNotice>{gradeWarning}</CautionNotice>}
-        <AlertDialogFooter>
-          <AlertDialogCancel>キャンセル</AlertDialogCancel>
-          <AlertDialogAction
-            className={buttonVariants({ variant: "destructive" })}
-            onClick={(event) => {
-              // 閉じるのは呼び出し側が削除を終えてから
-              event.preventDefault()
-              onConfirm()
-            }}
-            // 試験の詳細が読めるまでは押させない（影響を見せる前に消さない）
-            disabled={cropRegionId !== null && examDetail.isPending}
-          >
-            削除する
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <AlertDialogHeader>
+        <ConfirmationTitleRow variant="destructive">
+          <AlertDialogTitle>領域を削除しますか？</AlertDialogTitle>
+        </ConfirmationTitleRow>
+        <AlertDialogDescription>
+          この領域の採点データも一緒に削除されます。この操作は元に戻すことができません。
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      {gradeWarning && <CautionNotice>{gradeWarning}</CautionNotice>}
+      <AlertDialogFooter>
+        <AlertDialogCancel>キャンセル</AlertDialogCancel>
+        {/* 閉じるのは呼び出し側が削除を終えてから（押しても閉じない Button にする） */}
+        <Button
+          variant="destructive"
+          onPress={onConfirm}
+          // 試験の詳細が読めるまでは押させない（影響を見せる前に消さない）
+          isDisabled={cropRegionId !== null && examDetail.isPending}
+        >
+          削除する
+        </Button>
+      </AlertDialogFooter>
     </AlertDialog>
   )
 }

@@ -3,14 +3,15 @@
 import { List } from "lucide-react"
 import type { ReactNode } from "react"
 
-import { GuardedLink } from "@/components/common/GuardedLink"
 import {
   OverflowToolbar,
   type ToolbarAction,
 } from "@/components/common/OverflowToolbar"
-import { TooltipButton } from "@/components/common/TooltipButton"
+import { TooltipTriggerIgnoringRestoredFocus } from "@/components/common/TooltipTriggerIgnoringRestoredFocus"
 import { usePageHelp } from "@/components/help/usePageHelp"
 import { HistoryNavButtons } from "@/components/layout/HistoryNavButtons"
+import { LinkButton } from "@/components/ui/button"
+import { Tooltip } from "@/components/ui/tooltip"
 
 interface PageHeaderProps {
   title: string
@@ -47,17 +48,18 @@ export default function PageHeader({
         <div className="flex shrink-0 items-center gap-0.5">
           <HistoryNavButtons />
           {listHref && (
-            <TooltipButton
-              label="一覧へ戻る"
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              asChild
-            >
-              <GuardedLink href={listHref}>
+            <TooltipTriggerIgnoringRestoredFocus>
+              <LinkButton
+                href={listHref}
+                aria-label="一覧へ戻る"
+                variant="ghost"
+                size="icon"
+                className="size-7"
+              >
                 <List />
-              </GuardedLink>
-            </TooltipButton>
+              </LinkButton>
+              <Tooltip>一覧へ戻る</Tooltip>
+            </TooltipTriggerIgnoringRestoredFocus>
           )}
         </div>
         <h1 className="shrink-0 truncate text-sm font-semibold">{title}</h1>

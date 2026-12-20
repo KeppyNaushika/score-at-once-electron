@@ -5,15 +5,15 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import { AiModelPicker } from "@/components/common/AiModelPicker"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type {
   AiGradingSettings,
   AiPricing,
@@ -87,19 +87,22 @@ export function AiProviderPricingSection({
       <h3 className="text-base font-semibold">{providerName}</h3>
 
       <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>モデル</TableHead>
+        <VegaNonReactAriaTable>
+          <VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableRow>
+              <VegaNonReactAriaTableHead>モデル</VegaNonReactAriaTableHead>
               {PRICE_FIELD_KEYS.map((key) => (
-                <TableHead key={key} className="text-right text-xs">
+                <VegaNonReactAriaTableHead
+                  key={key}
+                  className="text-right text-xs"
+                >
                   {PRICE_FIELD_LABELS[key]}
-                </TableHead>
+                </VegaNonReactAriaTableHead>
               ))}
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+              <VegaNonReactAriaTableHead />
+            </VegaNonReactAriaTableRow>
+          </VegaNonReactAriaTableHeader>
+          <VegaNonReactAriaTableBody>
             {listedModels.map((model) => {
               const modelPrice = findModelPrice(pricing, provider, model)
               return (
@@ -112,8 +115,8 @@ export function AiProviderPricingSection({
                 />
               )
             })}
-          </TableBody>
-        </Table>
+          </VegaNonReactAriaTableBody>
+        </VegaNonReactAriaTable>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

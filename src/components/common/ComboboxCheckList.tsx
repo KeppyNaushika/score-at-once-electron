@@ -1,19 +1,26 @@
 "use client"
 
 import { CheckIcon, LockIcon } from "lucide-react"
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react"
-
-import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Command,
-  CommandEmpty,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command"
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useRef,
+  useState,
+} from "react"
+import { Autocomplete, ListBox, ListBoxItem } from "react-aria-components"
+
+import { CheckboxWithIndeterminateMinus } from "@/components/common/CheckboxWithIndeterminateMinus"
 import { cn } from "@/lib/utils"
 
-import type { ComboboxOption } from "./Combobox"
+import {
+  comboboxItemBaseClassName,
+  type ComboboxOption,
+  ComboboxSearchInput,
+  isComposingKey,
+  useComboboxFilter,
+} from "./Combobox"
 import { filterByKeywords, useSearchableOptions } from "./comboboxSearch"
 
 /** チェック一覧の1行。チェックの有無と、行に添える状態を持つ */
@@ -21,8 +28,8 @@ export interface ComboboxCheckOption extends ComboboxOption {
   checked: boolean
   /**
    * 行の右に出す状態（「選択中」「含めない」など）。行の読み上げ文にも入るので、
-   * チェックの有無はここで言葉にする（cmdk は今いる行に aria-selected を使うため、
-   * チェックの有無を aria-selected で伝えられない）
+   * チェックの有無はここで言葉にする（行は押すと入れ替える動作だけを持ち、
+   * 選択の状態を持たないので、チェックの有無を aria-selected で伝えない）
    */
   statusText?: string
   /** 入れ替えられない理由。鍵と一緒に出し、選んでもチェックは変わらない */
@@ -47,7 +54,7 @@ interface ComboboxCheckListProps {
   onCheckedChange: (value: string, checked: boolean) => void
   /**
    * 今いる行（マウスを当てた・↑↓ で来た）が変わった。マウスもフォーカスも一覧から
-   * 離れたとき・絞り込みを打ったときは null。開いたとき・絞り込んだときに cmdk が先頭へ
+   * 離れたとき・絞り込みを打ったときは null。絞り込んだときに一覧が先頭へ
    * 寄せた行は知らせない
    */
   onActiveValueChange?: (value: string | null) => void
@@ -69,34 +76,30 @@ interface ComboboxCheckListProps {
   selectAllLabel?: string
 }
 
-/** 日本語入力の変換中のキー（cmdk の Enter と同じ判定。Safari は keyCode 229 だけを立てる） */
-const isComposingKey = (event: KeyboardEvent): boolean =>
-  event.nativeEvent.isComposing || event.keyCode === 229
-
-/**
- * 今いる行が無いときに cmdk へ渡す値（どの行の value とも一致しない）。
- *
- * cmdk は value が空だと、行が並んだ時点で先頭の行を選び、その行を scrollIntoView する。
- * 開いたままの一覧ではそれで外側（ダイアログの本文）までスクロールし、触ってもいない一覧の
- * 先頭が全部「今いる行」の色になる。空でない値を渡しておくと、先頭を選びにいかない
- */
-const NO_ACTIVE_VALUE = "__combobox-check-list-no-active-value__"
-
-/** 行を移るキー（cmdk の ↑↓・Home・End と、Ctrl+N/J/P/K） */
+/** 行を移るキー（↑↓・Home・End・PageUp・PageDown） */
 const isNavigationKey = (event: KeyboardEvent): boolean =>
-  ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) ||
-  (event.ctrlKey && ["n", "j", "p", "k"].includes(event.key))
+  ["ArrowDown", "ArrowUp", "Home", "End", "PageUp", "PageDown"].includes(
+    event.key
+  )
+
+/** イベントの元になった行の value（行の外なら null） */
+const optionValueOf = (target: EventTarget | null): string | null =>
+  target instanceof Element
+    ? (target
+        .closest("[data-check-option-value]")
+        ?.getAttribute("data-check-option-value") ?? null)
+    : null
 
 /**
- * 開いたままのチェック一覧（cmdk）。複数を選ぶ。
+ * 開いたままのチェック一覧（react-aria の Autocomplete と ListBox）。複数を選ぶ。
  *
  * - 行そのものを選ぶ（クリック・↑↓ と Enter）とチェックが入れ替わる。行の中に操作できる
  *   部品は置かない（チェックの印は見た目だけ）
  * - Space は検索欄が空のときだけ入れ替えに使う（打った語の区切りの空白は奪わない）
- * - 検索欄にフォーカスを置いたまま ↑↓ で行を移れる。絞り込みは Combobox と同じ規則
+ * - 検索欄にフォーカスを置いたまま ↑↓（Ctrl+N/Ctrl+P も同じ）で行を移れる。絞り込みは Combobox と同じ規則
  * - 日本語入力の変換中の Enter・Space では入れ替えない
- * - 検索欄にフォーカスするか行にマウスを当てるまで、今いる行を持たない（開いた直後に
- *   先頭の行を選ばない。外側がスクロールしない）。一覧から離れると今いる行は消える
+ * - 検索欄で ↑↓ を押すか行にマウスを当てるまで、今いる行を持たない（開いた直後に
+ *   先頭の行を選ばない。外側がスクロールしない）。一覧から離れると今いる行は知らせ直す
  */
 export function ComboboxCheckList({
   options,
@@ -112,30 +115,38 @@ export function ComboboxCheckList({
   selectAllLabel,
 }: ComboboxCheckListProps) {
   const [search, setSearch] = useState("")
-  const [activeValue, setActiveValue] = useState("")
   const searchableOptions = useSearchableOptions(options)
-  // 全選択が効く行。cmdk と同じ絞り込みの関数で求めるので、表示と食い違わない
-  const visibleToggleableOptions = searchableOptions
+  const filterOption = useComboboxFilter(searchableOptions)
+  // 一覧に出ている行。一覧と同じ絞り込みの関数で求めるので、表示と食い違わない
+  const visibleOptions = searchableOptions
     .filter(
       ({ option, searchKeywords }) =>
         search === "" ||
         filterByKeywords(option.value, search, searchKeywords) > 0
     )
     .map(({ option }) => option)
-    .filter((option) => !option.disabled && !option.lockedReason)
+  // 全選択が効く行
+  const visibleToggleableOptions = visibleOptions.filter(
+    (option) => !option.disabled && !option.lockedReason
+  )
   const checkedVisibleCount = visibleToggleableOptions.filter(
     (option) => option.checked
   ).length
-  const selectAllState =
-    checkedVisibleCount === 0
-      ? false
-      : checkedVisibleCount === visibleToggleableOptions.length
-        ? true
-        : "indeterminate"
+  const isAllVisibleChecked =
+    checkedVisibleCount > 0 &&
+    checkedVisibleCount === visibleToggleableOptions.length
+  const isSomeVisibleChecked = checkedVisibleCount > 0 && !isAllVisibleChecked
+  /**
+   * 今いる行の強調。react-aria の一覧のフォーカスは、マウスが離れても・Tab で外へ出た
+   * あとに当てても今いる行と揃わないので、強調は今いる行から描く
+   */
+  const [highlightedValue, setHighlightedValue] = useState<string | null>(null)
   // 以下はイベントの中でだけ読み書きする（描画には使わない）
   const isPointerInsideRef = useRef(false)
   const isFocusInsideRef = useRef(false)
-  /** 今の keydown が行を移るキーか（cmdk はその keydown の中で onValueChange を呼ぶ） */
+  /** 一覧の中で今いる行（↑↓ やマウスで来た行）の value */
+  const activeValueRef = useRef<string | null>(null)
+  /** 直前の keydown が行を移るキーか（行の移動はそのあとの描画で届く） */
   const isKeyNavigationRef = useRef(false)
   const reportedValueRef = useRef<string | null>(null)
 
@@ -145,21 +156,79 @@ export function ComboboxCheckList({
     onActiveValueChange?.(value)
   }
 
+  const setActiveValue = (value: string | null) => {
+    activeValueRef.current = value
+    setHighlightedValue(value)
+  }
+
+  /** 今いる行。絞り込みで隠れた行は今いる行にしない */
+  const visibleActiveValue = () =>
+    visibleOptions.some((option) => option.value === activeValueRef.current)
+      ? activeValueRef.current
+      : null
+
   const toggleOption = (value: string) => {
     const option = options.find((candidate) => candidate.value === value)
     if (!option || option.disabled || option.lockedReason) return
     onCheckedChange(option.value, !option.checked)
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     const isComposing = isComposingKey(event)
     isKeyNavigationRef.current = !isComposing && isNavigationKey(event)
     // 端で押して行が動かないときも、今の行を「↑↓ で来た行」として知らせる（動けば
-    // 続く onValueChange が移った先で上書きする）
-    if (isKeyNavigationRef.current) reportActiveValue(activeValue || null)
+    // 続くフォーカスの移動が移った先で上書きする）
+    if (isKeyNavigationRef.current) reportActiveValue(visibleActiveValue())
+    // 変換を確定する Enter で入れ替えない（Safari の keyCode 229 はここで止める）
+    if (event.key === "Enter" && isComposing) {
+      event.stopPropagation()
+      return
+    }
+    const activeValue = visibleActiveValue()
+    // Enter は今いる行（強調している行）を入れ替える。react-aria の一覧のフォーカスは
+    // マウスを当てた行へ移らないことがあるので、一覧には渡さない
+    if (event.key === "Enter") {
+      if (!activeValue) return
+      event.preventDefault()
+      event.stopPropagation()
+      toggleOption(activeValue)
+      return
+    }
     if (event.key !== " " || search !== "" || isComposing) return
     event.preventDefault()
     if (activeValue) toggleOption(activeValue)
+  }
+
+  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+    // 検索欄に本当にフォーカスが入ったとき（行の「今いる行」の移動は仮想のフォーカスで届く）
+    if (event.nativeEvent.isTrusted) {
+      isFocusInsideRef.current = true
+      return
+    }
+    const focusedValue = optionValueOf(event.target)
+    if (!focusedValue) return
+    setActiveValue(focusedValue)
+    // ↑↓ で来た行だけを知らせる（絞り込んだときに一覧が先頭へ寄せた行は利用者が選んだ
+    // 「今いる行」ではない）。マウスで来た行は onPointerMove が知らせる
+    if (isKeyNavigationRef.current) reportActiveValue(focusedValue)
+  }
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    // 行の間の仮想のフォーカスの移動は、一覧から離れたことにしない
+    if (!event.nativeEvent.isTrusted) return
+    if (event.currentTarget.contains(event.relatedTarget)) return
+    isFocusInsideRef.current = false
+    if (isPointerInsideRef.current) return
+    setActiveValue(null)
+    reportActiveValue(null)
+  }
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    // 行の上にいるときだけ、その行を今いる行として知らせる（行の間・検索欄では変えない）
+    const hoveredValue = optionValueOf(event.target)
+    if (!hoveredValue) return
+    setActiveValue(hoveredValue)
+    reportActiveValue(hoveredValue)
   }
 
   return (
@@ -167,13 +236,14 @@ export function ComboboxCheckList({
       {(header !== undefined || onCheckedChangeMany) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {onCheckedChangeMany && (
-            <Checkbox
+            <CheckboxWithIndeterminateMinus
               aria-label={selectAllLabel}
-              checked={selectAllState}
-              disabled={visibleToggleableOptions.length === 0}
-              onCheckedChange={() => {
+              isSelected={isAllVisibleChecked}
+              isIndeterminate={isSomeVisibleChecked}
+              isDisabled={visibleToggleableOptions.length === 0}
+              onChange={() => {
                 // 全部入っていれば全部外す。一部・何も無いときは全部入れる
-                const isChecking = selectAllState !== true
+                const isChecking = !isAllVisibleChecked
                 onCheckedChangeMany(
                   visibleToggleableOptions
                     .filter((option) => option.checked !== isChecking)
@@ -186,140 +256,126 @@ export function ComboboxCheckList({
           {header}
         </div>
       )}
-      <Command
-        label={ariaLabel}
-        filter={filterByKeywords}
-        value={activeValue || NO_ACTIVE_VALUE}
-        onValueChange={(value) => {
-          // 触れていない一覧では今いる行を持たない（フォーカスかマウスが入ってから）
-          if (!isFocusInsideRef.current && !isPointerInsideRef.current) return
-          setActiveValue(value)
-          // ↑↓ で来た行だけを知らせる（開いたとき・絞り込んだときに cmdk が先頭へ寄せた行は
-          // 利用者が選んだ「今いる行」ではない）。マウスで来た行は onPointerMove が知らせる
-          if (isKeyNavigationRef.current) reportActiveValue(value || null)
-        }}
-        onKeyDown={handleKeyDown}
-        onFocus={() => {
-          isFocusInsideRef.current = true
-        }}
-        onBlur={(event) => {
-          if (event.currentTarget.contains(event.relatedTarget)) return
-          isFocusInsideRef.current = false
-          if (isPointerInsideRef.current) return
-          // 一覧から離れたら、今いる行の強調も消す
-          setActiveValue("")
-          reportActiveValue(null)
-        }}
+      <div
+        className="flex flex-col overflow-hidden rounded-md border bg-background p-1"
+        onKeyDownCapture={handleKeyDownCapture}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         onPointerEnter={() => {
           isPointerInsideRef.current = true
         }}
-        onPointerMove={(event) => {
-          // 行の上にいるときだけ、その行を今いる行として知らせる（行の間・検索欄では変えない）
-          const optionElement =
-            event.target instanceof Element
-              ? event.target.closest("[data-check-option-value]")
-              : null
-          const hoveredValue = optionElement?.getAttribute(
-            "data-check-option-value"
-          )
-          if (hoveredValue) reportActiveValue(hoveredValue)
-        }}
+        onPointerMove={handlePointerMove}
         onPointerLeave={() => {
           isPointerInsideRef.current = false
           if (isFocusInsideRef.current) return
-          setActiveValue("")
+          setActiveValue(null)
           reportActiveValue(null)
         }}
-        className="h-auto rounded-md border bg-background"
       >
-        <CommandInput
-          placeholder={searchPlaceholder}
-          value={search}
-          onValueChange={(nextSearch) => {
+        <Autocomplete
+          filter={filterOption}
+          inputValue={search}
+          onInputChange={(nextSearch) => {
             setSearch(nextSearch)
-            // 絞り込むと今いる行が隠れうるので、↑↓ かマウスで選び直すまで知らせない
+            // 絞り込むと今いる行が隠れうるので、↑↓ かマウスで選び直すまで知らせない。
+            // 今いる行そのものは残す（一覧は絞り込んだ先頭の行へフォーカスを寄せるが、
+            // 先頭の行が変わらなければフォーカスの移動は届かない）。隠れた行は使うときに外す
             reportActiveValue(null)
           }}
-        />
-        <CommandList label={ariaLabel} className={cn("h-48", listClassName)}>
-          <CommandEmpty>{emptyText}</CommandEmpty>
-          {searchableOptions.map(({ option, searchKeywords }) => (
-            <CommandItem
-              key={option.value}
-              value={option.value}
-              keywords={searchKeywords}
-              disabled={option.disabled}
-              data-check-option-value={option.value}
-              onSelect={toggleOption}
-              className={cn(
-                option.warningText !== undefined &&
-                  "ring-1 ring-destructive ring-inset",
-                option.isStruckOut &&
-                  "bg-amber-50 text-amber-800 dark:bg-amber-950/20 dark:text-amber-300"
-              )}
-            >
-              <span
-                aria-hidden
+        >
+          <ComboboxSearchInput placeholder={searchPlaceholder} />
+          <ListBox
+            aria-label={ariaLabel}
+            shouldFocusOnHover
+            onAction={(key) => toggleOption(String(key))}
+            renderEmptyState={() => (
+              <div className="py-6 text-center text-sm">{emptyText}</div>
+            )}
+            className={cn(
+              "h-48 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
+              listClassName
+            )}
+          >
+            {searchableOptions.map(({ option }) => (
+              <ListBoxItem
+                key={option.value}
+                id={option.value}
+                textValue={option.label}
+                isDisabled={option.disabled}
+                data-check-option-value={option.value}
+                data-active={option.value === highlightedValue || undefined}
                 className={cn(
-                  "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input",
-                  option.checked &&
-                    "border-primary bg-primary text-primary-foreground",
-                  option.lockedReason && "opacity-60"
-                )}
-              >
-                {option.checked && (
-                  <CheckIcon className="size-3.5 text-primary-foreground" />
-                )}
-              </span>
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate",
+                  comboboxItemBaseClassName,
+                  "data-active:bg-muted data-active:text-foreground",
+                  option.warningText !== undefined &&
+                    "ring-1 ring-destructive ring-inset",
                   option.isStruckOut &&
-                    "text-amber-700/60 line-through dark:text-amber-300/60"
+                    "bg-amber-50 text-amber-800 dark:bg-amber-950/20 dark:text-amber-300"
                 )}
               >
-                {option.label}
-              </span>
-              {(option.statusText || option.impactText) && (
-                // 状態と赤字を同じ升目に重ねる。赤字が出ても行の高さは変わらず、並びもずれない
-                <span className="grid shrink-0 text-right text-xs font-medium whitespace-nowrap">
-                  {option.statusText && (
-                    <span
-                      className={cn(
-                        "col-start-1 row-start-1",
-                        // 見た目だけ隠す（読み上げには残す）
-                        option.impactText && "opacity-0"
-                      )}
-                    >
-                      {option.statusText}
-                    </span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input",
+                    option.checked &&
+                      "border-primary bg-primary text-primary-foreground",
+                    option.lockedReason && "opacity-60"
                   )}
-                  {option.impactText && (
-                    <span
-                      title={option.impactDescription}
-                      className="col-start-1 row-start-1 text-destructive"
-                    >
-                      {option.impactText}
-                    </span>
+                >
+                  {option.checked && (
+                    <CheckIcon className="size-3.5 text-primary-foreground" />
                   )}
                 </span>
-              )}
-              {option.impactDescription && (
-                <span className="sr-only">{option.impactDescription}</span>
-              )}
-              {option.lockedReason && (
-                <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                  <LockIcon aria-hidden className="size-3" />
-                  {option.lockedReason}
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate",
+                    option.isStruckOut &&
+                      "text-amber-700/60 line-through dark:text-amber-300/60"
+                  )}
+                >
+                  {option.label}
                 </span>
-              )}
-              {option.warningText !== undefined && (
-                <span className="sr-only">{option.warningText}</span>
-              )}
-            </CommandItem>
-          ))}
-        </CommandList>
-      </Command>
+                {(option.statusText || option.impactText) && (
+                  // 状態と赤字を同じ升目に重ねる。赤字が出ても行の高さは変わらず、並びもずれない
+                  <span className="grid shrink-0 text-right text-xs font-medium whitespace-nowrap">
+                    {option.statusText && (
+                      <span
+                        className={cn(
+                          "col-start-1 row-start-1",
+                          // 見た目だけ隠す（読み上げには残す）
+                          option.impactText && "opacity-0"
+                        )}
+                      >
+                        {option.statusText}
+                      </span>
+                    )}
+                    {option.impactText && (
+                      <span
+                        title={option.impactDescription}
+                        className="col-start-1 row-start-1 text-destructive"
+                      >
+                        {option.impactText}
+                      </span>
+                    )}
+                  </span>
+                )}
+                {option.impactDescription && (
+                  <span className="sr-only">{option.impactDescription}</span>
+                )}
+                {option.lockedReason && (
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                    <LockIcon aria-hidden className="size-3" />
+                    {option.lockedReason}
+                  </span>
+                )}
+                {option.warningText !== undefined && (
+                  <span className="sr-only">{option.warningText}</span>
+                )}
+              </ListBoxItem>
+            ))}
+          </ListBox>
+        </Autocomplete>
+      </div>
     </div>
   )
 }

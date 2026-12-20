@@ -90,7 +90,7 @@ export default function SubtotalGroupPage() {
               エラーが発生しました
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">{error}</p>
-            <Button onClick={reload} className="mt-4" variant="outline">
+            <Button onPress={reload} className="mt-4" variant="outline">
               再読み込み
             </Button>
           </div>

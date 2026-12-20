@@ -1,10 +1,9 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import Link from "next/link"
 import { useMemo } from "react"
 
-import { Button } from "@/components/ui/button"
+import { LinkButton } from "@/components/ui/button"
 import {
   gradeWorkflowSteps,
   nextStepLabel,
@@ -104,17 +103,15 @@ export function ComparisonsContainer({ gradeId }: ComparisonsContainerProps) {
       )}
 
       <div className="mt-8 flex justify-end">
-        <Button asChild>
-          <Link
-            href={workflowStepHref(
-              `/grades/${gradeId}`,
-              gradeWorkflowSteps,
-              "05-results"
-            )}
-          >
-            {nextStepLabel(gradeWorkflowSteps, "05-results")}
-          </Link>
-        </Button>
+        <LinkButton
+          href={workflowStepHref(
+            `/grades/${gradeId}`,
+            gradeWorkflowSteps,
+            "05-results"
+          )}
+        >
+          {nextStepLabel(gradeWorkflowSteps, "05-results")}
+        </LinkButton>
       </div>
     </div>
   )

@@ -6,7 +6,7 @@ import type { ReactNode } from "react"
 
 import { GuardedLink } from "@/components/common/GuardedLink"
 import type { WorkflowTab } from "@/components/common/WorkflowTabHeader"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { EXAM_ROLE_LABELS, type ExamRole } from "@/lib/shared/examRoles"
 import { examWorkflowTabs } from "@/lib/workflowTabs"
@@ -75,11 +75,12 @@ export function ExamStepGuard({
         ほかの段を使うには、所有者に権限を変えてもらってください。
       </p>
       {destination && (
-        <Button asChild>
-          <GuardedLink href={entityHref + destination.path}>
-            「{destination.title}」へ
-          </GuardedLink>
-        </Button>
+        <GuardedLink
+          href={entityHref + destination.path}
+          className={buttonVariants()}
+        >
+          「{destination.title}」へ
+        </GuardedLink>
       )}
     </div>
   )

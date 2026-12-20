@@ -8,6 +8,7 @@ import {
   type PasscodeType,
   toPasscodeType,
 } from "@/components/auth/hooks/usePasscodeSettings"
+import { MaskedInputOTPSlot } from "@/components/common/MaskedInputOTPSlot"
 import {
   Card,
   CardContent,
@@ -16,11 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp"
+import { InputOTP, InputOTPGroup } from "@/components/ui/input-otp"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -62,10 +59,10 @@ function PasscodeInput({
           pattern="[0-9]*"
         >
           <InputOTPGroup>
-            <InputOTPSlot index={0} masked />
-            <InputOTPSlot index={1} masked />
-            <InputOTPSlot index={2} masked />
-            <InputOTPSlot index={3} masked />
+            <MaskedInputOTPSlot index={0} />
+            <MaskedInputOTPSlot index={1} />
+            <MaskedInputOTPSlot index={2} />
+            <MaskedInputOTPSlot index={3} />
           </InputOTPGroup>
         </InputOTP>
       </div>
@@ -84,12 +81,12 @@ function PasscodeInput({
           pattern="[0-9]*"
         >
           <InputOTPGroup>
-            <InputOTPSlot index={0} masked />
-            <InputOTPSlot index={1} masked />
-            <InputOTPSlot index={2} masked />
-            <InputOTPSlot index={3} masked />
-            <InputOTPSlot index={4} masked />
-            <InputOTPSlot index={5} masked />
+            <MaskedInputOTPSlot index={0} />
+            <MaskedInputOTPSlot index={1} />
+            <MaskedInputOTPSlot index={2} />
+            <MaskedInputOTPSlot index={3} />
+            <MaskedInputOTPSlot index={4} />
+            <MaskedInputOTPSlot index={5} />
           </InputOTPGroup>
         </InputOTP>
       </div>
@@ -135,21 +132,24 @@ export function PasscodeSettingsCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor={passcodeTypeSelectId}>パスコードタイプ</Label>
+          <Label id={`${passcodeTypeSelectId}-label`}>パスコードタイプ</Label>
           <Select
+            aria-labelledby={`${passcodeTypeSelectId}-label`}
             value={passcodeType}
-            onValueChange={(value) =>
-              onPasscodeTypeChange(toPasscodeType(value))
-            }
+            placeholder="パスコードタイプを選択"
+            onChange={(key) => {
+              if (key !== null)
+                onPasscodeTypeChange(toPasscodeType(String(key)))
+            }}
           >
             <SelectTrigger id={passcodeTypeSelectId}>
-              <SelectValue placeholder="パスコードタイプを選択" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">パスコードなし</SelectItem>
-              <SelectItem value="4digit">4桁数字</SelectItem>
-              <SelectItem value="6digit">6桁数字</SelectItem>
-              <SelectItem value="alphanumeric">英数字</SelectItem>
+              <SelectItem id="none">パスコードなし</SelectItem>
+              <SelectItem id="4digit">4桁数字</SelectItem>
+              <SelectItem id="6digit">6桁数字</SelectItem>
+              <SelectItem id="alphanumeric">英数字</SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -2,6 +2,8 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
+
 interface ItemRowHeaderProps {
   /** 行の見出し（取り込む側の表示名） */
   displayLabel: string
@@ -34,18 +36,18 @@ export function ItemRowHeader({
           <span className="text-xs text-muted-foreground">{detail}</span>
         )}
         {hasSubtotalPreview && (
-          <button
-            type="button"
-            className="ml-1 inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
-            onClick={onTogglePreview}
+          <Button
+            variant="ghost"
+            className="ml-1 h-auto gap-0.5 border-0 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+            onPress={onTogglePreview}
           >
             {showPreview ? (
-              <ChevronDown className="h-3 w-3" />
+              <ChevronDown className="size-3" />
             ) : (
-              <ChevronRight className="h-3 w-3" />
+              <ChevronRight className="size-3" />
             )}
             小計項目
-          </button>
+          </Button>
         )}
       </div>
       <span className="shrink-0 text-xs text-muted-foreground">

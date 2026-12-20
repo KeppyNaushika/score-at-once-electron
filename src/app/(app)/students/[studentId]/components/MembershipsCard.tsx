@@ -8,17 +8,17 @@ import {
   MembershipPhaseBadge,
 } from "@/components/classroom/MembershipRowParts"
 import { TooltipButton } from "@/components/common/TooltipButton"
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import {
   compareMembershipPhase,
   isCurrentMembership,
@@ -72,7 +72,7 @@ export function MembershipsCard({
             </span>
           </CardTitle>
           <Button
-            onClick={onAddMembership}
+            onPress={onAddMembership}
             variant="outline"
             className="rounded-lg"
           >
@@ -84,27 +84,35 @@ export function MembershipsCard({
       <CardContent>
         {sortedMemberships.length > 0 ? (
           <div className="overflow-hidden rounded-xl border border-border/50">
-            <Table>
-              <TableHeader className="bg-card">
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>学級名</TableHead>
-                  <TableHead className="w-24">出席番号</TableHead>
-                  <TableHead className="w-36">在籍の開始日</TableHead>
-                  <TableHead className="w-36">在籍の終了日</TableHead>
-                  <TableHead>備考</TableHead>
-                  <TableHead className="w-20 text-right">操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <VegaNonReactAriaTable>
+              <VegaNonReactAriaTableHeader className="bg-card">
+                <VegaNonReactAriaTableRow className="hover:bg-transparent">
+                  <VegaNonReactAriaTableHead>学級名</VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead className="w-24">
+                    出席番号
+                  </VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead className="w-36">
+                    在籍の開始日
+                  </VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead className="w-36">
+                    在籍の終了日
+                  </VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead>備考</VegaNonReactAriaTableHead>
+                  <VegaNonReactAriaTableHead className="w-20 text-right">
+                    操作
+                  </VegaNonReactAriaTableHead>
+                </VegaNonReactAriaTableRow>
+              </VegaNonReactAriaTableHeader>
+              <VegaNonReactAriaTableBody>
                 {sortedMemberships.map((membership) => {
                   const phase = membershipPhase(membership)
 
                   return (
-                    <TableRow
+                    <VegaNonReactAriaTableRow
                       key={membership.id}
                       className={`group ${phase === "past" ? "opacity-50" : ""}`}
                     >
-                      <TableCell>
+                      <VegaNonReactAriaTableCell>
                         <div className="flex items-center gap-2">
                           <span className="font-medium">
                             {membership.classroom.name}
@@ -119,14 +127,14 @@ export function MembershipsCard({
                           )}
                           <MembershipPhaseBadge phase={phase} />
                         </div>
-                      </TableCell>
-                      <TableCell className="tabular-nums">
+                      </VegaNonReactAriaTableCell>
+                      <VegaNonReactAriaTableCell className="tabular-nums">
                         {membership.attendanceNumber || (
                           <span className="text-muted-foreground">—</span>
                         )}
-                      </TableCell>
+                      </VegaNonReactAriaTableCell>
                       <MembershipPeriodCells membership={membership} />
-                      <TableCell className="text-right">
+                      <VegaNonReactAriaTableCell className="text-right">
                         <div className="flex justify-end gap-1.5 opacity-60 transition-opacity group-hover:opacity-100">
                           <TooltipButton
                             label="在籍を編集"
@@ -134,7 +142,7 @@ export function MembershipsCard({
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 rounded-lg transition-colors hover:bg-muted"
-                            onClick={() =>
+                            onPress={() =>
                               onEditMembership({
                                 ...membership,
                                 student,
@@ -155,18 +163,18 @@ export function MembershipsCard({
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8 rounded-lg text-muted-foreground transition-colors hover:bg-muted"
-                                onClick={() => onEndMembership(membership.id)}
+                                onPress={() => onEndMembership(membership.id)}
                               >
                                 <Clock className="h-4 w-4" />
                               </TooltipButton>
                             )}
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </VegaNonReactAriaTableCell>
+                    </VegaNonReactAriaTableRow>
                   )
                 })}
-              </TableBody>
-            </Table>
+              </VegaNonReactAriaTableBody>
+            </VegaNonReactAriaTable>
           </div>
         ) : (
           <div className="py-12 text-center text-muted-foreground">

@@ -236,7 +236,7 @@ export function AiProposalView({
                   size="sm"
                   variant={filter === value ? "secondary" : "ghost"}
                   aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
+                  onPress={() => setFilter(value)}
                 >
                   {label}
                 </Button>
@@ -255,7 +255,7 @@ export function AiProposalView({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={onOpenConfirmations}
+                  onPress={onOpenConfirmations}
                 >
                   {phase.unansweredCount > 0
                     ? "確認に答える"
@@ -269,13 +269,13 @@ export function AiProposalView({
               )}
               <Button
                 size="sm"
-                disabled={
+                isDisabled={
                   adoptable.length === 0 ||
                   phase.kind === "confirming" ||
                   phase.kind === "running" ||
                   adopt.isPending
                 }
-                onClick={adoptProposals}
+                onPress={adoptProposals}
                 aria-label={`自分が未採点の ${adoptable.length}件に AI提案を反映する`}
               >
                 採点に反映する

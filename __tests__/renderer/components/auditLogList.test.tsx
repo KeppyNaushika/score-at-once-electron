@@ -329,7 +329,7 @@ describe("監査ログの絞り込み欄", () => {
 
     await user.click(filterInput())
     await user.type(filterInput(), "student:山田")
-    await user.click(await screen.findByRole("option", { name: /山田 太郎/ }))
+    await user.click(await screen.findByRole("menuitem", { name: /山田 太郎/ }))
 
     expect(
       screen.getByRole("button", { name: "生徒「山田 太郎」を外す" })
@@ -353,7 +353,7 @@ describe("監査ログの絞り込み欄", () => {
     expect(filterInput()).toHaveValue("student:")
 
     await user.type(filterInput(), "鈴木")
-    await screen.findByRole("option", { name: /鈴木 花子/ })
+    await screen.findByRole("menuitem", { name: /鈴木 花子/ })
     await user.keyboard("{Tab}")
 
     await waitFor(() => {
@@ -370,7 +370,7 @@ describe("監査ログの絞り込み欄", () => {
 
     await user.click(filterInput())
     await user.type(filterInput(), "is:作成")
-    await screen.findByRole("option", { name: "作成" })
+    await screen.findByRole("menuitem", { name: "作成" })
     await user.keyboard("{Enter}")
 
     await waitFor(() => {
@@ -385,7 +385,7 @@ describe("監査ログの絞り込み欄", () => {
     await user.click(filterInput())
     await user.type(filterInput(), "region:1-1")
     // 同じ名前の採点領域を見分けるため、試験名を添えて出す
-    await user.click(await screen.findByRole("option", { name: /1-1.*試験A/ }))
+    await user.click(await screen.findByRole("menuitem", { name: /1-1.*試験A/ }))
 
     await waitFor(() => {
       expect(lastFilter()).toEqual(
@@ -403,7 +403,7 @@ describe("監査ログの絞り込み欄", () => {
 
     await user.click(filterInput())
     await user.type(filterInput(), "scope:試験B")
-    await user.click(await screen.findByRole("option", { name: /試験B/ }))
+    await user.click(await screen.findByRole("menuitem", { name: /試験B/ }))
     await user.type(filterInput(), "region:")
 
     await waitFor(() => {
@@ -417,7 +417,7 @@ describe("監査ログの絞り込み欄", () => {
 
     await user.click(filterInput())
     await user.type(filterInput(), "is:削除")
-    await user.click(await screen.findByRole("option", { name: "削除" }))
+    await user.click(await screen.findByRole("menuitem", { name: "削除" }))
 
     await waitFor(() => {
       expect(lastFilter()?.actions).toEqual(auditActionKeysOfVerb("delete"))

@@ -9,7 +9,6 @@ import type { ExamStudentAddModalProps } from "@/components/exams/05-students/co
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -96,8 +95,14 @@ export function ExamStudentAddModalContainer({
   )
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="flex h-[85vh] w-[92vw] max-w-5xl flex-col overflow-hidden sm:max-w-5xl">
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={onClose}
+      className="h-[85vh] w-[92vw] max-w-5xl overflow-hidden sm:max-w-5xl"
+    >
+      {/* Dialog の中身の箱は外側の display を引き継ぐだけで縦並びにならないので、
+          縦の flex と高さ（外側の h から上下の余白 p-6 を引いた分）はこの包みが持つ */}
+      <div className="flex h-[calc(85vh-3rem)] min-h-0 flex-col gap-6">
         <DialogHeader>
           <DialogTitle>受験生徒の登録</DialogTitle>
           <DialogDescription>
@@ -114,11 +119,11 @@ export function ExamStudentAddModalContainer({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onPress={onClose}>
             閉じる
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </div>
     </Dialog>
   )
 }

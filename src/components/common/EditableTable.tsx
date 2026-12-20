@@ -15,15 +15,15 @@ import React, { useCallback, useMemo } from "react"
 import { toast } from "sonner"
 
 import { TooltipButton } from "@/components/common/TooltipButton"
-import { Button } from "@/components/ui/button"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableCell,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
+import { Button } from "@/components/ui/button"
 import { getModifierKeyLabels } from "@/lib/platformUtils"
 import { cn } from "@/lib/utils"
 
@@ -164,7 +164,7 @@ export function EditableTable<T extends RowData>({
 
                   variant="ghost"
                   size="sm"
-                  onClick={() => addRowAfter(row.index, createEmptyRow)}
+                  onPress={() => addRowAfter(row.index, createEmptyRow)}
                   className="h-6 w-6 p-0 text-green-600 hover:bg-green-50 hover:text-green-800"
                 >
                   <Plus className="h-3 w-3" />
@@ -183,7 +183,7 @@ export function EditableTable<T extends RowData>({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => deleteRow(row.index)}
+                  onPress={() => deleteRow(row.index)}
                   className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
                 >
                   <Trash className="h-3 w-3" />
@@ -305,16 +305,16 @@ export function EditableTable<T extends RowData>({
           横に流すのは呼び出し側の箱（Table の既定の包みは overflow-auto）。
           ここで流すと、端のマスの入力欄の focus ring が包みで切れる
         */}
-        <Table
+        <VegaNonReactAriaTable
           className="text-base"
           wrapperClassName="overflow-visible"
           onPaste={handlePaste}
         >
-          <TableHeader>
-            <TableRow className="bg-muted/50 hover:bg-muted/50">
+          <VegaNonReactAriaTableHeader>
+            <VegaNonReactAriaTableRow className="bg-muted/50 hover:bg-muted/50">
               {table.getHeaderGroups().map((headerGroup) =>
                 headerGroup.headers.map((header) => (
-                  <TableHead
+                  <VegaNonReactAriaTableHead
                     key={header.id}
                     className="h-auto bg-transparent px-4 py-3 text-sm whitespace-normal text-muted-foreground"
                     style={{ width: header.getSize() }}
@@ -325,21 +325,21 @@ export function EditableTable<T extends RowData>({
                           header.column.columnDef.header,
                           header.getContext()
                         )}
-                  </TableHead>
+                  </VegaNonReactAriaTableHead>
                 ))
               )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+            </VegaNonReactAriaTableRow>
+          </VegaNonReactAriaTableHeader>
+          <VegaNonReactAriaTableBody>
             {table.getRowModel().rows.map((row) => {
               const rowProps = getRowProps?.(row) || {}
               return (
-                <TableRow
+                <VegaNonReactAriaTableRow
                   key={row.id}
                   className={cn("hover:bg-muted/50", rowProps.className)}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell
+                    <VegaNonReactAriaTableCell
                       key={cell.id}
                       className="relative h-9 p-0 whitespace-normal"
                     >
@@ -349,13 +349,13 @@ export function EditableTable<T extends RowData>({
                           cell.getContext()
                         )}
                       </div>
-                    </TableCell>
+                    </VegaNonReactAriaTableCell>
                   ))}
-                </TableRow>
+                </VegaNonReactAriaTableRow>
               )
             })}
-          </TableBody>
-        </Table>
+          </VegaNonReactAriaTableBody>
+        </VegaNonReactAriaTable>
       </div>
 
       {createEmptyRow && (
@@ -363,7 +363,7 @@ export function EditableTable<T extends RowData>({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => addRows(1, createEmptyRow)}
+            onPress={() => addRows(1, createEmptyRow)}
             className="flex items-center gap-2"
           >
             <Plus className="h-4 w-4" />
@@ -373,7 +373,7 @@ export function EditableTable<T extends RowData>({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => addRows(5, createEmptyRow)}
+              onPress={() => addRows(5, createEmptyRow)}
               className="px-2 text-xs"
             >
               +5行
@@ -381,7 +381,7 @@ export function EditableTable<T extends RowData>({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => addRows(10, createEmptyRow)}
+              onPress={() => addRows(10, createEmptyRow)}
               className="px-2 text-xs"
             >
               +10行

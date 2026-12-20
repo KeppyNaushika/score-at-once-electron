@@ -11,7 +11,7 @@ import {
   Users,
   UserX,
 } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import { Combobox, type ComboboxOption } from "@/components/common/Combobox"
 import type { ScoredAnswerPreviewPage } from "@/components/exams/09-export/types"
@@ -20,11 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { ReturnStudentDiff } from "@/electron-src/lib/prisma/returnSnapshot"
 import {
@@ -33,6 +29,7 @@ import {
   type IndividualReportOptions,
   type ReportPopulation,
 } from "@/types/individualReport.types"
+import { isOneOf } from "@/types/stringUnion"
 
 import type { ExcelPreviewData } from "../hooks/useExcelPreview"
 import { ExcelPreview } from "./ExcelPreview"
@@ -41,6 +38,10 @@ import { IndividualReportPreview } from "./individual-report/IndividualReportPre
 import { ReturnDiffPanel } from "./ReturnDiffPanel"
 import { ScoredAnswerPreview } from "./ScoredAnswerPreview"
 import { StatisticsClassroomSelector } from "./StatisticsClassroomSelector"
+
+const CARD_TABS = ["class-stats", "selection", "preview"] as const
+
+type CardTab = (typeof CARD_TABS)[number]
 
 interface StudentSelectionCardProps {
   examId?: string
@@ -125,9 +126,8 @@ export function StudentSelectionCard({
   isExcelPreviewLoading,
   excelPreviewError,
 }: StudentSelectionCardProps) {
-  const [activeTab, setActiveTab] = useState<
-    "class-stats" | "selection" | "preview"
-  >("selection")
+  const studentLabelIdPrefix = useId()
+  const [activeTab, setActiveTab] = useState<CardTab>("selection")
 
   // exportTabからpreviewTypeを導出
   const previewType =
@@ -167,23 +167,24 @@ export function StudentSelectionCard({
 
   return (
     <Tabs
-      value={activeTab}
-      onValueChange={(v) =>
-        setActiveTab(v as "class-stats" | "selection" | "preview")
-      }
+      selectedKey={activeTab}
+      onSelectionChange={(key) => {
+        const selectedTab = String(key)
+        if (isOneOf(CARD_TABS, selectedTab)) setActiveTab(selectedTab)
+      }}
       className="flex h-full flex-col"
     >
       {/* タブヘッダー */}
       <TabsList className="mb-2 grid w-full grid-cols-3">
-        <TabsTrigger value="class-stats" className="gap-1">
+        <TabsTrigger id="class-stats" className="gap-1">
           <ChartColumn className="h-4 w-4" />
           統計対象学級
         </TabsTrigger>
-        <TabsTrigger value="selection" className="gap-1">
+        <TabsTrigger id="selection" className="gap-1">
           <Users className="h-4 w-4" />
           生徒選択
         </TabsTrigger>
-        <TabsTrigger value="preview" className="gap-1">
+        <TabsTrigger id="preview" className="gap-1">
           <Eye className="h-4 w-4" />
           プレビュー
         </TabsTrigger>
@@ -191,7 +192,7 @@ export function StudentSelectionCard({
 
       {/* 統計対象学級タブ（教員集計 / 生徒表示の学級選択） */}
       <TabsContent
-        value="class-stats"
+        id="class-stats"
         className="mt-0 min-h-0 flex-1 overflow-auto"
       >
         {examId ? (
@@ -204,10 +205,7 @@ export function StudentSelectionCard({
       </TabsContent>
 
       {/* 生徒選択タブ */}
-      <TabsContent
-        value="selection"
-        className="mt-0 flex min-h-0 flex-1 flex-col"
-      >
+      <TabsContent id="selection" className="mt-0 flex min-h-0 flex-1 flex-col">
         {/* 1行目: 検索のみ */}
         <div className="mb-2 flex items-center">
           {/* 検索 */}
@@ -226,17 +224,15 @@ export function StudentSelectionCard({
         <div className="mb-2 flex items-center justify-between">
           {/* 学級フィルタ */}
           <div>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs whitespace-nowrap"
-                >
-                  学級({selectedClassrooms.length})
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-64 p-2">
+            <PopoverTrigger>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs whitespace-nowrap"
+              >
+                学級({selectedClassrooms.length})
+              </Button>
+              <Popover className="w-64 p-2">
                 <div className="space-y-1">
                   <h4 className="mb-2 text-sm font-medium">学級を選択</h4>
                   {availableClassrooms.map((classroom) => (
@@ -245,7 +241,7 @@ export function StudentSelectionCard({
                       variant="ghost"
                       size="sm"
                       className="h-8 w-full justify-between px-2"
-                      onClick={() => toggleClassroomFilter(classroom.id)}
+                      onPress={() => toggleClassroomFilter(classroom.id)}
                     >
                       <span className="text-sm">{classroom.name}</span>
                       {selectedClassrooms.includes(classroom.id) && (
@@ -254,8 +250,8 @@ export function StudentSelectionCard({
                     </Button>
                   ))}
                 </div>
-              </PopoverContent>
-            </Popover>
+              </Popover>
+            </PopoverTrigger>
           </div>
 
           {/* 状態フィルタ（アイコン付き）*/}
@@ -276,7 +272,7 @@ export function StudentSelectionCard({
                   }
                   size="sm"
                   className="h-8 px-2 text-xs"
-                  onClick={() => toggleStatusFilter(status.value)}
+                  onPress={() => toggleStatusFilter(status.value)}
                 >
                   <Icon className="mr-1 h-3 w-3" />
                   {status.label}
@@ -291,7 +287,7 @@ export function StudentSelectionCard({
               variant="outline"
               size="sm"
               className="h-8 text-xs"
-              onClick={selectAllFiltered}
+              onPress={selectAllFiltered}
             >
               <SquareCheckBig className="mr-1 h-3 w-3" />
               全選択
@@ -300,7 +296,7 @@ export function StudentSelectionCard({
               variant="outline"
               size="sm"
               className="h-8 text-xs"
-              onClick={deselectAllFiltered}
+              onPress={deselectAllFiltered}
             >
               <Square className="mr-1 h-3 w-3" />
               全解除
@@ -338,11 +334,13 @@ export function StudentSelectionCard({
               >
                 <Checkbox
                   id={`student-${examStudent.id}`}
-                  checked={selectedStudents.has(examStudent.id)}
-                  onCheckedChange={() => toggleStudent(examStudent.id)}
+                  aria-labelledby={`${studentLabelIdPrefix}-${examStudent.id}`}
+                  isSelected={selectedStudents.has(examStudent.id)}
+                  onChange={() => toggleStudent(examStudent.id)}
                   className="h-4 w-4"
                 />
                 <Label
+                  id={`${studentLabelIdPrefix}-${examStudent.id}`}
                   htmlFor={`student-${examStudent.id}`}
                   className="flex-1 cursor-pointer"
                 >
@@ -371,10 +369,7 @@ export function StudentSelectionCard({
       </TabsContent>
 
       {/* プレビュータブ */}
-      <TabsContent
-        value="preview"
-        className="mt-0 flex min-h-0 flex-1 flex-col"
-      >
+      <TabsContent id="preview" className="mt-0 flex min-h-0 flex-1 flex-col">
         {/* 個人成績表・採点済み答案の場合は生徒選択を表示 */}
         {(previewType === "individual-report" ||
           previewType === "scored-answers") &&

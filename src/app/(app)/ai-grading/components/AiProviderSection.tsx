@@ -11,7 +11,6 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -94,7 +93,7 @@ export function AiProviderSection({
               type="button"
               variant="ghost"
               className="text-destructive"
-              onClick={() => setIsRevokeConfirmOpen(true)}
+              onPress={() => setIsRevokeConfirmOpen(true)}
             >
               無効にする
             </Button>
@@ -114,7 +113,7 @@ export function AiProviderSection({
             項目を確認のうえ、同意してください。同意するまで、API
             キーの入力欄は表示されません。
           </p>
-          <Button type="button" onClick={() => setIsConsentDialogOpen(true)}>
+          <Button type="button" onPress={() => setIsConsentDialogOpen(true)}>
             同意の手順へ進む
           </Button>
         </div>
@@ -129,29 +128,27 @@ export function AiProviderSection({
       )}
 
       <AlertDialog
-        open={isRevokeConfirmOpen}
+        isOpen={isRevokeConfirmOpen}
         onOpenChange={setIsRevokeConfirmOpen}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="warning">
-              <AlertDialogTitle>
-                {providerName} を無効にしますか？
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
-              このPCに保存した {providerName} の API
-              キーを削除し、以後は送信しません。再び使用するには、同意から始め直してください。
-              {AI_GRADING_REVOCATION_ITEM.title}。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRevoke}>
-              無効にする
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="warning">
+            <AlertDialogTitle>
+              {providerName} を無効にしますか？
+            </AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            このPCに保存した {providerName} の API
+            キーを削除し、以後は送信しません。再び使用するには、同意から始め直してください。
+            {AI_GRADING_REVOCATION_ITEM.title}。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>キャンセル</AlertDialogCancel>
+          <AlertDialogAction onPress={handleRevoke}>
+            無効にする
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
     </section>
   )

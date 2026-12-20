@@ -1,6 +1,19 @@
 import type { ExamPage } from "@prisma/client"
 import { Ban, X } from "lucide-react"
+import { Pressable } from "react-aria-components"
 
+import {
+  VegaNonReactAriaTable,
+  VegaNonReactAriaTableBody,
+  VegaNonReactAriaTableHead,
+  VegaNonReactAriaTableHeader,
+  VegaNonReactAriaTableRow,
+} from "@/components/common/VegaNonReactAriaTable"
+import {
+  CellActionContextMenu,
+  CellActionMenuButton,
+  type CellMenuAction,
+} from "@/components/exams/06-student-answers/student-answer-table/components/CellActionMenu"
 import { FilePreviewCell } from "@/components/exams/06-student-answers/student-answer-table/components/FilePreviewCell"
 import type {
   AnswerTableRow,
@@ -16,19 +29,7 @@ import type {
 } from "@/components/exams/06-student-answers/student-answer-table/utils/tableDataUtils"
 import { lookupHasCell } from "@/components/exams/06-student-answers/student-answer-table/utils/tableDataUtils"
 import type { AnswerImageIdentity } from "@/components/exams/06-student-answers/types"
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu"
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { ContextMenuTrigger } from "@/components/ui/context-menu"
 import type { ConfirmedDeletionCount } from "@/types/deletionConfirmation.types"
 import type { StudentAnswerDatasetExamStudent } from "@/types/prismaExtensions"
 
@@ -132,14 +133,16 @@ export function TableContent({
   renderEmptyCell,
 }: TableContentProps) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
+    <VegaNonReactAriaTable>
+      <VegaNonReactAriaTableHeader>
+        <VegaNonReactAriaTableRow>
           {/* 生徒名列ヘッダー */}
-          <TableHead className="w-32 border text-center">生徒名</TableHead>
+          <VegaNonReactAriaTableHead className="w-32 border text-center">
+            生徒名
+          </VegaNonReactAriaTableHead>
           {/* ページ列ヘッダー（列＝ExamPage 実体） */}
           {examPages.map((examPage) => (
-            <TableHead
+            <VegaNonReactAriaTableHead
               key={examPage.id}
               className={`w-32 border text-center ${
                 mode === "upload" ? "cursor-pointer" : ""
@@ -154,36 +157,40 @@ export function TableContent({
                   : undefined
               }
             >
-              <ContextMenu>
-                <ContextMenuTrigger asChild disabled={!bulkDisabling}>
-                  <div>ページ {examPage.pageNumber}</div>
-                </ContextMenuTrigger>
-                {bulkDisabling && (
-                  <ContextMenuContent>
-                    <ContextMenuItem
-                      onClick={() =>
-                        bulkDisabling.disableColsExcept(examPage.id)
-                      }
-                    >
-                      <Ban />
-                      この列以外を無効
-                    </ContextMenuItem>
-                    <ContextMenuItem onClick={bulkDisabling.enableAllCols}>
-                      <X />
-                      列の無効をすべて解除
-                    </ContextMenuItem>
-                  </ContextMenuContent>
-                )}
-              </ContextMenu>
-            </TableHead>
+              <BulkDisablingMenu
+                onToggle={() => {
+                  if (mode === "upload") toggleColDisabled(examPage.id)
+                }}
+                menuLabel={`ページ ${examPage.pageNumber} の列の操作`}
+                menuItems={
+                  bulkDisabling && [
+                    {
+                      id: "disable-cols-except",
+                      icon: <Ban />,
+                      label: "この列以外を無効",
+                      onAction: () =>
+                        bulkDisabling.disableColsExcept(examPage.id),
+                    },
+                    {
+                      id: "enable-all-cols",
+                      icon: <X />,
+                      label: "列の無効をすべて解除",
+                      onAction: bulkDisabling.enableAllCols,
+                    },
+                  ]
+                }
+              >
+                <div>ページ {examPage.pageNumber}</div>
+              </BulkDisablingMenu>
+            </VegaNonReactAriaTableHead>
           ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+        </VegaNonReactAriaTableRow>
+      </VegaNonReactAriaTableHeader>
+      <VegaNonReactAriaTableBody>
         {tableRows.map(({ examStudent, cells }) => (
-          <TableRow key={examStudent.id}>
+          <VegaNonReactAriaTableRow key={examStudent.id}>
             {/* 生徒名セル */}
-            <TableHead
+            <VegaNonReactAriaTableHead
               className={`border text-center ${
                 mode === "upload" ? "cursor-pointer" : ""
               } ${
@@ -197,36 +204,40 @@ export function TableContent({
                   : undefined
               }
             >
-              <ContextMenu>
-                <ContextMenuTrigger asChild disabled={!bulkDisabling}>
-                  <div className="px-2 py-1">
-                    <div className="text-sm font-medium">
-                      {examStudent.student.lastName}{" "}
-                      {examStudent.student.firstName}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {examStudent.student.studentNumber}
-                    </div>
+              <BulkDisablingMenu
+                onToggle={() => {
+                  if (mode === "upload") toggleRowDisabled(examStudent.id)
+                }}
+                menuLabel={`${examStudent.student.lastName} ${examStudent.student.firstName} の行の操作`}
+                menuItems={
+                  bulkDisabling && [
+                    {
+                      id: "disable-rows-except",
+                      icon: <Ban />,
+                      label: "この行以外を無効",
+                      onAction: () =>
+                        bulkDisabling.disableRowsExcept(examStudent.id),
+                    },
+                    {
+                      id: "enable-all-rows",
+                      icon: <X />,
+                      label: "行の無効を解除（欠席を除く）",
+                      onAction: bulkDisabling.enableAllRows,
+                    },
+                  ]
+                }
+              >
+                <div className="px-2 py-1">
+                  <div className="text-sm font-medium">
+                    {examStudent.student.lastName}{" "}
+                    {examStudent.student.firstName}
                   </div>
-                </ContextMenuTrigger>
-                {bulkDisabling && (
-                  <ContextMenuContent>
-                    <ContextMenuItem
-                      onClick={() =>
-                        bulkDisabling.disableRowsExcept(examStudent.id)
-                      }
-                    >
-                      <Ban />
-                      この行以外を無効
-                    </ContextMenuItem>
-                    <ContextMenuItem onClick={bulkDisabling.enableAllRows}>
-                      <X />
-                      行の無効を解除（欠席を除く）
-                    </ContextMenuItem>
-                  </ContextMenuContent>
-                )}
-              </ContextMenu>
-            </TableHead>
+                  <div className="text-xs text-gray-500">
+                    {examStudent.student.studentNumber}
+                  </div>
+                </div>
+              </BulkDisablingMenu>
+            </VegaNonReactAriaTableHead>
 
             {/* ファイルセル */}
             {cells.map((cellData) => {
@@ -307,10 +318,50 @@ export function TableContent({
                 </ClientCell>
               )
             })}
-          </TableRow>
+          </VegaNonReactAriaTableRow>
         ))}
-      </TableBody>
-    </Table>
+      </VegaNonReactAriaTableBody>
+    </VegaNonReactAriaTable>
+  )
+}
+
+/**
+ * 行・列の見出しの中身。一括無効化の操作があれば、右クリックと横の「…」のボタンでメニューを出す。
+ *
+ * react-aria の Pressable は押下のクリックを親へ伝えないので、見出しの切り替え
+ * （親の th の onClick）は中身の onPress からも呼ぶ。「…」のボタンの押下も親へ伝わらないので、
+ * 押しても見出しの切り替えは起きない。
+ */
+function BulkDisablingMenu({
+  onToggle,
+  menuLabel,
+  menuItems,
+  children,
+}: {
+  onToggle: () => void
+  /** 「…」のボタンの名前（どの行・列の操作か） */
+  menuLabel: string
+  menuItems: CellMenuAction[] | undefined
+  children: React.ReactNode
+}) {
+  if (!menuItems) return children
+  return (
+    <div className="flex items-center justify-center gap-0.5">
+      <ContextMenuTrigger>
+        <Pressable onPress={onToggle}>
+          <div role="button" tabIndex={0} className="outline-none">
+            {children}
+          </div>
+        </Pressable>
+        <CellActionContextMenu actions={menuItems} />
+      </ContextMenuTrigger>
+      {/* 右クリックを知らなくても、タッチでもキーボードでも同じ項目を開けるようにする */}
+      <CellActionMenuButton
+        label={menuLabel}
+        actions={menuItems}
+        className="size-5 shrink-0"
+      />
+    </div>
   )
 }
 

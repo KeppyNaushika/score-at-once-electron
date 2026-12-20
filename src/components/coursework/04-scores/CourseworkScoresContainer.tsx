@@ -1,12 +1,11 @@
 "use client"
 
 import { useMutation, useQueries, useQuery } from "@tanstack/react-query"
-import Link from "next/link"
-import { useCallback, useMemo } from "react"
+import { useCallback, useId, useMemo } from "react"
 
 import { EditableTable } from "@/components/common/EditableTable"
 import { useGradeLock } from "@/components/common/grade-lock/GradeLockProvider"
-import { Button } from "@/components/ui/button"
+import { LinkButton } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { useCurrentUser } from "@/contexts/CurrentUserContext"
@@ -86,6 +85,7 @@ interface CourseworkScoresContainerProps {
 export function CourseworkScoresContainer({
   courseworkId,
 }: CourseworkScoresContainerProps) {
+  const scoreOnlyLabelId = useId()
   const { data: coursework, isPending: loading } = useQuery(
     courseworkDetailQuery(courseworkId)
   )
@@ -188,17 +188,15 @@ export function CourseworkScoresContainer({
           </p>
         </div>
         <div className="mt-6 flex justify-end">
-          <Button asChild>
-            <Link
-              href={workflowStepHref(
-                `/coursework/${courseworkId}`,
-                courseworkWorkflowSteps,
-                "03-items"
-              )}
-            >
-              {workflowStep(courseworkWorkflowSteps, "03-items").title}へ
-            </Link>
-          </Button>
+          <LinkButton
+            href={workflowStepHref(
+              `/coursework/${courseworkId}`,
+              courseworkWorkflowSteps,
+              "03-items"
+            )}
+          >
+            {workflowStep(courseworkWorkflowSteps, "03-items").title}へ
+          </LinkButton>
         </div>
       </div>
     )
@@ -216,15 +214,16 @@ export function CourseworkScoresContainer({
         <div className="flex items-center gap-2">
           <Switch
             id="coursework-score-only"
-            checked={scoreOnly}
-            onCheckedChange={(checked) =>
+            aria-labelledby={scoreOnlyLabelId}
+            isSelected={scoreOnly}
+            onChange={(checked) =>
               setPreference({
                 key: "courseworkScoresScoreOnly",
                 value: checked,
               })
             }
           />
-          <Label htmlFor="coursework-score-only">
+          <Label id={scoreOnlyLabelId} htmlFor="coursework-score-only">
             得点だけ表示（加減点・理由・コメントを隠す）
           </Label>
         </div>
@@ -253,17 +252,15 @@ export function CourseworkScoresContainer({
       <FullWidthPasteDialog open={isAsking} onAnswer={answerPendingPaste} />
 
       <div className="mt-6 flex justify-end">
-        <Button asChild>
-          <Link
-            href={workflowStepHref(
-              `/coursework/${courseworkId}`,
-              courseworkWorkflowSteps,
-              "05-results"
-            )}
-          >
-            {nextStepLabel(courseworkWorkflowSteps, "05-results")}
-          </Link>
-        </Button>
+        <LinkButton
+          href={workflowStepHref(
+            `/coursework/${courseworkId}`,
+            courseworkWorkflowSteps,
+            "05-results"
+          )}
+        >
+          {nextStepLabel(courseworkWorkflowSteps, "05-results")}
+        </LinkButton>
       </div>
     </div>
   )

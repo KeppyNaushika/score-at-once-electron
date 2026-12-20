@@ -87,7 +87,8 @@ export function SortableSubtotalItem({
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => onDelete(subtotal.key)}
+        aria-label={`「${subtotal.name || "名前のない小計項目"}」を削除`}
+        onPress={() => onDelete(subtotal.key)}
         className="text-destructive hover:text-destructive"
       >
         <Trash className="h-4 w-4" />

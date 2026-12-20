@@ -118,17 +118,17 @@ afterEach(() => {
 
 describe("entityListCreateAction", () => {
   it("disabled を渡すと押せないボタンになる", () => {
-    const onClick = vi.fn()
+    const onPress = vi.fn()
     const action = entityListCreateAction({
       label: "新規作成",
-      onClick,
+      onPress,
       disabled: true,
     })
     render(<>{action.node}</>)
     const button = screen.getByRole("button", { name: "新規作成" })
     expect(button).toBeDisabled()
     fireEvent.click(button)
-    expect(onClick).not.toHaveBeenCalled()
+    expect(onPress).not.toHaveBeenCalled()
   })
 })
 

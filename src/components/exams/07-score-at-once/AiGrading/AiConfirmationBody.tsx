@@ -35,7 +35,7 @@ export interface ConfirmationBodyProps extends ConfirmationAnswerActions {
 }
 
 const optionRowClassName =
-  "flex w-full items-start gap-3 rounded-lg border bg-background px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:border-primary aria-pressed:bg-primary/5"
+  "flex h-auto w-full items-start justify-start gap-3 rounded-lg border border-border bg-background px-3 py-2 text-left text-sm font-normal whitespace-normal transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:border-primary aria-pressed:bg-primary/5"
 
 /**
  * 確認1件（問い・答案・選択肢）。選択肢は最近のチャットの「選んで答える問い」と同じく、
@@ -88,12 +88,12 @@ export function AiConfirmationBody({
           const isChosen = option.chosen && confirmation.delegatedAt === null
           return (
             <li key={option.id}>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 className={optionRowClassName}
-                disabled={isBusy}
+                isDisabled={isBusy}
                 aria-pressed={isChosen}
-                onClick={() => onChoose(confirmation.id, option.id)}
+                onPress={() => onChoose(confirmation.id, option.id)}
               >
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border text-xs tabular-nums">
                   {isChosen ? <Check className="size-3.5" /> : index + 1}
@@ -119,7 +119,7 @@ export function AiConfirmationBody({
                       )}と判定します。`}
                   </span>
                 </span>
-              </button>
+              </Button>
             </li>
           )
         })}
@@ -153,27 +153,27 @@ export function AiConfirmationBody({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={() => setIsOtherOpen(false)}
+                  onPress={() => setIsOtherOpen(false)}
                 >
                   やめる
                 </Button>
                 <Button
                   type="button"
                   size="sm"
-                  disabled={otherText.trim() === "" || isBusy}
-                  onClick={submitOther}
+                  isDisabled={otherText.trim() === "" || isBusy}
+                  onPress={submitOther}
                 >
                   答える
                 </Button>
               </div>
             </div>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className={optionRowClassName}
-              disabled={isBusy}
+              isDisabled={isBusy}
               aria-pressed={isOther}
-              onClick={() => setIsOtherOpen(true)}
+              onPress={() => setIsOtherOpen(true)}
             >
               <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border text-xs tabular-nums">
                 {isOther ? (
@@ -188,7 +188,7 @@ export function AiConfirmationBody({
                   {isOther ? confirmation.otherText : "扱いを書いて答える"}
                 </span>
               </span>
-            </button>
+            </Button>
           )}
         </li>
       </ol>
@@ -197,9 +197,9 @@ export function AiConfirmationBody({
           type="button"
           size="sm"
           variant={confirmation.delegatedAt !== null ? "secondary" : "ghost"}
-          disabled={isBusy}
+          isDisabled={isBusy}
           aria-pressed={confirmation.delegatedAt !== null}
-          onClick={() => onDelegate(confirmation.id)}
+          onPress={() => onDelegate(confirmation.id)}
         >
           AI に任せる
         </Button>
@@ -207,9 +207,9 @@ export function AiConfirmationBody({
           type="button"
           size="sm"
           variant={confirmation.insistedAt !== null ? "secondary" : "ghost"}
-          disabled={isBusy}
+          isDisabled={isBusy}
           aria-pressed={confirmation.insistedAt !== null}
-          onClick={() => onInsist(confirmation.id)}
+          onPress={() => onInsist(confirmation.id)}
         >
           この論点はこだわる
         </Button>

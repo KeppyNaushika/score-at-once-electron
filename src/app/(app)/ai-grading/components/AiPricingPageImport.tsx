@@ -170,8 +170,8 @@ export function AiPricingPageImport({
           type="button"
           variant="outline"
           size="sm"
-          disabled={fetchPage.isPending}
-          onClick={handleFetch}
+          isDisabled={fetchPage.isPending}
+          onPress={handleFetch}
         >
           {fetchPage.isPending ? (
             <Spinner className="mr-2" />

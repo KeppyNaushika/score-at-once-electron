@@ -3,6 +3,7 @@
 import { Scan } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -153,7 +154,11 @@ export function OMRCellConfigForm({
           <Scan className="h-3.5 w-3.5 text-muted-foreground" />
           <Label className="text-xs text-muted-foreground">マーク欄</Label>
         </div>
-        <Switch checked={enabled} onCheckedChange={handleToggle} />
+        <Switch
+          aria-label="マーク欄"
+          isSelected={enabled}
+          onChange={handleToggle}
+        />
       </div>
 
       {enabled && config && (
@@ -214,8 +219,9 @@ function ChoiceConfigFields({
       <div className="flex items-center gap-1.5">
         <Label className="min-w-12 text-xs text-muted-foreground">ラベル</Label>
         <Select
+          aria-label="ラベル"
           value={currentPresetValue}
-          onValueChange={(preset) => {
+          onChange={(preset) => {
             if (preset === "custom") {
               setForceCustom(true)
               setCustomInput(config.labels.join(","))
@@ -246,7 +252,7 @@ function ChoiceConfigFields({
           </SelectTrigger>
           <SelectContent>
             {CHOICE_LABEL_PRESETS.map((preset) => (
-              <SelectItem key={preset.value} value={preset.value}>
+              <SelectItem key={preset.value} id={preset.value}>
                 {preset.displayName}
               </SelectItem>
             ))}
@@ -319,17 +325,20 @@ function ChoiceConfigFields({
       <div className="flex items-center gap-1.5">
         <Label className="min-w-12 text-xs text-muted-foreground">配置</Label>
         <Select
+          aria-label="配置"
           value={config.layout}
-          onValueChange={(v: "horizontal" | "vertical") =>
-            onChange({ ...config, layout: v })
-          }
+          onChange={(key) => {
+            if (key === "horizontal" || key === "vertical") {
+              onChange({ ...config, layout: key })
+            }
+          }}
         >
           <SelectTrigger className="h-7 w-44 text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="horizontal">横</SelectItem>
-            <SelectItem value="vertical">縦</SelectItem>
+            <SelectItem id="horizontal">横</SelectItem>
+            <SelectItem id="vertical">縦</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -343,15 +352,16 @@ function ChoiceConfigFields({
           {config.labels.map((label, idx) => {
             const isSelected = config.correctAnswers.includes(idx)
             return (
-              <button
+              <Button
                 key={idx}
-                type="button"
-                className={`h-6 min-w-6 rounded border px-1 text-xs ${
+                variant="ghost"
+                aria-pressed={isSelected}
+                className={`h-6 min-w-6 rounded border px-1 text-xs font-normal ${
                   isSelected
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-muted text-muted-foreground hover:border-primary/50"
                 }`}
-                onClick={() => {
+                onPress={() => {
                   const next = isSelected
                     ? config.correctAnswers.filter((i) => i !== idx)
                     : [...config.correctAnswers, idx]
@@ -359,7 +369,7 @@ function ChoiceConfigFields({
                 }}
               >
                 {label}
-              </button>
+              </Button>
             )
           })}
         </div>

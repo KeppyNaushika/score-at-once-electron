@@ -94,7 +94,7 @@ export function ScoringMethodSection({
             className="h-7 flex-1 px-2 text-xs"
             variant={method === scoringMethod ? "default" : "outline"}
             aria-pressed={method === scoringMethod}
-            onClick={() => changeMethod(method)}
+            onPress={() => changeMethod(method)}
           >
             {SCORING_METHOD_LABELS[method]}
           </Button>

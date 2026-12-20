@@ -80,12 +80,13 @@ function renderQuestion(
 
 const BADGE_LABELS = ["採点済み", "AI の判定が未反映", "採点中"]
 
-/** ボタンに付いている印のラベル（無ければ空） */
+/**
+ * ボタンの名前に入っている印の状態（無ければ空）。
+ * 丸そのものは飾り（aria-hidden）で、状態はボタンの名前「{札} {配点}点 {状態}」で伝える
+ */
 function badgeLabelsOn(questionButton: HTMLElement) {
-  return BADGE_LABELS.filter(
-    (badgeLabel) =>
-      questionButton.querySelector(`[aria-label="${badgeLabel}"]`) !== null
-  )
+  const buttonName = questionButton.getAttribute("aria-label") ?? ""
+  return BADGE_LABELS.filter((badgeLabel) => buttonName.endsWith(badgeLabel))
 }
 
 describe("設問一覧の印", () => {

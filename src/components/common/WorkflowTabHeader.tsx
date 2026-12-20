@@ -4,10 +4,10 @@ import { List, type LucideIcon } from "lucide-react"
 import { usePathname } from "next/navigation"
 
 import { GuardedLink } from "@/components/common/GuardedLink"
-import { TooltipButton } from "@/components/common/TooltipButton"
+import { WithTooltip } from "@/components/common/WithTooltip"
 import { usePageHelp } from "@/components/help/usePageHelp"
 import { HistoryNavButtons } from "@/components/layout/HistoryNavButtons"
-import { Button } from "@/components/ui/button"
+import { LinkButton } from "@/components/ui/button"
 import type { WorkflowStep } from "@/lib/shared/workflowSteps"
 import { cn } from "@/lib/utils"
 
@@ -121,17 +121,18 @@ export function WorkflowTabHeader({
       <div className="flex items-center gap-2 px-2 pt-1">
         <div className="flex shrink-0 items-center gap-0.5">
           <HistoryNavButtons />
-          <TooltipButton
-            label="一覧へ戻る"
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            asChild
-          >
-            <GuardedLink href={listHref}>
+          {/* LinkButton の遷移は AriaRouterProvider がガードを通す */}
+          <WithTooltip content="一覧へ戻る">
+            <LinkButton
+              href={listHref}
+              aria-label="一覧へ戻る"
+              variant="ghost"
+              size="icon"
+              className="size-7"
+            >
               <List />
-            </GuardedLink>
-          </TooltipButton>
+            </LinkButton>
+          </WithTooltip>
         </div>
         <h1 className="min-w-0 truncate text-sm font-semibold">
           {currentTab && currentTab.path !== ""
@@ -141,11 +142,13 @@ export function WorkflowTabHeader({
         {/* 右端が「使い方」、その左が「次へ」（4画面で同じ並び） */}
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {nextTab && (
-            <Button size="sm" className="h-7 text-xs" asChild>
-              <GuardedLink href={entityHref + nextTab.path}>
-                {nextTab.label}へ
-              </GuardedLink>
-            </Button>
+            <LinkButton
+              href={entityHref + nextTab.path}
+              size="sm"
+              className="h-7 text-xs"
+            >
+              {nextTab.label}へ
+            </LinkButton>
           )}
           {helpButton}
         </div>

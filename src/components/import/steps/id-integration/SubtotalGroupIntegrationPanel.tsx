@@ -65,9 +65,12 @@ export function SubtotalGroupIntegrationPanel({
         </CardHeader>
         <CardContent>
           <RadioGroup
+            aria-label="既存の小計点グループとの紐づけ方"
             value={strategy}
-            onValueChange={(v) =>
-              onStrategyChange(v as SubtotalGroupMatchingStrategy)
+            onChange={(selectedStrategy) =>
+              onStrategyChange(
+                selectedStrategy as SubtotalGroupMatchingStrategy
+              )
             }
           >
             <div className="space-y-3">

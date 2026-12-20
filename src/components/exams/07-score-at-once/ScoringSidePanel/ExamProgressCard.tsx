@@ -75,7 +75,11 @@ export default function ExamProgressCard({
             {scoredItems}/{totalItems} ({Math.round(scoredPercentage)}%)
           </span>
         </div>
-        <Progress value={scoredPercentage} className="h-1" />
+        <Progress
+          aria-label="採点の進み具合"
+          value={scoredPercentage}
+          className="h-1"
+        />
       </div>
 
       {/* 最終確定進捗 */}
@@ -86,7 +90,11 @@ export default function ExamProgressCard({
             {finalizedItems}/{totalItems} ({Math.round(finalizedPercentage)}%)
           </span>
         </div>
-        <Progress value={finalizedPercentage} className="h-1" />
+        <Progress
+          aria-label="確定の進み具合"
+          value={finalizedPercentage}
+          className="h-1"
+        />
       </div>
     </div>
   )

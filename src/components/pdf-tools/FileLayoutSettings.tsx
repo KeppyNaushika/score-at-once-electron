@@ -47,24 +47,25 @@ export default function FileLayoutSettings({
       />
 
       <Select
+        aria-label="ページの回転"
         value={String(file.rotation)}
-        onValueChange={(value) => {
+        onChange={(key) => {
           const rotation = ROTATION_DEGREES.find(
-            (option) => String(option) === value
+            (option) => String(option) === String(key)
           )
           if (rotation === undefined) return
           onFileUpdated({ ...file, rotation })
         }}
-        disabled={disabled}
+        isDisabled={disabled}
       >
         {/* 回転は幅を決め打ちしない（決め打ちでは角度の桁数しだいで「0°」が切れた） */}
-        <SelectTrigger size="sm" aria-label="ページの回転">
+        <SelectTrigger size="sm">
           <RotateCwSquare className="mr-1 h-3 w-3" />
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {ROTATION_DEGREES.map((rotation) => (
-            <SelectItem key={rotation} value={String(rotation)}>
+            <SelectItem key={rotation} id={String(rotation)}>
               {rotation}°
             </SelectItem>
           ))}

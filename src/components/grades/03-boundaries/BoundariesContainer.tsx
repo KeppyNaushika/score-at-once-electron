@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Trash } from "lucide-react"
-import Link from "next/link"
 import { useMemo } from "react"
 
 import { ConfirmationTitleRow } from "@/components/common/ConfirmationTitleRow"
@@ -10,13 +9,12 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button, LinkButton } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { useDialogTarget } from "@/hooks/useDialogTarget"
@@ -117,7 +115,7 @@ export function BoundariesContainer({ gradeId }: BoundariesContainerProps) {
                     variant="ghost"
                     size="sm"
                     className="text-destructive"
-                    onClick={() => boundaryDeletion.openWith(gradeItem)}
+                    onPress={() => boundaryDeletion.openWith(gradeItem)}
                   >
                     <Trash className="mr-1 h-3.5 w-3.5" />
                     成績境界を削除
@@ -148,48 +146,44 @@ export function BoundariesContainer({ gradeId }: BoundariesContainerProps) {
       <ConstraintRulesEditor gradeId={gradeId} gradeItems={gradeItems} />
 
       <div className="mt-8 flex justify-end">
-        <Button asChild>
-          <Link
-            href={workflowStepHref(
-              `/grades/${gradeId}`,
-              gradeWorkflowSteps,
-              "04-comparisons"
-            )}
-          >
-            {nextStepLabel(gradeWorkflowSteps, "04-comparisons")}
-          </Link>
-        </Button>
+        <LinkButton
+          href={workflowStepHref(
+            `/grades/${gradeId}`,
+            gradeWorkflowSteps,
+            "04-comparisons"
+          )}
+        >
+          {nextStepLabel(gradeWorkflowSteps, "04-comparisons")}
+        </LinkButton>
       </div>
 
       <AlertDialog
-        open={boundaryDeletion.isOpen}
+        isOpen={boundaryDeletion.isOpen}
         onOpenChange={boundaryDeletion.handleOpenChange}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <ConfirmationTitleRow variant="destructive">
-              <AlertDialogTitle>
-                {`「${boundaryDeletion.target?.name ?? ""}」の成績境界を削除しますか？`}
-              </AlertDialogTitle>
-            </ConfirmationTitleRow>
-            <AlertDialogDescription>
-              この成績評価項目では成績評価記号が算出されなくなり、結果画面と出力の成績評価記号の欄が空になります。固定値に記録された成績評価記号はそのまま残ります。制約ルールで選べる成績評価記号からもこの成績評価項目のものが外れるため、それを使っているルールは設定し直してください。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={() => {
-                if (boundaryDeletion.target) {
-                  deleteAllBoundaries.mutate(boundaryDeletion.target.id)
-                }
-              }}
-            >
-              削除する
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogHeader>
+          <ConfirmationTitleRow variant="destructive">
+            <AlertDialogTitle>
+              {`「${boundaryDeletion.target?.name ?? ""}」の成績境界を削除しますか？`}
+            </AlertDialogTitle>
+          </ConfirmationTitleRow>
+          <AlertDialogDescription>
+            この成績評価項目では成績評価記号が算出されなくなり、結果画面と出力の成績評価記号の欄が空になります。固定値に記録された成績評価記号はそのまま残ります。制約ルールで選べる成績評価記号からもこの成績評価項目のものが外れるため、それを使っているルールは設定し直してください。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>キャンセル</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onPress={() => {
+              if (boundaryDeletion.target) {
+                deleteAllBoundaries.mutate(boundaryDeletion.target.id)
+              }
+            }}
+          >
+            削除する
+          </AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialog>
     </div>
   )
