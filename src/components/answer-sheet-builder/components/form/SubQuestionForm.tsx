@@ -22,6 +22,7 @@ import {
 import { movedIds } from "../../reorderIds"
 import type { AsbEditorActions } from "../../types"
 import { BranchQuestionForm } from "./BranchQuestionForm"
+import { CellBorderStylesEditor } from "./CellBorderStylesEditor"
 import { ImageElementEditor } from "./ImageElementEditor"
 import { ManuscriptPaperSettings } from "./ManuscriptPaperSettings"
 import { OMRCellConfigForm } from "./OMRCellConfigForm"
@@ -110,7 +111,8 @@ export function SubQuestionForm({
   const hasDetailContent =
     subQuestion.textElements.length > 0 ||
     (subQuestion.imageElements?.length ?? 0) > 0 ||
-    !!subQuestion.manuscriptPaper?.enabled
+    !!subQuestion.manuscriptPaper?.enabled ||
+    !!subQuestion.borderStyles
 
   const hasVisibilityRestricted =
     subQuestion.imageElements?.some(
@@ -269,6 +271,10 @@ export function SubQuestionForm({
             onAddCharGuide={actions.addCharGuide}
             onUpdateCharGuide={actions.updateCharGuide}
             onDeleteCharGuide={actions.deleteCharGuide}
+          />
+          <CellBorderStylesEditor
+            borderStyles={subQuestion.borderStyles}
+            onChange={(borderStyles) => onUpdate({ borderStyles })}
           />
           <OMRCellConfigForm
             config={subQuestion.omrConfig}

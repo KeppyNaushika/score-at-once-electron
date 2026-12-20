@@ -76,11 +76,31 @@ export interface CellImageElement extends AsbImageElementAttributes {
 // 罫線設定
 // =====================
 
-interface BorderStyles {
-  top?: BorderLineStyle
-  bottom?: BorderLineStyle
-  left?: BorderLineStyle
-  right?: BorderLineStyle
+/**
+ * 解答欄の1辺の罫線の指定。`"none"` はその辺の罫線を引かない。
+ *
+ * DB（`AsbSubQuestion.borderStyleTop` など）は `String?` なので、値の集合を保証できるのは
+ * この定義だけ。未指定（null）は「指定しない＝用紙設定どおり」で、ここには入らない。
+ */
+export const CELL_BORDER_STYLES = ["solid", "dashed", "dotted", "none"] as const
+
+export type CellBorderStyle = (typeof CELL_BORDER_STYLES)[number]
+
+/** DB/アーカイブ由来の生 String が解答欄の罫線の指定かを判定する（外れ値は指定なし扱い） */
+export const { is: isCellBorderStyle } = defineStringUnion(
+  CELL_BORDER_STYLES,
+  "solid"
+)
+
+/**
+ * 解答欄（答えを書くセル）の辺ごとの罫線の指定。未指定の辺は用紙設定の罫線のまま。
+ * 辺は用紙の上での向き（縦書きの用紙でも、印刷した紙の上下左右）。
+ */
+export interface BorderStyles {
+  top?: CellBorderStyle
+  bottom?: CellBorderStyle
+  left?: CellBorderStyle
+  right?: CellBorderStyle
 }
 
 // =====================
