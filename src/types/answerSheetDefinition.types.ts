@@ -17,7 +17,11 @@ import { defineStringUnion } from "./stringUnion"
 export type PaperSize = "A4" | "B4" | "A3" | "B5"
 export type Orientation = "portrait" | "landscape"
 export type BorderLineStyle = "solid" | "dashed" | "dotted"
-export type MajorNumberDisplayMode = "multirow" | "boxed-top"
+/**
+ * 大問番号の表示。結合（大問の高さいっぱいの列の中央）・四角（列の1行目）・
+ * 枠の外（外枠の左上の外。枠は小問から始まる）。
+ */
+export type MajorNumberDisplayMode = "multirow" | "boxed-top" | "outside"
 /**
  * 描き分け。**解答用紙1枚ごとの設定ではなく、見る人の作業の状態**。
  *

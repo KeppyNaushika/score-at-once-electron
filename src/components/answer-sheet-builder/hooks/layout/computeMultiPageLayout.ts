@@ -15,6 +15,7 @@ import { applyCellBorderStyles } from "./cellBorderOverrides"
 import { computeMajorHeight } from "./cellBuilder"
 import { getLineWidth } from "./layoutUtils"
 import { layoutMajorQuestion } from "./majorLayout"
+import { placeMajorNumbersOutside } from "./majorNumberOutside"
 import { addNumberColumnLines } from "./numberColumnLines"
 import { computeOMRMarkers } from "./omrMarkers"
 import { addSteppedBorderLines } from "./outerBorderLines"
@@ -316,6 +317,17 @@ export function computeMultiPageLayoutFromDefinition(
         majorLayoutRanges: colData.majorLayoutRanges,
         withDragInfo: false,
       })
+
+      // 大問番号を枠の外に置く表示: 番号列の中の罫線を取り除き、外枠の左辺を寄せる
+      if (settings.numberDisplayMode === "outside") {
+        const relocatedLines = placeMajorNumbersOutside(pageData.lines, {
+          left: col.majorNumX,
+          right: col.majorNumX + majorNumWidth,
+          top: contentTop,
+          bottom: colContentBottom,
+        })
+        pageData.lines.splice(0, pageData.lines.length, ...relocatedLines)
+      }
     }
 
     // 段組み仕切り線
