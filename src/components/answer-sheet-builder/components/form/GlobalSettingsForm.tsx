@@ -13,7 +13,11 @@ import type {
   PaperSettings,
 } from "@/types/answerSheetDefinition.types"
 
-import { PAPER_SIZE_OPTIONS } from "../../constants"
+import {
+  ASB_FONT_FAMILY_OPTIONS,
+  PAPER_SIZE_OPTIONS,
+  toFontFamilyCss,
+} from "../../constants"
 import { SliderWithInput } from "./SliderWithInput"
 
 interface GlobalSettingsFormProps {
@@ -233,6 +237,46 @@ export function GlobalSettingsForm({
             })
           }
         />
+      </div>
+
+      {/* 書体 */}
+      <div className="space-y-2">
+        <Label className="text-xs">書体</Label>
+        <Select
+          aria-label="書体"
+          value={
+            ASB_FONT_FAMILY_OPTIONS.find(
+              (option) => option.value === settings.fonts.family
+            )?.value ?? ASB_FONT_FAMILY_OPTIONS[0].value
+          }
+          onChange={(key) => {
+            const fontFamilyOption = ASB_FONT_FAMILY_OPTIONS.find(
+              (option) => option.value === key
+            )
+            if (fontFamilyOption)
+              onUpdate({
+                fonts: { ...settings.fonts, family: fontFamilyOption.value },
+              })
+          }}
+        >
+          <SelectTrigger className="h-8 w-full text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ASB_FONT_FAMILY_OPTIONS.map((option) => (
+              <SelectItem
+                key={option.value}
+                id={option.value}
+                style={{ fontFamily: toFontFamilyCss(option.value) }}
+              >
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-[10px] text-muted-foreground">
+          番号・ヘッダー・セル内の文字すべてに使います。数式の書体は変わりません。
+        </p>
       </div>
 
       {/* フォントサイズ */}

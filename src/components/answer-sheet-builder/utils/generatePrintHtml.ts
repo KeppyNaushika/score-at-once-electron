@@ -64,6 +64,7 @@ export async function renderPageSvgHtmls(
           forPrint: true,
           imageDataUris,
           borderConfig: definition.settings.borderConfig,
+          fontFamily: definition.settings.fonts.family,
         })
       )
     )

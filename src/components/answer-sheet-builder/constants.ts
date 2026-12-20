@@ -49,6 +49,43 @@ export const DEFAULT_GAP_RATIO = 2
 export const MODEL_ANSWER_COLOR = "#d00"
 
 // =====================
+// 書体
+// =====================
+
+/**
+ * 解答用紙の文字に使える書体。`value` は DB（`AsbDefinition.fontFamily`）に入る値で、
+ * `css` は SVG の font-family に書く値。
+ *
+ * フォントは同梱せず、印刷する端末に入っている書体を使う。明朝は Windows・macOS・Linux
+ * それぞれの標準の明朝を並べ、どれも無ければ serif に落ちる。
+ * ゴシックの `css` はこの選択肢ができる前に全部の文字へ固定で書いていた値と同じで、
+ * これを変えると既存の解答用紙の見た目が変わる。
+ */
+export const ASB_FONT_FAMILY_OPTIONS = [
+  {
+    value: "Noto Sans JP",
+    label: "ゴシック体",
+    css: "'Noto Sans JP', sans-serif",
+  },
+  {
+    value: "Noto Serif JP",
+    label: "明朝体",
+    css: "'Noto Serif JP', 'Noto Serif CJK JP', 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'MS PMincho', serif",
+  },
+] as const
+
+/**
+ * 書体の設定値（`GlobalSettings.fonts.family`）を SVG の font-family に直す。
+ * 選択肢に無い値（古いデータや手で書き換えた値）はゴシックとして描く。
+ */
+export function toFontFamilyCss(family: string): string {
+  const matched = ASB_FONT_FAMILY_OPTIONS.find(
+    (option) => option.value === family
+  )
+  return (matched ?? ASB_FONT_FAMILY_OPTIONS[0]).css
+}
+
+// =====================
 // 用紙サイズ定数（mm）
 // =====================
 

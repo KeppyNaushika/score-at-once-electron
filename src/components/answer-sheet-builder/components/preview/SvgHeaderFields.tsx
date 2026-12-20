@@ -8,12 +8,15 @@ interface SvgHeaderFieldsProps {
   headerFields: ComputedHeaderField[] | undefined
   /** 縦書きレイアウトか（ラベルの描画方向に使う） */
   vertical: boolean
+  /** 文字の書体（SVG の font-family の値） */
+  fontFamilyCss: string
 }
 
 /** ヘッダー記入欄（氏名欄などの枠・ラベル・マス目）を描く */
 export function SvgHeaderFields({
   headerFields,
   vertical,
+  fontFamilyCss,
 }: SvgHeaderFieldsProps) {
   return (
     <>
@@ -43,7 +46,7 @@ export function SvgHeaderFields({
                     justifyContent: "center",
                     writingMode: "vertical-rl",
                     fontSize: `${fLabelSize}px`,
-                    fontFamily: "'Noto Sans JP', sans-serif",
+                    fontFamily: fontFamilyCss,
                     color: "#333",
                     lineHeight: 1,
                   }}
@@ -59,7 +62,7 @@ export function SvgHeaderFields({
               x={field.x + field.width / 2}
               y={field.y + field.height / 2}
               fontSize={fLabelSize}
-              fontFamily="'Noto Sans JP', sans-serif"
+              fontFamily={fontFamilyCss}
               textAnchor="middle"
               dominantBaseline="central"
               fill="#333"
@@ -89,7 +92,7 @@ export function SvgHeaderFields({
               x={field.x + field.width / 2}
               y={field.y - 1}
               fontSize={3}
-              fontFamily="'Noto Sans JP', sans-serif"
+              fontFamily={fontFamilyCss}
               textAnchor="middle"
               dominantBaseline="auto"
               fill="#333"
