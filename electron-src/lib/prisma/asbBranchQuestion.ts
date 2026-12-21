@@ -38,6 +38,9 @@ function asbBranchQuestionColumns(branchQuestion: AsbBranchQuestionAttributes) {
     borderStyleBottom: branchQuestion.borderStyles?.bottom ?? null,
     borderStyleLeft: branchQuestion.borderStyles?.left ?? null,
     borderStyleRight: branchQuestion.borderStyles?.right ?? null,
+    answerBoxCorner: branchQuestion.answerBox?.corner ?? null,
+    answerBoxWidthMm: branchQuestion.answerBox?.widthMm ?? null,
+    answerBoxHeightMm: branchQuestion.answerBox?.heightMm ?? null,
   }
 }
 

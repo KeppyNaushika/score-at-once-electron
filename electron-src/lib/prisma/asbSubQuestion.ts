@@ -39,6 +39,9 @@ function asbSubQuestionColumns(subQuestion: AsbSubQuestionAttributes) {
     borderStyleBottom: subQuestion.borderStyles?.bottom ?? null,
     borderStyleLeft: subQuestion.borderStyles?.left ?? null,
     borderStyleRight: subQuestion.borderStyles?.right ?? null,
+    answerBoxCorner: subQuestion.answerBox?.corner ?? null,
+    answerBoxWidthMm: subQuestion.answerBox?.widthMm ?? null,
+    answerBoxHeightMm: subQuestion.answerBox?.heightMm ?? null,
   }
 }
 

@@ -124,6 +124,40 @@ export const { is: isCellBorderStyle } = defineStringUnion(
 )
 
 /**
+ * 答えの枠を置く欄の角。並びは画面の選択肢の並びでもある。
+ *
+ * DB（`AsbSubQuestion.answerBoxCorner` など）は `String?` なので、値の集合を保証できるのは
+ * この定義だけ。null は「答えの枠を置かない」で、ここには入らない。
+ */
+export const ANSWER_BOX_CORNERS = [
+  "bottom-right",
+  "bottom-left",
+  "top-right",
+  "top-left",
+] as const
+
+export type AnswerBoxCorner = (typeof ANSWER_BOX_CORNERS)[number]
+
+/** DB/アーカイブ由来の生 String が答えの枠の角かを判定する（外れ値は枠なし扱い） */
+export const { is: isAnswerBoxCorner } = defineStringUnion(
+  ANSWER_BOX_CORNERS,
+  "bottom-right"
+)
+
+/**
+ * 欄の中の答えの枠。欄の角に置き、その角で交わる2辺は欄の罫線を共有する（枠の線は残りの
+ * 2辺だけ引く）。求める過程を書く欄の右下の「(答)」の枠のような形。
+ * 角は用紙の上での向き（縦書きの用紙でも、印刷した紙の上下左右）。
+ */
+export interface AnswerBox {
+  corner: AnswerBoxCorner
+  /** 枠の幅（mm）。欄の幅を超える分は欄に収める */
+  widthMm: number
+  /** 枠の高さ（mm）。欄の高さを超える分は欄に収める */
+  heightMm: number
+}
+
+/**
  * 解答欄（答えを書くセル）の辺ごとの罫線の指定。未指定の辺は用紙設定の罫線のまま。
  * 辺は用紙の上での向き（縦書きの用紙でも、印刷した紙の上下左右）。
  */
@@ -240,6 +274,8 @@ export interface AsbBranchQuestionAttributes {
   heightMultiplier: number
   points: number
   borderStyles?: BorderStyles
+  /** 欄の中の答えの枠。未指定 = 置かない */
+  answerBox?: AnswerBox
   /** 幅の分数表記 (例: "1/4", "1/3", "1/2")。未指定 = 全幅（縦配置） */
   layoutWidth?: string
   /** 次の要素の配置方法。デフォルト "inline" */
@@ -263,6 +299,8 @@ export interface AsbSubQuestionAttributes {
   heightMultiplier: number
   points: number
   borderStyles?: BorderStyles
+  /** 欄の中の答えの枠。未指定 = 置かない */
+  answerBox?: AnswerBox
   /** 幅の分数表記 (例: "1/4", "1/3", "1/2")。未指定 = 全幅（縦配置） */
   layoutWidth?: string
   /** 次の要素の配置方法。デフォルト "inline" */
