@@ -6,6 +6,7 @@
  * - 旧「結合」（"multirow"）と想定外の値の行は中央揃え・枠の中になる
  * - id・時刻は変わらず、旧列は無くなる
  * - 新しい行の既定は中央揃え・枠の中
+ * - 大問番号の太さの列が足され、既存の行も新しい行も標準
  *
  * 手順は「本マイグレーションの1つ手前まで適用 → 旧形状の行を投入 → 本マイグレーションだけを適用」。
  */
@@ -139,6 +140,20 @@ describe(TARGET_MIGRATION, () => {
         majorNumberVerticalAlign: "middle",
         majorNumberPlacement: "inside",
       })
+
+      // 大問番号の太さは、既存の行も新しい行も標準
+      expect(
+        db
+          .prepare<[], { id: string; fontMajorNumberWeight: string }>(
+            `SELECT "id", "fontMajorNumberWeight" FROM "AsbDefinition" ORDER BY "id"`
+          )
+          .all()
+      ).toEqual([
+        { id: "asb-boxed", fontMajorNumberWeight: "normal" },
+        { id: "asb-multirow", fontMajorNumberWeight: "normal" },
+        { id: "asb-new", fontMajorNumberWeight: "normal" },
+        { id: "asb-unknown", fontMajorNumberWeight: "normal" },
+      ])
     })
   })
 })

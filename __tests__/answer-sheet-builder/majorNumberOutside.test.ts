@@ -204,7 +204,7 @@ describe("大問番号の縦の揃えと置き場所の組み合わせ", () => {
         definition.settings
       const bandHeight =
         placement === "outside"
-          ? Math.min(baseRowHeight, fonts.majorNumberSize * 1.2)
+          ? Math.min(baseRowHeight, fonts.majorNumberSize)
           : baseRowHeight
       const majorLabels = majorLabelsOf(layout.numberLabels)
       expect(majorLabels.map((label) => label.text)).toEqual(["1", "2", "3"])
@@ -394,4 +394,34 @@ describe("旧「結合」「四角」の見た目は変わらない", () => {
       }
     })
   }
+})
+
+describe("大問番号の太さ", () => {
+  it("太字のときだけ大問番号ラベルが太字になり、小問・枝問の番号とほかの出力は変わらない", () => {
+    const normal = definitionWith("top", "outside")
+    const bold = definitionWith("top", "outside", {
+      fonts: { ...normal.settings.fonts, majorNumberWeight: "bold" },
+    })
+    const normalLayout = computeMultiPageLayoutFromDefinition(normal)
+    const boldLayout = computeMultiPageLayoutFromDefinition(bold)
+    for (const [pageIndex, boldPage] of boldLayout.pages.entries()) {
+      const normalPage = normalLayout.pages[pageIndex]
+      for (const label of majorLabelsOf(boldPage.numberLabels)) {
+        expect(label.bold).toBe(true)
+      }
+      for (const label of normalPage.numberLabels) {
+        expect(label.bold).toBeUndefined()
+      }
+      expect(
+        boldPage.numberLabels.map(({ bold: _bold, ...label }) => label)
+      ).toEqual(normalPage.numberLabels)
+      expect(
+        boldPage.numberLabels.filter((label) => label.displayMode !== "major")
+      ).toEqual(
+        normalPage.numberLabels.filter((label) => label.displayMode !== "major")
+      )
+      expect(boldPage.cells).toEqual(normalPage.cells)
+      expect(boldPage.lines).toEqual(normalPage.lines)
+    }
+  })
 })

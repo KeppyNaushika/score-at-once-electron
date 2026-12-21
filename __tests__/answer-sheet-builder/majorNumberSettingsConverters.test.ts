@@ -13,6 +13,7 @@ import { DEFAULT_SETTINGS } from "@/components/answer-sheet-builder/constants"
 import {
   MAJOR_NUMBER_PLACEMENTS,
   MAJOR_NUMBER_VERTICAL_ALIGNS,
+  MAJOR_NUMBER_WEIGHTS,
 } from "@/types/answerSheetDefinition.types"
 
 import {
@@ -73,6 +74,35 @@ describe("DB の列との行き来", () => {
     )
     expect(settings.majorNumberVerticalAlign).toBe("middle")
     expect(settings.majorNumberPlacement).toBe("inside")
+  })
+})
+
+describe("大問番号の太さと DB の列との行き来", () => {
+  it("標準と太字は、そのまま行き来する", () => {
+    for (const majorNumberWeight of MAJOR_NUMBER_WEIGHTS) {
+      const settings = unflattenGlobalSettings({
+        ...asbDefinitionRowWith({
+          majorNumberVerticalAlign: "middle",
+          majorNumberPlacement: "inside",
+        }),
+        fontMajorNumberWeight: majorNumberWeight,
+      })
+      expect(settings.fonts.majorNumberWeight).toBe(majorNumberWeight)
+      expect(flattenGlobalSettings(settings)).toMatchObject({
+        fontMajorNumberWeight: majorNumberWeight,
+      })
+    }
+  })
+
+  it("想定外の値は標準に倒す", () => {
+    const settings = unflattenGlobalSettings({
+      ...asbDefinitionRowWith({
+        majorNumberVerticalAlign: "middle",
+        majorNumberPlacement: "inside",
+      }),
+      fontMajorNumberWeight: "600",
+    })
+    expect(settings.fonts.majorNumberWeight).toBe("normal")
   })
 })
 

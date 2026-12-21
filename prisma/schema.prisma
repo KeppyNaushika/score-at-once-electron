@@ -2212,6 +2212,8 @@ model AsbDefinition {
   fontFamily                           String  @default("Noto Sans JP")
   fontDefaultSize                      Float   @default(6)
   fontMajorNumberSize                  Float   @default(6)
+  /// 大問番号の文字の太さ（"normal" 標準 / "bold" 太字）
+  fontMajorNumberWeight                String  @default("normal")
   fontSubNumberSize                    Float   @default(6)
   fontBranchNumberSize                 Float   @default(5)
   // MultiColumn

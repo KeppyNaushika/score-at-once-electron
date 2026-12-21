@@ -134,6 +134,7 @@ export const DEFAULT_SETTINGS: GlobalSettings = {
     family: "Noto Sans JP",
     defaultSize: 6,
     majorNumberSize: 6,
+    majorNumberWeight: "normal",
     subNumberSize: 6,
     branchNumberSize: 5,
   },

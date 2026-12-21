@@ -1043,6 +1043,7 @@ export const ARCHIVE_COLUMN_TYPES: Readonly<
     fontFamily: "String",
     fontDefaultSize: "Float",
     fontMajorNumberSize: "Float",
+    fontMajorNumberWeight: "String",
     fontSubNumberSize: "Float",
     fontBranchNumberSize: "Float",
     multiColumnEnabled: "Boolean",
