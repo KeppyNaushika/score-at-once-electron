@@ -107,6 +107,7 @@ export function AiRunOptionToggles({
             disallowEmptySelection
             variant="outline"
             size="sm"
+            spacing={0}
             selectedKeys={[effort]}
             aria-labelledby={`${effortId}-label`}
             isDisabled={isEffortDisabled}
@@ -117,7 +118,11 @@ export function AiRunOptionToggles({
             className="w-full"
           >
             {EFFORT_OPTIONS.map((effortOption) => (
-              <ToggleGroupItem key={effortOption} id={effortOption}>
+              <ToggleGroupItem
+                key={effortOption}
+                id={effortOption}
+                className="flex-1"
+              >
                 {EFFORT_LABELS[effortOption]}
               </ToggleGroupItem>
             ))}
@@ -131,6 +136,7 @@ export function AiRunOptionToggles({
               disallowEmptySelection
               variant="outline"
               size="sm"
+              spacing={0}
               selectedKeys={[sendingOptions.mode]}
               aria-labelledby={`${modeId}-label`}
               onSelectionChange={selectSingleOption(
@@ -143,6 +149,7 @@ export function AiRunOptionToggles({
                 <ToggleGroupItem
                   key={mode}
                   id={mode}
+                  className="flex-1"
                   isDisabled={
                     mode === "batch" && !sendingOptions.isBatchAvailable
                   }

@@ -30,6 +30,7 @@ export function ComparisonDisplayToggle({
         disallowEmptySelection
         variant="outline"
         size="sm"
+        spacing={0}
         selectedKeys={[display]}
         aria-label="変化の表示"
         onSelectionChange={selectSingleOption(
@@ -41,7 +42,7 @@ export function ComparisonDisplayToggle({
           <ToggleGroupItem
             key={stepDisplay}
             id={stepDisplay}
-            className="px-2.5 text-xs"
+            className="px-2.5 text-xs data-selected:bg-primary data-selected:text-primary-foreground"
           >
             {DISPLAY_LABELS[stepDisplay]}
           </ToggleGroupItem>
