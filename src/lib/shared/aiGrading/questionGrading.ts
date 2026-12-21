@@ -134,7 +134,7 @@ function scoringSection(context: QuestionGradingContext): string {
     "## 配点",
     `この設問の配点は ${context.points ?? "（未設定）"} 点です。`,
     "判定は correct（満点）・partial（部分点）・incorrect（0点）・no_answer（無答）のどれかです。",
-    `部分点のときだけ score に 0 以上で配点より小さい点（${context.partialScoreStep} 点刻み）を入れ、ほかは null にします。scaleLevelId は null にします。`,
+    `部分点のときだけ score に 0 以上で配点以下の点（${context.partialScoreStep} 点刻み）を入れ、ほかは null にします。scaleLevelId は null にします。`,
     "誤答（incorrect）と部分点0点（partial で score が 0）は別の判定で、答案に返る印も違います（誤答は×、部分点は△）。正しい部分を含むが点を与えない答案は部分点0点、正しい部分が無い答案は誤答にします。どちらにするかを資料や採点の方針から決めきれないときは、先生への確認にします。",
     `部分点の点は ${context.partialScoreStep} 点刻みにします（例：${partialScoreExample(context.partialScoreStep)}）。確認の選択肢の点も同じです。`,
   ].join("\n")
@@ -531,10 +531,10 @@ function verdictOf(
       typeof score !== "number" ||
       rules.points === null ||
       score < 0 ||
-      score >= rules.points ||
+      score > rules.points ||
       !isMultipleOfStep(score, rules.partialScoreStep)
     ) {
-      return `${where}: 部分点は 0 以上で配点より小さい ${rules.partialScoreStep} 点刻みにしてください`
+      return `${where}: 部分点は 0 以上で配点以下の ${rules.partialScoreStep} 点刻みにしてください`
     }
     return { status: verdictStatus, partialScore: score, scaleLevelId: null }
   }

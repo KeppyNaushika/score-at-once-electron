@@ -141,7 +141,7 @@ describe("返ってきた JSON の検証", () => {
 
   it("配点外の部分点・判定に保留・判定も確認も無い返事は断る（判定の欠けは断らない）", () => {
     const result = validateQuestionGradingResponse(
-      { judgments: [judgment(1, "partial", 5)], confirmations: [] },
+      { judgments: [judgment(1, "partial", 5.5)], confirmations: [] },
       POINT_RULES
     )
     expect(result.ok).toBe(false)
@@ -352,7 +352,7 @@ describe("返ってきた JSON の検証", () => {
     ).toContain("番号 1〜3 のすべての答案の判定を judgments に返して")
   })
 
-  it("部分点0点は誤答と別の判定として受け取る（配点以上・負の点は断る）", () => {
+  it("部分点0点・配点と同じ部分点は、誤答・正答と別の判定として受け取る（配点を超える点・負の点は断る）", () => {
     const zero = validateQuestionGradingResponse(
       {
         judgments: [judgment(1, "partial", 0), judgment(2, "incorrect")],
@@ -365,6 +365,19 @@ describe("返ってきた JSON の検証", () => {
     ).toEqual([
       ["partial", 0],
       ["incorrect", null],
+    ])
+    const full = validateQuestionGradingResponse(
+      {
+        judgments: [judgment(1, "partial", 5), judgment(2, "correct")],
+        confirmations: [],
+      },
+      POINT_RULES
+    )
+    expect(
+      full.ok && full.judgments.map((item) => [item.status, item.partialScore])
+    ).toEqual([
+      ["partial", 5],
+      ["correct", null],
     ])
     expect(
       validateQuestionGradingResponse(
