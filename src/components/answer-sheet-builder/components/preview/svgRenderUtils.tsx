@@ -115,6 +115,23 @@ function getSegmentStyle(
   return style
 }
 
+/**
+ * MathJax で組む数式の枠の CSS。
+ *
+ * 斜体にはしない。MathJax は文字ごとの字形（変数は斜体、数字は立体）を自分で決めて描くが、
+ * 自分の書体に無い文字（①などの丸数字・かな）は周りの CSS の書体で描くので、枠を斜体にすると
+ * それらまで斜めになる。数式の中の斜体・立体は MathJax の字形に任せる。
+ */
+function mathSegmentStyle(
+  segment: InlineSegment,
+  renderMode: RenderMode
+): React.CSSProperties {
+  const style = getSegmentStyle({ ...segment, math: false }, renderMode)
+  return segment.displayMath
+    ? { ...style, display: "block", textAlign: "center" }
+    : style
+}
+
 /** InlineSegment 配列を SVG <tspan> 要素配列に変換する */
 export function renderSegmentsTspan(
   segments: InlineSegment[],
@@ -189,9 +206,7 @@ export function renderSegmentsHtml(
   return segments.map((seg, i) => {
     const style = getSegmentStyle(seg, renderMode)
     if (seg.math) {
-      const mathStyle: React.CSSProperties = seg.displayMath
-        ? { ...style, display: "block", textAlign: "center" }
-        : { ...style, fontStyle: "italic" }
+      const mathStyle = mathSegmentStyle(seg, renderMode)
       return (
         <MathSpan
           key={i}
@@ -221,9 +236,7 @@ export function renderSegmentsHtmlForPrint(
   return segments.map((seg, i) => {
     const style = getSegmentStyle(seg, renderMode)
     if (seg.math) {
-      const mathStyle: React.CSSProperties = seg.displayMath
-        ? { ...style, display: "block", textAlign: "center" }
-        : { ...style, fontStyle: "italic" }
+      const mathStyle = mathSegmentStyle(seg, renderMode)
       // レンダラープロセスのMathJaxでSVGにプリレンダリング
       if (typeof window !== "undefined" && window.MathJax?.tex2svg) {
         try {
