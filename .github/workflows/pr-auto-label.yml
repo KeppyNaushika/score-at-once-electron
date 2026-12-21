@@ -3,8 +3,10 @@ name: PR Auto Label
 # PRタイトルの Conventional Commits プレフィックスから自動でラベルを付与する。
 # 付与したラベルは .github/release.yml のカテゴリ分けに使われ、
 # リリースノートのPR一覧がセクション分けされる。
+# pull_request_target は公開リポジトリで既定で止められた（2026-12-02〜）ので pull_request で動かす。
+# 同じリポジトリのブランチからの PR なら pull-requests: write が効く（fork・Dependabot の PR では付かない）。
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
