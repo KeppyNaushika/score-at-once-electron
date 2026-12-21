@@ -2293,6 +2293,10 @@ model AsbSubQuestion {
   borderStyleBottom String?
   borderStyleLeft   String?
   borderStyleRight  String?
+  /// 欄の中の答えの枠（角 "bottom-right" / "bottom-left" / "top-right" / "top-left"。null は枠なし）
+  answerBoxCorner   String?
+  answerBoxWidthMm  Float?
+  answerBoxHeightMm Float?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2322,6 +2326,10 @@ model AsbBranchQuestion {
   borderStyleBottom String?
   borderStyleLeft   String?
   borderStyleRight  String?
+  /// 欄の中の答えの枠（角 "bottom-right" / "bottom-left" / "top-right" / "top-left"。null は枠なし）
+  answerBoxCorner   String?
+  answerBoxWidthMm  Float?
+  answerBoxHeightMm Float?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -11,6 +11,7 @@ import type {
   ComputedPageLayout,
 } from "@/types/answerSheetLayout.types"
 
+import { addAnswerBoxLines } from "./answerBoxLines"
 import { applyCellBorderStyles } from "./cellBorderOverrides"
 import { computeMajorHeight } from "./cellBuilder"
 import { getLineWidth } from "./layoutUtils"
@@ -372,7 +373,16 @@ export function computeMultiPageLayoutFromDefinition(
       : pages
   ).map((page) => ({
     ...page,
-    lines: applyCellBorderStyles(page.lines, page.cells, majorQuestions),
+    lines: applyCellBorderStyles(
+      addAnswerBoxLines(
+        page.lines,
+        page.cells,
+        majorQuestions,
+        settings.borderConfig
+      ),
+      page.cells,
+      majorQuestions
+    ),
   }))
 
   return {

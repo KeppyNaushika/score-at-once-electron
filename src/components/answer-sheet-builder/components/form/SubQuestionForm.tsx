@@ -21,6 +21,7 @@ import {
 } from "../../hooks/layout/manuscriptWidth"
 import { movedIds } from "../../reorderIds"
 import type { AsbEditorActions } from "../../types"
+import { AnswerBoxEditor } from "./AnswerBoxEditor"
 import { BranchQuestionForm } from "./BranchQuestionForm"
 import { CellBorderStylesEditor } from "./CellBorderStylesEditor"
 import { ImageElementEditor } from "./ImageElementEditor"
@@ -112,7 +113,8 @@ export function SubQuestionForm({
     subQuestion.textElements.length > 0 ||
     (subQuestion.imageElements?.length ?? 0) > 0 ||
     !!subQuestion.manuscriptPaper?.enabled ||
-    !!subQuestion.borderStyles
+    !!subQuestion.borderStyles ||
+    !!subQuestion.answerBox
 
   const hasVisibilityRestricted =
     subQuestion.imageElements?.some(
@@ -275,6 +277,10 @@ export function SubQuestionForm({
           <CellBorderStylesEditor
             borderStyles={subQuestion.borderStyles}
             onChange={(borderStyles) => onUpdate({ borderStyles })}
+          />
+          <AnswerBoxEditor
+            answerBox={subQuestion.answerBox}
+            onChange={(answerBox) => onUpdate({ answerBox })}
           />
           <OMRCellConfigForm
             config={subQuestion.omrConfig}

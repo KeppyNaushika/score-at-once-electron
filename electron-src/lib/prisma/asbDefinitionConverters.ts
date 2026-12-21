@@ -14,6 +14,7 @@ import type {
 } from "@prisma/client"
 
 import type {
+  AnswerBox,
   AnswerSheetDefinition,
   BorderLineStyle,
   BorderStyles,
@@ -28,6 +29,7 @@ import type {
   SubQuestion,
 } from "../../../src/types/answerSheetDefinition.types"
 import {
+  isAnswerBoxCorner,
   isCellBorderStyle,
   toManuscriptGuidePosition,
 } from "../../../src/types/answerSheetDefinition.types"
@@ -64,6 +66,33 @@ function dbBorderStyles(row: DbBorderStyleColumns): BorderStyles | undefined {
   if (isCellBorderStyle(row.borderStyleRight))
     borderStyles.right = row.borderStyleRight
   return Object.keys(borderStyles).length > 0 ? borderStyles : undefined
+}
+
+// =============================================================================
+// 欄の中の答えの枠
+// =============================================================================
+
+interface DbAnswerBoxColumns {
+  answerBoxCorner: string | null
+  answerBoxWidthMm: number | null
+  answerBoxHeightMm: number | null
+}
+
+/**
+ * 小問・枝問の答えの枠の列を、木の `answerBox` に直す。
+ * 角が無い・想定外の値、または幅・高さが無い・0以下なら枠なし（`undefined`）。
+ */
+export function dbAnswerBox(row: DbAnswerBoxColumns): AnswerBox | undefined {
+  if (!isAnswerBoxCorner(row.answerBoxCorner)) return undefined
+  if (row.answerBoxWidthMm == null || row.answerBoxWidthMm <= 0)
+    return undefined
+  if (row.answerBoxHeightMm == null || row.answerBoxHeightMm <= 0)
+    return undefined
+  return {
+    corner: row.answerBoxCorner,
+    widthMm: row.answerBoxWidthMm,
+    heightMm: row.answerBoxHeightMm,
+  }
 }
 
 // =============================================================================
@@ -222,6 +251,7 @@ export function dbToDefinition(row: DbDefinitionFull): AnswerSheetDefinition {
                   textElements: dbTextElements(branchQuestion.textElements),
                   imageElements: dbImageElements(branchQuestion.imageElements),
                   borderStyles: dbBorderStyles(branchQuestion),
+                  answerBox: dbAnswerBox(branchQuestion),
                   layoutWidth: branchQuestion.layoutWidth ?? undefined,
                   nextPlacement:
                     branchQuestion.nextPlacement as BranchQuestion["nextPlacement"],
@@ -241,6 +271,7 @@ export function dbToDefinition(row: DbDefinitionFull): AnswerSheetDefinition {
             imageElements: dbImageElements(subQuestion.imageElements),
             manuscriptPaper,
             borderStyles: dbBorderStyles(subQuestion),
+            answerBox: dbAnswerBox(subQuestion),
             layoutWidth: subQuestion.layoutWidth ?? undefined,
             nextPlacement:
               subQuestion.nextPlacement as SubQuestion["nextPlacement"],
