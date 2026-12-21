@@ -177,6 +177,7 @@ export function SortableStudentTableContainer(
             disallowEmptySelection
             variant="outline"
             size="sm"
+            spacing={0}
             selectedKeys={status ? [status] : []}
             aria-label="受験状態"
             onSelectionChange={selectSingleOption(

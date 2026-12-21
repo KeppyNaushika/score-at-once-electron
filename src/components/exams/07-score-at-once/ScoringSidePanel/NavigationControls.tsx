@@ -143,6 +143,7 @@ export default function NavigationControls({
             disallowEmptySelection
             variant="outline"
             size="sm"
+            spacing={0}
             selectedKeys={[answerSortOrder]}
             aria-labelledby={SORT_ORDER_LABEL_ID}
             onSelectionChange={selectSingleOption(
@@ -156,7 +157,7 @@ export default function NavigationControls({
                 key={sortOrder}
                 id={sortOrder}
                 isDisabled={NEEDS_WHITENESS[sortOrder] && !isWhitenessReady}
-                className="text-xs"
+                className="flex-1 text-xs"
               >
                 {SORT_ORDER_LABELS[sortOrder]}
               </ToggleGroupItem>

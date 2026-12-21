@@ -24,6 +24,7 @@ export function MembershipStatusToggle({
       disallowEmptySelection
       variant="outline"
       size="sm"
+      spacing={0}
       selectedKeys={[statusFilter]}
       aria-label="在籍状況で絞り込む"
       onSelectionChange={(selectedKeys) => {

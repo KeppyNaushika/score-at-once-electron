@@ -40,6 +40,7 @@ export function ScaleValueDisplayField({
         disallowEmptySelection
         variant="outline"
         size="sm"
+        spacing={0}
         selectedKeys={[display]}
         aria-label="類型の見せ方"
         onSelectionChange={selectSingleOption(
@@ -55,7 +56,7 @@ export function ScaleValueDisplayField({
           <ToggleGroupItem
             key={scaleValueDisplay}
             id={scaleValueDisplay}
-            className="px-2.5 text-xs"
+            className="px-2.5 text-xs data-selected:bg-primary data-selected:text-primary-foreground"
             aria-label={DISPLAY_DESCRIPTIONS[scaleValueDisplay]}
           >
             {DISPLAY_EXAMPLES[scaleValueDisplay]}
