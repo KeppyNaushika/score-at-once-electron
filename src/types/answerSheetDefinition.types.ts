@@ -42,6 +42,13 @@ export type MajorNumberPlacement = (typeof MAJOR_NUMBER_PLACEMENTS)[number]
 /** 境界コンバータ。DB 由来の生 String を union へ絞る（想定外値は枠の中＝列の既定） */
 export const { is: isMajorNumberPlacement, to: toMajorNumberPlacement } =
   defineStringUnion(MAJOR_NUMBER_PLACEMENTS, "inside")
+
+/** 大問番号の文字の太さ。並びは画面の選択肢の並びでもある */
+export const MAJOR_NUMBER_WEIGHTS = ["normal", "bold"] as const
+export type MajorNumberWeight = (typeof MAJOR_NUMBER_WEIGHTS)[number]
+/** 境界コンバータ。DB 由来の生 String を union へ絞る（想定外値は標準＝列の既定） */
+export const { is: isMajorNumberWeight, to: toMajorNumberWeight } =
+  defineStringUnion(MAJOR_NUMBER_WEIGHTS, "normal")
 /**
  * 描き分け。**解答用紙1枚ごとの設定ではなく、見る人の作業の状態**。
  *
@@ -400,6 +407,8 @@ export interface FontConfig {
   family: string
   defaultSize: number
   majorNumberSize: number
+  /** 大問番号の文字の太さ */
+  majorNumberWeight: MajorNumberWeight
   subNumberSize: number
   branchNumberSize: number
 }

@@ -141,6 +141,8 @@ export interface ComputedNumberLabel {
   width: number
   height: number
   fontSize: number
+  /** 太字で描くか（大問番号の文字の太さが太字のときだけ true） */
+  bold?: boolean
   /** どの番号か。大問番号の揃え・置き場所は高さと位置に焼き込み済み */
   displayMode:
     "major" | "sub" | "sub-horizontal" | "branch" | "branch-horizontal"

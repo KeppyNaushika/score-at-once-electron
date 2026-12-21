@@ -33,8 +33,8 @@ interface MajorNumberLabelBox {
  *
  * - 枠の中: 上揃えは1行目、下揃えは最後の行（基本行高さの帯）、中央揃えは大問の高さいっぱい。
  *   下揃えは大問が基本行高さより低いとき、大問の上端より上へはみ出さないよう大問の高さに縮める
- * - 枠の外: 文字の高さ程度の枠にして、上揃えは文字の頭を大問の上端に、下揃えは文字の足を
- *   大問の下端にそろえる。中央揃えは大問の高さの中央
+ * - 枠の外: 文字の大きさ（全角の枠）と同じ高さの枠にして、上揃えは文字の頭を大問の上端に、
+ *   下揃えは文字の足を大問の下端にそろえる。中央揃えは大問の高さの中央
  */
 function majorNumberLabelBox(
   verticalAlign: MajorNumberVerticalAlign,
@@ -46,9 +46,7 @@ function majorNumberLabelBox(
 ): MajorNumberLabelBox {
   if (verticalAlign === "middle") return { y: startY, height: majorHeight }
   const bandHeight =
-    placement === "outside"
-      ? Math.min(baseRowHeight, fontSize * 1.2)
-      : baseRowHeight
+    placement === "outside" ? Math.min(baseRowHeight, fontSize) : baseRowHeight
   if (verticalAlign === "top") return { y: startY, height: bandHeight }
   const bottomBandHeight = Math.min(bandHeight, majorHeight)
   return {
@@ -96,6 +94,7 @@ export function layoutMajorQuestion(
     width: majorNumWidth,
     height: labelBox.height,
     fontSize: settings.fonts.majorNumberSize,
+    ...(settings.fonts.majorNumberWeight === "bold" ? { bold: true } : {}),
     displayMode: "major",
   })
 

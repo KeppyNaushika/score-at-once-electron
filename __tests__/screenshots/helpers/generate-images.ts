@@ -23,6 +23,7 @@ import type {
 import {
   toMajorNumberPlacement,
   toMajorNumberVerticalAlign,
+  toMajorNumberWeight,
   toManuscriptGuidePosition,
 } from "@/types/answerSheetDefinition.types"
 
@@ -204,6 +205,9 @@ function templateToDefinition(
         family: templateRecord.fontFamily as string,
         defaultSize: templateRecord.fontDefaultSize as number,
         majorNumberSize: templateRecord.fontMajorNumberSize as number,
+        majorNumberWeight: toMajorNumberWeight(
+          String(templateRecord.fontMajorNumberWeight)
+        ),
         subNumberSize: templateRecord.fontSubNumberSize as number,
         branchNumberSize: templateRecord.fontBranchNumberSize as number,
       },

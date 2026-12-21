@@ -12,6 +12,7 @@ import {
   type GlobalSettings,
   isMajorNumberPlacement,
   isMajorNumberVerticalAlign,
+  isMajorNumberWeight,
   type PaperSettings,
 } from "@/types/answerSheetDefinition.types"
 
@@ -125,6 +126,28 @@ export function GlobalSettingsForm({
             <SelectContent>
               <SelectItem id="inside">枠の中</SelectItem>
               <SelectItem id="outside">枠の外</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-xs">大問番号の太さ</Label>
+          <Select
+            aria-label="大問番号の太さ"
+            value={settings.fonts.majorNumberWeight}
+            onChange={(key) => {
+              if (isMajorNumberWeight(key)) {
+                onUpdate({
+                  fonts: { ...settings.fonts, majorNumberWeight: key },
+                })
+              }
+            }}
+          >
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem id="normal">標準</SelectItem>
+              <SelectItem id="bold">太字</SelectItem>
             </SelectContent>
           </Select>
         </div>

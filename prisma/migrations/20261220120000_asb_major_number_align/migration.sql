@@ -8,6 +8,9 @@
 --   "boxed-top"（四角） → 上揃え・枠の中
 -- 想定外の値も、アプリの読み出しと同じく中央揃え・枠の中にする。
 --
+-- あわせて大問番号の文字の太さ（"fontMajorNumberWeight"、"normal" 標準 / "bold" 太字）を
+-- 足す。既存の行は標準（列の既定）で、見た目は変わらない。
+--
 -- 表を作り直さない（RedefineTables は列を取りこぼした事故がある）。列を足して値を写し、
 -- 旧列を落とす。
 --
@@ -19,3 +22,4 @@ ALTER TABLE "AsbDefinition" ADD COLUMN "majorNumberVerticalAlign" TEXT NOT NULL 
 ALTER TABLE "AsbDefinition" ADD COLUMN "majorNumberPlacement" TEXT NOT NULL DEFAULT 'inside';
 UPDATE "AsbDefinition" SET "majorNumberVerticalAlign" = 'top' WHERE "numberDisplayMode" = 'boxed-top';
 ALTER TABLE "AsbDefinition" DROP COLUMN "numberDisplayMode";
+ALTER TABLE "AsbDefinition" ADD COLUMN "fontMajorNumberWeight" TEXT NOT NULL DEFAULT 'normal';

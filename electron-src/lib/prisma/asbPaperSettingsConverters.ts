@@ -17,6 +17,7 @@ import {
   type PaperSettings,
   toMajorNumberPlacement,
   toMajorNumberVerticalAlign,
+  toMajorNumberWeight,
 } from "../../../src/types/answerSheetDefinition.types"
 
 type FlatGlobalSettings = {
@@ -77,6 +78,7 @@ type FlatGlobalSettings = {
   fontFamily: string
   fontDefaultSize: number
   fontMajorNumberSize: number
+  fontMajorNumberWeight: string
   fontSubNumberSize: number
   fontBranchNumberSize: number
   multiColumnEnabled: boolean
@@ -177,6 +179,7 @@ export function flattenGlobalSettings(
     fontFamily: settings.fonts.family,
     fontDefaultSize: settings.fonts.defaultSize,
     fontMajorNumberSize: settings.fonts.majorNumberSize,
+    fontMajorNumberWeight: settings.fonts.majorNumberWeight,
     fontSubNumberSize: settings.fonts.subNumberSize,
     fontBranchNumberSize: settings.fonts.branchNumberSize,
     multiColumnEnabled: settings.multiColumn.enabled,
@@ -275,6 +278,7 @@ export function unflattenGlobalSettings(row: AsbDefinition): GlobalSettings {
       family: row.fontFamily,
       defaultSize: row.fontDefaultSize,
       majorNumberSize: row.fontMajorNumberSize,
+      majorNumberWeight: toMajorNumberWeight(row.fontMajorNumberWeight),
       subNumberSize: row.fontSubNumberSize,
       branchNumberSize: row.fontBranchNumberSize,
     } as FontConfig,

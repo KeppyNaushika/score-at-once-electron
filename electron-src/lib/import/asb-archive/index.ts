@@ -55,14 +55,18 @@ export async function importAsbDefinition(
       asbDefinitionTags,
     })
     const warnings = [...transformResult.warnings]
-    // 旧形式は大問番号の表示を numberDisplayMode 1つで持っていた。縦の揃えと置き場所へ読み替える
-    // （凍結した形式なので変換器は足さない）
+    // 旧形式は大問番号の表示を numberDisplayMode 1つで持っていた。縦の揃えと置き場所へ読み替える。
+    // 大問番号の太さは旧形式に無いので標準にする（凍結した形式なので変換器は足さない）
     const archiveDefinition = transformResult.data.definition
     const transformedDefinition = {
       ...archiveDefinition,
       settings: {
         ...archiveDefinition.settings,
         ...majorNumberSettingsFromLegacySettings(archiveDefinition.settings),
+        fonts: {
+          ...archiveDefinition.settings.fonts,
+          majorNumberWeight: "normal" as const,
+        },
       },
     }
     const transformedTagsData = transformResult.data.tagsData ?? []

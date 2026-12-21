@@ -107,6 +107,7 @@ export function AnswerSheetSVGRenderer({
           y={label.y + label.height / 2}
           fontSize={label.fontSize}
           fontFamily={fontFamilyCss}
+          fontWeight={label.bold ? "bold" : undefined}
           textAnchor="middle"
           dominantBaseline="central"
           fill="#000"
