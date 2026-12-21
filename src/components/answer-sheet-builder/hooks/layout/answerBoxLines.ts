@@ -20,6 +20,9 @@ import type {
 
 import { getLineWidth } from "./layoutUtils"
 
+/** 欄の幅・高さいっぱいとみなす距離（mm） */
+const ON_LINE_TOLERANCE = 0.01
+
 /** 枠の線の種別。小問の欄は小問の区切り、枝問の欄は枝問の区切りと同じ線にする */
 type AnswerBoxLineType = "sub" | "branch"
 
@@ -71,10 +74,14 @@ function linesOfAnswerBox(
     strokeWidth: getLineWidth(lineType, borderConfig),
     lineType: "answerBox",
   }
-  return [
-    { x1: innerX, y1: top, x2: innerX, y2: bottom, ...common },
-    { x1: left, y1: innerY, x2: right, y2: innerY, ...common },
-  ]
+  const boxLines: ComputedLine[] = []
+  // 欄の幅いっぱいの枠の縦の辺は、欄の反対側の罫線と重なるので引かない（引くと、辺ごとの
+  // 罫線の指定でその辺を消しても枠の線が残る）。高さいっぱいの横の辺も同じ
+  if (boxWidth < cell.width - ON_LINE_TOLERANCE)
+    boxLines.push({ x1: innerX, y1: top, x2: innerX, y2: bottom, ...common })
+  if (boxHeight < cell.height - ON_LINE_TOLERANCE)
+    boxLines.push({ x1: left, y1: innerY, x2: right, y2: innerY, ...common })
+  return boxLines
 }
 
 /**

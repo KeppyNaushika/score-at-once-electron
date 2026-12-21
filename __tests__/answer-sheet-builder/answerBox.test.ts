@@ -154,15 +154,87 @@ describe("欄の中の答えの枠", () => {
     ])
   })
 
-  it("欄より大きい枠は欄に収める", () => {
-    const definition = definitionWith({
-      branch2: { corner: "bottom-right", widthMm: 500, heightMm: 500 },
+  it("欄より大きい枠は欄に収め、欄の罫線と重なる辺は引かない", () => {
+    const layoutWith = (answerBox: AnswerBox) => {
+      const layout = computeLayoutFromDefinition(
+        definitionWith({ branch2: answerBox })
+      )
+      return {
+        cell: answerCell(layout.cells, [0, 1, 1]),
+        boxLines: answerBoxLinesOf(layout.lines),
+      }
+    }
+
+    // 幅いっぱい: 縦の辺は欄の左の罫線と重なるので、横の辺だけ（欄の幅いっぱい）
+    const wide = layoutWith({
+      corner: "bottom-right",
+      widthMm: 500,
+      heightMm: 2,
     })
-    const layout = computeLayoutFromDefinition(definition)
-    const cell = answerCell(layout.cells, [0, 1, 1])
-    const [leftEdge, topEdge] = answerBoxLinesOf(layout.lines)
-    expect(leftEdge.x1).toBeCloseTo(cell.x)
-    expect(topEdge.y1).toBeCloseTo(cell.y)
+    expect(wide.boxLines).toHaveLength(1)
+    const [horizontalEdge] = wide.boxLines
+    expect(horizontalEdge.y1).toBeCloseTo(wide.cell.y + wide.cell.height - 2)
+    expect(horizontalEdge.y2).toBeCloseTo(horizontalEdge.y1)
+    expect(horizontalEdge.x1).toBeCloseTo(wide.cell.x)
+    expect(horizontalEdge.x2).toBeCloseTo(wide.cell.x + wide.cell.width)
+
+    // 高さいっぱい: 横の辺は欄の上の罫線と重なるので、縦の辺だけ（欄の高さいっぱい）
+    const tall = layoutWith({
+      corner: "bottom-right",
+      widthMm: 5,
+      heightMm: 500,
+    })
+    expect(tall.boxLines).toHaveLength(1)
+    const [verticalEdge] = tall.boxLines
+    expect(verticalEdge.x1).toBeCloseTo(tall.cell.x + tall.cell.width - 5)
+    expect(verticalEdge.x2).toBeCloseTo(verticalEdge.x1)
+    expect(verticalEdge.y1).toBeCloseTo(tall.cell.y)
+    expect(verticalEdge.y2).toBeCloseTo(tall.cell.y + tall.cell.height)
+
+    // 幅も高さもいっぱい: 枠は欄そのものなので、線を足さない
+    expect(
+      layoutWith({ corner: "bottom-right", widthMm: 500, heightMm: 500 })
+        .boxLines
+    ).toEqual([])
+  })
+
+  it("縦書きの用紙でも、角は印刷した紙の上の向き（単一ページ・複数ページ）", () => {
+    const widthMm = 12
+    const heightMm = 30
+    for (const corner of ANSWER_BOX_CORNERS) {
+      const horizontal = definitionWith({
+        sub1: { corner, widthMm, heightMm },
+      })
+      const definition: AnswerSheetDefinition = {
+        ...horizontal,
+        settings: { ...horizontal.settings, verticalLayout: true },
+      }
+      const single = computeLayoutFromDefinition(definition)
+      const cell = answerCell(single.cells, [0, 0])
+      const isRight = corner.endsWith("right")
+      const isBottom = corner.startsWith("bottom")
+      const innerX = isRight ? cell.x + cell.width - widthMm : cell.x + widthMm
+      const innerY = isBottom
+        ? cell.y + cell.height - heightMm
+        : cell.y + heightMm
+      const boxTop = isBottom ? innerY : cell.y
+      const boxLeft = isRight ? innerX : cell.x
+
+      const boxLines = answerBoxLinesOf(single.lines)
+      expect(boxLines).toHaveLength(2)
+      const [verticalEdge, horizontalEdge] = boxLines
+      expect(verticalEdge.x1).toBeCloseTo(innerX)
+      expect(verticalEdge.x2).toBeCloseTo(innerX)
+      expect(verticalEdge.y1).toBeCloseTo(boxTop)
+      expect(verticalEdge.y2).toBeCloseTo(boxTop + heightMm)
+      expect(horizontalEdge.y1).toBeCloseTo(innerY)
+      expect(horizontalEdge.y2).toBeCloseTo(innerY)
+      expect(horizontalEdge.x1).toBeCloseTo(boxLeft)
+      expect(horizontalEdge.x2).toBeCloseTo(boxLeft + widthMm)
+
+      const [firstPage] = computeMultiPageLayoutFromDefinition(definition).pages
+      expect(answerBoxLinesOf(firstPage.lines)).toEqual(boxLines)
+    }
   })
 
   it("枠のある欄でも、セルと枠以外の罫線は枠の無いときと同じ（単一ページ・複数ページ）", () => {
