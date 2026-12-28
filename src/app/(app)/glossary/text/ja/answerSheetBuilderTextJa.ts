@@ -72,6 +72,14 @@ export const ANSWER_SHEET_BUILDER_TEXT_JA: Record<
     avoidedAliases: [],
     distinctions: {},
   },
+  branchLabelScope: {
+    label: "枝問の番号の振り方",
+    summary:
+      "枝問の既定の番号をどこで振り直すか。「小問ごと」は小問ごとに ア から振り直し、「大問で通し」は大問の中で小問をまたいで ア・イ・ウ…と続ける（共通テストの形）。",
+    variants: ["小問ごと", "大問で通し"],
+    avoidedAliases: [],
+    distinctions: {},
+  },
   asbTextElement: {
     label: "テキスト要素",
     summary:

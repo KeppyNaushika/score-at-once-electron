@@ -1,12 +1,14 @@
 /**
  * CropRegionOmrConfig CRUD 統合テスト
  *
- * 本番の `upsertOmrConfig` / `deleteOmrConfig` / `getOmrConfigsByExamId`
+ * 本番の `saveOmrRows` / `deleteOmrConfig` / `getOmrConfigsByExamId`
  * （`electron-src/lib/prisma/cropRegionOmrConfig.ts`）をテスト用 DB へ向けて通し、
  * 作成・更新・削除・取得の正確性を検証する。
  *
  * かつてはここに upsert の写しを置いて写しを検査していたが、写しには
  * しきい値とバブル位置の列が無く、本番の書き込みを壊しても緑のままだった。
+ *
+ * 採点枠はマーク欄の行を1つ以上持つ（2行以上なら完答）。行は id ごとの差分で書く。
  */
 
 import {
@@ -30,7 +32,8 @@ vi.mock("../../../electron-src/lib/prisma/client", async () => {
 import {
   deleteOmrConfig,
   getOmrConfigsByExamId,
-  upsertOmrConfig,
+  type OmrRowInput,
+  saveOmrRows,
 } from "../../../electron-src/lib/prisma/cropRegionOmrConfig"
 import {
   cleanupTestDatabase,
@@ -107,13 +110,39 @@ afterAll(async () => {
   await disconnectTestPrisma()
 })
 
+/** 行が1つの枠として保存し、その行を返す（今までの1枠1設定の使い方） */
+async function upsertOmrConfig(
+  input: { cropRegionId: string } & Omit<
+    OmrRowInput,
+    "label" | "choiceOptions"
+  > & {
+      choiceOptions?: OmrRowInput["choiceOptions"]
+    }
+) {
+  const { cropRegionId, choiceOptions, ...row } = input
+  const [savedRow] = await saveOmrRows({
+    cropRegionId,
+    omrRowsUnordered: false,
+    rows: [{ ...row, label: null, choiceOptions: choiceOptions ?? [] }],
+  })
+  return savedRow
+}
+
+/** 枠の先頭の行（選択肢付き）。無ければ null */
+const firstRowOf = (cropRegionId: string) =>
+  prisma.cropRegionOmrConfig.findFirst({
+    where: { cropRegionId },
+    include: { choiceOptions: { orderBy: { choiceIndex: "asc" } } },
+    orderBy: { order: "asc" },
+  })
+
 /** ○×の2択（○が正解）の選択肢 */
 const MARU_BATSU = [
   { choiceIndex: 0, label: "○", isCorrect: true },
   { choiceIndex: 1, label: "×", isCorrect: false },
 ]
 
-describe("upsertOmrConfig", () => {
+describe("saveOmrRows（行が1つの枠）", () => {
   it("choice タイプを、しきい値とバブル位置ごと新規作成する", async () => {
     const config = await upsertOmrConfig({
       cropRegionId: cropRegionId1,
@@ -162,12 +191,9 @@ describe("upsertOmrConfig", () => {
     })
 
     // 返り値だけでなく DB に書かれていること
-    const stored = await prisma.cropRegionOmrConfig.findUniqueOrThrow({
-      where: { cropRegionId: cropRegionId1 },
-      include: { choiceOptions: { orderBy: { choiceIndex: "asc" } } },
-    })
-    expect(stored.areaThreshold).toBe(0.35)
-    expect(stored.choiceOptions[3].normalizedCx).toBe(0.8)
+    const stored = await firstRowOf(cropRegionId1)
+    expect(stored?.areaThreshold).toBe(0.35)
+    expect(stored?.choiceOptions[3].normalizedCx).toBe(0.8)
   })
 
   it("既存の設定を更新すると、同じ行のまま列が書き換わり、選択肢は作り直される", async () => {
@@ -186,6 +212,7 @@ describe("upsertOmrConfig", () => {
 
     const updated = await upsertOmrConfig({
       cropRegionId: cropRegionId1,
+      id: first.id,
       type: "choice",
       numChoices: 4,
       choiceLayout: "vertical",
@@ -219,6 +246,105 @@ describe("upsertOmrConfig", () => {
   })
 })
 
+describe("saveOmrRows（完答の枠）", () => {
+  /** 0〜9 の10択の行（correctLabel が正解） */
+  const digitRow = (label: string, correctLabel: string, id?: string) => ({
+    id,
+    label,
+    type: "choice" as const,
+    numChoices: 10,
+    choiceLayout: "horizontal",
+    choiceOptions: Array.from({ length: 10 }, (_, choiceIndex) => ({
+      choiceIndex,
+      label: String(choiceIndex),
+      isCorrect: String(choiceIndex) === correctLabel,
+    })),
+  })
+
+  afterEach(async () => {
+    await prisma.cropRegion.update({
+      where: { id: cropRegionId1 },
+      data: { omrRowsUnordered: false },
+    })
+  })
+
+  it("行を並びの順・名前ごと保存し、順不同を枠に書く", async () => {
+    const rows = await saveOmrRows({
+      cropRegionId: cropRegionId1,
+      omrRowsUnordered: true,
+      rows: [digitRow("ア", "1"), digitRow("イ", "2")],
+    })
+
+    expect(rows.map((row) => [row.order, row.label])).toEqual([
+      [0, "ア"],
+      [1, "イ"],
+    ])
+    const region = await prisma.cropRegion.findUniqueOrThrow({
+      where: { id: cropRegionId1 },
+    })
+    expect(region.omrRowsUnordered).toBe(true)
+  })
+
+  it("id の差分で書く: 渡した行は同じ id のまま、渡さなかった行は消え、新しい行は作られる", async () => {
+    const [rowA, rowB] = await saveOmrRows({
+      cropRegionId: cropRegionId1,
+      omrRowsUnordered: false,
+      rows: [digitRow("ア", "1"), digitRow("イ", "2")],
+    })
+
+    const saved = await saveOmrRows({
+      cropRegionId: cropRegionId1,
+      omrRowsUnordered: false,
+      rows: [digitRow("イ", "3", rowB.id), digitRow("ウ", "4")],
+    })
+
+    expect(saved).toHaveLength(2)
+    expect(saved[0].id).toBe(rowB.id)
+    expect(saved[0].order).toBe(0)
+    expect(
+      saved[0].choiceOptions.find((option) => option.isCorrect)?.label
+    ).toBe("3")
+    expect(saved[1].id).not.toBe(rowA.id)
+    expect(saved[1].label).toBe("ウ")
+    expect(
+      await prisma.cropRegionOmrConfig.findUnique({ where: { id: rowA.id } })
+    ).toBeNull()
+  })
+
+  it("しきい値を省いた書き換えは、既にある行のしきい値を保つ", async () => {
+    const [row] = await saveOmrRows({
+      cropRegionId: cropRegionId1,
+      omrRowsUnordered: false,
+      rows: [{ ...digitRow("ア", "1"), areaThreshold: 0.3 }],
+    })
+
+    const [rewritten] = await saveOmrRows({
+      cropRegionId: cropRegionId1,
+      omrRowsUnordered: false,
+      rows: [digitRow("ア", "2", row.id)],
+    })
+
+    expect(rewritten.areaThreshold).toBe(0.3)
+  })
+
+  it("行を全部外すと、枠のマーク欄が無くなる", async () => {
+    await saveOmrRows({
+      cropRegionId: cropRegionId1,
+      omrRowsUnordered: false,
+      rows: [digitRow("ア", "1"), digitRow("イ", "2")],
+    })
+
+    const rows = await saveOmrRows({
+      cropRegionId: cropRegionId1,
+      omrRowsUnordered: false,
+      rows: [],
+    })
+
+    expect(rows).toEqual([])
+    expect(await firstRowOf(cropRegionId1)).toBeNull()
+  })
+})
+
 describe("deleteOmrConfig", () => {
   it("OMR設定を消すと、選択肢もカスケードで消え、別の設問の設定は残る", async () => {
     const deleted = await upsertOmrConfig({
@@ -236,21 +362,13 @@ describe("deleteOmrConfig", () => {
 
     await deleteOmrConfig(cropRegionId1)
 
-    expect(
-      await prisma.cropRegionOmrConfig.findUnique({
-        where: { cropRegionId: cropRegionId1 },
-      })
-    ).toBeNull()
+    expect(await firstRowOf(cropRegionId1)).toBeNull()
     expect(
       await prisma.cropRegionOmrChoiceOption.findMany({
         where: { omrConfigId: deleted.id },
       })
     ).toHaveLength(0)
-    expect(
-      await prisma.cropRegionOmrConfig.findUnique({
-        where: { cropRegionId: cropRegionId2 },
-      })
-    ).not.toBeNull()
+    expect(await firstRowOf(cropRegionId2)).not.toBeNull()
   })
 })
 
@@ -330,11 +448,7 @@ describe("CropRegion削除時のカスケード", () => {
 
     await prisma.cropRegion.delete({ where: { id: tempRegion.id } })
 
-    expect(
-      await prisma.cropRegionOmrConfig.findUnique({
-        where: { cropRegionId: tempRegion.id },
-      })
-    ).toBeNull()
+    expect(await firstRowOf(tempRegion.id)).toBeNull()
     expect(
       await prisma.cropRegionOmrChoiceOption.findMany({
         where: { omrConfigId: config.id },

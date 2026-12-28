@@ -2,7 +2,7 @@
  * 確定レイヤーのマージ競合解決ポリシー（convention-as-code）
  *
  * 「確定」性データ（権限保持者が下す最終結果）のマージ競合解決は LWW（Last-Write-Wins）
- * で一本化する。これは ScoreDecision・CompoundAnswerScore など確定レイヤーすべてに
+ * で一本化する。これは ScoreDecision など確定レイヤーすべてに
  * 共通の一貫方針であり、個別に別戦略を持ち込まないこと。
  *
  * 【軸の分離 — 重要】

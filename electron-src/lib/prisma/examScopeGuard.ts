@@ -1,8 +1,8 @@
 /**
  * 採点行の親と受験者が同じ試験に属することの検査
  *
- * 採点層（QuestionScore / ScoreDecision / CompoundAnswerScore / StudentAnswerImage）は
- * 「採点対象（採点領域・複合回答・ページ）」と「受験者（ExamStudent）」の2つを参照する。
+ * 採点層（QuestionScore / ScoreDecision / StudentAnswerImage）は
+ * 「採点対象（採点領域・ページ）」と「受験者（ExamStudent）」の2つを参照する。
  * FK が保証するのは**それぞれが実在すること**だけで、両者が同じ Exam に属することは
  * 強制されない。食い違ったまま書けると、試験 A の設問に試験 B の受験者の採点が
  * ぶら下がり、A の受験者一覧に居ない生徒の得点が成績算出に算入される

@@ -30,7 +30,7 @@ export function createOmrApi() {
 
     // OMR Config（CropRegion OMR設定）
     omrConfig: {
-      upsert: bind("omr-config:upsert"),
+      saveRows: bind("omr-config:save-rows"),
       delete: bind("omr-config:delete"),
       getByExam: bind("omr-config:get-by-exam"),
     },

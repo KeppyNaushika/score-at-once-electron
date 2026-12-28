@@ -121,6 +121,7 @@ function questionRegion(id: string, label: string): CropRegionRow {
     orderIndex: 0,
     scoringMethod: "points",
     scoreScaleId: null,
+    omrRowsUnordered: false,
     createdAt: TIMESTAMP,
     updatedAt: TIMESTAMP,
     examPage: {

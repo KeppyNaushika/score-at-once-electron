@@ -39,6 +39,7 @@ function asbDefinitionRowWith(
     labelPresetMajor: null,
     labelPresetSub: null,
     labelPresetBranch: null,
+    branchLabelScope: "subQuestion",
     createdAt: new Date("2026-12-01T00:00:00.000Z"),
     updatedAt: new Date("2026-12-01T00:00:00.000Z"),
     userId: "user-1",

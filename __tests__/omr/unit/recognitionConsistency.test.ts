@@ -114,8 +114,8 @@ function createCell(bubbles: ComputedOMRBubble[]): ComputedCell {
     normalizedY: 0,
     normalizedW: 1,
     normalizedH: 1,
-    // renderer側は label で omrConfig を引くので cropRegionId を入れる
-    label: CROP_REGION_ID,
+    // renderer側は label でマーク欄の行（omrConfig）を引くので行の id を入れる
+    label: "omr-config-uuid",
     points: 5,
     cellType: "answer",
     pageIndex: 0,
@@ -159,6 +159,8 @@ function createDbConfig(
   const config: CropRegionOmrConfig = {
     id: "omr-config-uuid",
     cropRegionId: CROP_REGION_ID,
+    order: 0,
+    label: null,
     type: "choice",
     numChoices: LABELS.length,
     choiceLayout: "horizontal",
@@ -197,6 +199,7 @@ function reevaluate(
     confidenceThreshold: 0.7,
     // main 側と同条件で比較するため、濃さによる棄却は双方とも無効にする
     minInkDarkness: null,
+    unorderedRegionIds: [],
   })
 
   return updatedSheetResults[0].cellResults[0]

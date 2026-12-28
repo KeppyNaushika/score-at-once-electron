@@ -87,23 +87,6 @@ async function buildScenario() {
     },
   })
 
-  const compoundAnswer = await testPrisma.compoundAnswer.create({
-    data: {
-      examPageId: exam.pages[0].id,
-      label: "アイ",
-      answerFormat: "multi-digit",
-      correctAnswer: "42",
-    },
-  })
-  await testPrisma.compoundAnswerScore.create({
-    data: {
-      compoundAnswerId: compoundAnswer.id,
-      examStudentId: examStudentFirst.id,
-      userId: userA.id,
-      status: "correct",
-    },
-  })
-
   await testPrisma.asbDefinition.create({
     data: { name: "A の解答用紙", userId: userA.id },
   })
@@ -178,7 +161,6 @@ describe("利用者の削除", () => {
       { countedName: DELETION_COUNT_NAME.userQuestionScore, shownCount: 4 },
       { countedName: DELETION_COUNT_NAME.drawingAnnotation, shownCount: 1 },
       { countedName: DELETION_COUNT_NAME.scoreDecision, shownCount: 1 },
-      { countedName: DELETION_COUNT_NAME.scoredCompoundAnswer, shownCount: 1 },
       { countedName: DELETION_COUNT_NAME.answerSheetDefinition, shownCount: 1 },
       { countedName: DELETION_COUNT_NAME.examMembership, shownCount: 1 },
       { countedName: DELETION_COUNT_NAME.cropRegionAssignment, shownCount: 1 },
@@ -210,7 +192,6 @@ describe("利用者の削除", () => {
     ).toBe(0)
     expect(await testPrisma.drawingAnnotation.count()).toBe(0)
     expect(await testPrisma.scoreDecision.count()).toBe(0)
-    expect(await testPrisma.compoundAnswerScore.count()).toBe(0)
     expect(await testPrisma.asbDefinition.count()).toBe(0)
     expect(
       await testPrisma.userExam.count({ where: { userId: userA.id } })

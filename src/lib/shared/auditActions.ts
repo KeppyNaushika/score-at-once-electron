@@ -496,6 +496,10 @@ const AUDIT_ACTIONS = {
     verb: "update",
     label: "OMR設定を更新しました",
   },
+  /**
+   * **過去の記録専用。** 複合解答の得点。複合解答は表ごと廃止した（2026-12-21）。
+   * 保持期間内の行を読むために残す
+   */
   "exam.compound_answer.update": {
     category: "exam",
     verb: "update",

@@ -123,12 +123,12 @@ describe("監査ログ recordAuditLog", () => {
   })
 
   it("集約した行には、まだ付いていない対象だけを足す", async () => {
-    const key = "compound_score:answer-1:u-1"
+    const key = "score:region-1:u-1"
     const record = (studentId: string) =>
       recordAuditLog({
-        action: "exam.compound_answer.update",
+        action: "exam.score.update",
         userId: "u-1",
-        entityType: "CompoundAnswerScore",
+        entityType: "QuestionScore",
         entityId: `score-${studentId}`,
         coalesceKey: key,
         targets: [

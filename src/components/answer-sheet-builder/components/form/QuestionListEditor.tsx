@@ -123,6 +123,32 @@ export function QuestionListEditor({
                 ))}
               </SelectContent>
             </Select>
+            <Select
+              aria-label="枝問の番号の振り方"
+              value={labelPresets?.branchScope ?? "subQuestion"}
+              onChange={(key) => {
+                if (key === "subQuestion" || key === "majorQuestion") {
+                  // 振り方を変えたら、今の枝問の既定（未設定なら既定の ア・イ…）で振り直す
+                  actions.applyLabelPreset(
+                    "branch",
+                    labelPresets?.branch ?? BRANCH_QUESTION_LABEL_PRESETS[0],
+                    key
+                  )
+                }
+              }}
+            >
+              <SelectTrigger className="h-7 w-28 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem id="subQuestion" className="text-xs">
+                  小問ごと
+                </SelectItem>
+                <SelectItem id="majorQuestion" className="text-xs">
+                  大問で通し
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>

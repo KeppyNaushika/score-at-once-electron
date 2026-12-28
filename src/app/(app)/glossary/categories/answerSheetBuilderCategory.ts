@@ -11,6 +11,7 @@ export const ANSWER_SHEET_BUILDER_TERM_IDS = [
   "asbMajorQuestion",
   "asbSubQuestion",
   "asbBranchQuestion",
+  "branchLabelScope",
   "asbTextElement",
   "asbImageElement",
   "asbOmrConfig",
@@ -48,6 +49,7 @@ export const ANSWER_SHEET_BUILDER_CATEGORY: GlossaryCategory<AnswerSheetBuilderT
         table("AsbBranchQuestion"),
         column("AsbSubQuestion", "usesBranchPoints"),
       ],
+      branchLabelScope: [column("AsbDefinition", "branchLabelScope")],
       asbTextElement: [table("AsbTextElement")],
       asbImageElement: [
         table("AsbImageElement"),

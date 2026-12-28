@@ -610,7 +610,10 @@ export interface ArchiveExamData {
     createdAt: string
     updatedAt: string
   }>
-  /** v1.11.0+ CompoundAnswer（複合回答グループ） */
+  /**
+   * v1.11.0+ CompoundAnswer（複合回答グループ）。この表と下の Member / Score は廃止した。
+   * 旧ファイルにこの欄があるので読むための形として残し、取り込みでは読み捨てる
+   */
   compoundAnswers?: Array<{
     id: string
     examPageId: string

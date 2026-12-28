@@ -281,7 +281,6 @@ const exclusionSeeds = (
         .map((row) => ({ table, id: row.id }))
     seeds.push(
       ...othersRows("QuestionScore", "userId"),
-      ...othersRows("CompoundAnswerScore", "userId"),
       ...othersRows("UserExam", "userId"),
       ...othersRows("CropRegionAssignment", "userId"),
       ...othersRows("ExamStudentAssignment", "userId"),

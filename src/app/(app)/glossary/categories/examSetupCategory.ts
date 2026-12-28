@@ -37,8 +37,10 @@ export const EXAM_SETUP_TERM_IDS = [
   "graderAssignmentByQuestion",
   "graderAssignmentByStudent",
   "omr",
+  "omrRow",
+  "fullCredit",
+  "omrRowsUnordered",
   "omrChoiceOption",
-  "compoundAnswer",
 ] as const
 export type ExamSetupTermId = (typeof EXAM_SETUP_TERM_IDS)[number]
 
@@ -111,14 +113,17 @@ export const EXAM_SETUP_CATEGORY: GlossaryCategory<ExamSetupTermId> = {
       table("CropRegionOmrConfig"),
       column("CropRegionOmrConfig", "numChoices"),
     ],
+    omrRow: [
+      column("CropRegionOmrConfig", "order"),
+      column("CropRegionOmrConfig", "label"),
+    ],
+    fullCredit: [
+      identifier("combineOmrRows", "src/lib/omr/omrRowsEvaluation.ts"),
+    ],
+    omrRowsUnordered: [column("CropRegion", "omrRowsUnordered")],
     omrChoiceOption: [
       table("CropRegionOmrChoiceOption"),
       column("CropRegionOmrChoiceOption", "isCorrect"),
-    ],
-    compoundAnswer: [
-      table("CompoundAnswer"),
-      table("CompoundAnswerMember"),
-      table("CompoundAnswerScore"),
     ],
   },
 }

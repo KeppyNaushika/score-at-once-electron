@@ -76,6 +76,7 @@ const scaleCropRegion: QuestionAnswerRegionRow = {
   orderIndex: 0,
   scoringMethod: "scale",
   scoreScaleId: "scale-1",
+  omrRowsUnordered: false,
   createdAt: FIXED_DATE,
   updatedAt: FIXED_DATE,
   examPage: {

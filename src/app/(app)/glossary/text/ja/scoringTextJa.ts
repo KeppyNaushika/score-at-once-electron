@@ -107,7 +107,7 @@ export const SCORING_TEXT_JA: Record<ScoringTermId, GlossaryTermText> = {
   earnedPoints: {
     label: "得点",
     summary:
-      "ある生徒がその項目で与えられた点数。設問の得点（部分点の値・確定した得点）、複合解答の得点、資料の得点、推定後の得点をこう呼ぶ。生徒の合計・小計の得点は「合計点」「小計点」と呼ぶ。",
+      "ある生徒がその項目で与えられた点数。設問の得点（部分点の値・確定した得点）、資料の得点、推定後の得点をこう呼ぶ。生徒の合計・小計の得点は「合計点」「小計点」と呼ぶ。",
     variants: [],
     avoidedAliases: ["スコア", "設問部分点数"],
     distinctions: {

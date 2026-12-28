@@ -1413,7 +1413,7 @@ describe("executeIdIntegrationImport", () => {
   // II-25: 新しめモデル全部入りのアーカイブが1回のmergeで全て復元される
   // （merge経路が将来モデルをサイレントに取りこぼさないことの網羅regression）。
   // 採点者は取り込む人とは別の教員にする（取り込む人へ倒す実装を落とすため）
-  it("II-25: OMR・複合解答・確定スコアを含む全モデルがmergeで復元され、採点者・確定者はアーカイブの人のまま", async () => {
+  it("II-25: OMR・確定スコアを含む全モデルがmergeで復元され、確定者はアーカイブの人のまま（旧形式の複合解答は読み捨てる）", async () => {
     const { data, examId, regionId, studentId, examStudentId } =
       createBasicTestData()
     const colleague = await createTestUser({ username: "colleague" })
@@ -1452,7 +1452,7 @@ describe("executeIdIntegrationImport", () => {
       },
     ]
 
-    // 複合解答一式
+    // 複合解答一式（表ごと廃止した。旧ファイルにある欄なので、あっても取り込みが通ることを見る）
     const compoundAnswerId = generateId()
     data.examData.compoundAnswers = [
       {
@@ -1531,22 +1531,6 @@ describe("executeIdIntegrationImport", () => {
     })
     expect(choiceOptions).toHaveLength(1)
     expect(choiceOptions[0].shape).toBe("circle")
-
-    // 複合解答
-    expect(
-      await prisma.compoundAnswer.count({ where: { id: compoundAnswerId } })
-    ).toBe(1)
-    expect(
-      await prisma.compoundAnswerMember.count({
-        where: { compoundAnswerId: compoundAnswerId },
-      })
-    ).toBe(1)
-    const compoundAnswerScores = await prisma.compoundAnswerScore.findMany({
-      where: { compoundAnswerId: compoundAnswerId, examStudent: { studentId } },
-    })
-    expect(compoundAnswerScores).toHaveLength(1)
-    // 採点者はアーカイブに書かれた人のまま（取り込んだ人ではない）
-    expect(compoundAnswerScores[0].userId).toBe(colleague.id)
 
     // 確定
     const decisions = await prisma.scoreDecision.findMany({

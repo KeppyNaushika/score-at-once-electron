@@ -2,11 +2,11 @@
  * deleteStudentAnswer / getStudentAnswerScoreSummary の採点データ整合性テスト
  *
  * 背景: StudentAnswerImage は採点系の子リレーションを持たず（採点は
- * `(cropRegionId, examStudentId)` / `(compoundAnswerId, examStudentId)` 座標に紐づく）、
+ * `(cropRegionId, examStudentId)` 座標に紐づく）、
  * 画像を消しても cascade は走らない。かつて画像だけを削除していたため採点が孤児化していた。
  *
  * 検証対象:
- * - 削除でページ scoped の QuestionScore / ScoreDecision / CompoundAnswerScore が消える
+ * - 削除でページ scoped の QuestionScore / ScoreDecision が消える
  * - DrawingAnnotation は親の cascade で消える
  * - 他生徒・他ページの採点は巻き添えにしない
  * - サマリは unscored の初期化行を「採点データあり」と誤判定しない
@@ -129,7 +129,7 @@ describe("deleteStudentAnswer", () => {
       user,
     } = await buildSimpleExam()
 
-    // examStudentA の p1 に確定値・注釈・複合回答の採点を足す
+    // examStudentA の p1 に確定値・注釈を足す
     const annotation = await testPrisma.drawingAnnotation.create({
       data: {
         id: crypto.randomUUID(),
@@ -146,26 +146,6 @@ describe("deleteStudentAnswer", () => {
         examStudentId: examStudentA.id,
         verdict: "correct",
         decidedByUserId: user.id,
-      },
-    })
-    const compoundAnswer = await testPrisma.compoundAnswer.create({
-      data: {
-        id: crypto.randomUUID(),
-        examPageId: page1.id,
-        label: "アイ",
-        answerFormat: "multi-digit",
-        correctAnswer: "42",
-        points: 5,
-      },
-    })
-    await testPrisma.compoundAnswerScore.create({
-      data: {
-        id: crypto.randomUUID(),
-        compoundAnswerId: compoundAnswer.id,
-        examStudentId: examStudentA.id,
-        userId: user.id,
-        status: "correct",
-        recognizedAnswer: "42",
       },
     })
 
@@ -187,14 +167,6 @@ describe("deleteStudentAnswer", () => {
     expect(
       await testPrisma.scoreDecision.count({
         where: { cropRegionId: region1.id, examStudentId: examStudentA.id },
-      })
-    ).toBe(0)
-    expect(
-      await testPrisma.compoundAnswerScore.count({
-        where: {
-          compoundAnswerId: compoundAnswer.id,
-          examStudentId: examStudentA.id,
-        },
       })
     ).toBe(0)
     // DrawingAnnotation は親 QuestionScore の cascade で消える
@@ -374,7 +346,7 @@ describe("getStudentAnswerDeletionCounts", () => {
     const result = await getStudentAnswerDeletionCounts(
       image(page1.id, examStudentA.id).id
     )
-    // 0件の項目（確定した得点・採点済みの複合解答）は出さない（見せていない＝0件と見せた扱い）
+    // 0件の項目（確定した得点）は出さない（見せていない＝0件と見せた扱い）
     expect(result).toEqual([
       { countedName: "採点済みの設問", shownCount: 1 },
       { countedName: "注釈", shownCount: 1 },
@@ -407,44 +379,6 @@ describe("getStudentAnswerDeletionCounts", () => {
     )
     // 行数は2だが設問は1問
     expect(countOf(result, "採点済みの設問")).toBe(1)
-  })
-
-  it("部分点のみ入力された複合回答も採点済みとして数える", async () => {
-    const { examStudentA, page1, region1, image } = await buildSimpleExam()
-    const user = await testPrisma.user.findFirstOrThrow()
-
-    // 設問側は未採点に戻し、複合回答の部分点だけがある状態にする
-    await testPrisma.questionScore.updateMany({
-      where: { cropRegionId: region1.id, examStudentId: examStudentA.id },
-      data: { status: "unscored", partialScore: null },
-    })
-    const compoundAnswer = await testPrisma.compoundAnswer.create({
-      data: {
-        id: crypto.randomUUID(),
-        examPageId: page1.id,
-        label: "アイ",
-        answerFormat: "multi-digit",
-        correctAnswer: "42",
-        points: 5,
-      },
-    })
-    await testPrisma.compoundAnswerScore.create({
-      data: {
-        id: crypto.randomUUID(),
-        compoundAnswerId: compoundAnswer.id,
-        examStudentId: examStudentA.id,
-        userId: user.id,
-        status: "unscored",
-        recognizedAnswer: null,
-        partialScore: 3,
-      },
-    })
-
-    const result = await getStudentAnswerDeletionCounts(
-      image(page1.id, examStudentA.id).id
-    )
-    expect(countOf(result, "採点済みの複合解答")).toBe(1)
-    expect(result.length).toBeGreaterThan(0)
   })
 
   it("未採点でも削除時は初期化行ごと消える", async () => {

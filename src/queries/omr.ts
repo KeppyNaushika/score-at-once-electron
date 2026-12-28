@@ -40,11 +40,12 @@ export const omrConfigsQuery = (examId: string) =>
 // 書き込み
 // =====================================================================
 
-export const upsertOmrConfigMutation = (examId: string) =>
+/** 採点枠1つのマーク欄を、渡した行の並びに揃える（行の差分の書き込みは main 側） */
+export const saveOmrRowsMutation = (examId: string) =>
   defineMutation({
     mutationFn: (
-      input: Parameters<typeof window.electronAPI.omrConfig.upsert>[0]
-    ) => window.electronAPI.omrConfig.upsert(input),
+      input: Parameters<typeof window.electronAPI.omrConfig.saveRows>[0]
+    ) => window.electronAPI.omrConfig.saveRows(input),
     scope: { id: `exam:${examId}:omrConfigs` },
     meta: {
       invalidates: [omrConfigsQuery(examId).queryKey],

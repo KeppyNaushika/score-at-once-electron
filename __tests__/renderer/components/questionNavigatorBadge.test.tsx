@@ -31,6 +31,7 @@ function makeCropRegion(id: string, label: string): QuestionAnswerRegionRow {
     orderIndex: 0,
     scoringMethod: "points",
     scoreScaleId: null,
+    omrRowsUnordered: false,
     createdAt: FIXED_DATE,
     updatedAt: FIXED_DATE,
     examPage: {

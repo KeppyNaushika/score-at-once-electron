@@ -8,7 +8,10 @@
 import * as fsPromises from "fs/promises"
 import * as path from "path"
 
-import type { AnswerSheetDefinition } from "../../../src/types/answerSheetDefinition.types"
+import type {
+  AnswerSheetDefinition,
+  SubQuestion,
+} from "../../../src/types/answerSheetDefinition.types"
 import type {
   ComputedCell,
   ComputedMultiPageLayout,
@@ -20,9 +23,52 @@ import {
 } from "../dataManager"
 import { encodePng } from "../imageOps"
 import prisma from "../prisma/client"
-import { upsertOmrConfig } from "../prisma/cropRegionOmrConfig"
+import { saveOmrRows } from "../prisma/cropRegionOmrConfig"
 import { createExam } from "../prisma/exam"
 import { createExamPage } from "../prisma/examPage"
+
+/** 採点枠1つに付けるマーク欄の1行（設定と、バブルの位置を取るセル） */
+interface MergedOmrRow {
+  config: OMRCellConfig
+  /** 行の名前（完答の枠では枝問の名前。1行だけの枠では null） */
+  label: string | null
+  sourceCell: ComputedCell
+}
+
+/**
+ * 完答の小問の枝問セルから、まとめた枠のマーク欄の行を作る。
+ *
+ * 枝問が全部マーク欄なら、枝問ごとに1行（枝問の順・枝問の名前・それぞれのセルのバブル位置）。
+ * マーク欄でない枝問が混じるなら自動採点の対象にしない（行を付けない）: 書いた答えを
+ * 見ずに、マーク欄だけで正誤を決めてしまうため。
+ * 枝問にマーク欄が無く小問にあるなら、小問の1行を最初の枝問のセルの位置で付ける
+ */
+function fullCreditOmrRows(
+  branchCells: ComputedCell[],
+  subQuestion: SubQuestion,
+  omrCellConfigs: Record<string, OMRCellConfig>,
+  subQuestionKey: string
+): MergedOmrRow[] {
+  const branchRows = branchCells.map((branchCell) => {
+    const branchIndex = branchCell.questionPath[2]
+    return {
+      config: omrCellConfigs[branchCell.questionPath.join("-")],
+      label: subQuestion.branchQuestions[branchIndex]?.label ?? null,
+      sourceCell: branchCell,
+    }
+  })
+  const markedRows = branchRows.flatMap((branchRow) =>
+    branchRow.config ? [{ ...branchRow, config: branchRow.config }] : []
+  )
+  if (markedRows.length > 0) {
+    return markedRows.length === branchRows.length ? markedRows : []
+  }
+  const subQuestionConfig = omrCellConfigs[subQuestionKey]
+  const [firstBranchCell] = branchCells
+  return subQuestionConfig && firstBranchCell
+    ? [{ config: subQuestionConfig, label: null, sourceCell: firstBranchCell }]
+    : []
+}
 
 /**
  * 解答用紙定義を採点試験に変換
@@ -110,8 +156,8 @@ export async function convertToExam(
         normalizedW: number
         normalizedH: number
         points: number
-        omrConfigKey?: string // omrCellConfigsのキー
-        sourceCell?: ComputedCell // バブル位置取得用
+        /** マーク欄の行（完答の小問なら枝問ごとに1行。マーク欄でなければ空） */
+        omrRows: MergedOmrRow[]
       }> = []
       const processedKeys = new Set<string>()
 
@@ -152,8 +198,7 @@ export async function convertToExam(
               normalizedW: maxX - minX,
               normalizedH: maxY - minY,
               points: sub.points,
-              omrConfigKey: omrCellConfigs[key] ? key : undefined,
-              sourceCell: siblings[0], // バブル位置取得用（最初の枝問セル）
+              omrRows: fullCreditOmrRows(siblings, sub, omrCellConfigs, key),
             })
             continue
           }
@@ -161,6 +206,7 @@ export async function convertToExam(
 
         // 通常セル（枝問配点オン or 枝問なし）
         const cellKey = cell.questionPath.join("-")
+        const omrConfig = omrCellConfigs[cellKey]
         mergedCells.push({
           label: cell.label,
           normalizedX: cell.normalizedX,
@@ -168,8 +214,9 @@ export async function convertToExam(
           normalizedW: cell.normalizedW,
           normalizedH: cell.normalizedH,
           points: cell.points,
-          omrConfigKey: omrCellConfigs[cellKey] ? cellKey : undefined,
-          sourceCell: cell,
+          omrRows: omrConfig
+            ? [{ config: omrConfig, label: null, sourceCell: cell }]
+            : [],
         })
       }
 
@@ -188,28 +235,30 @@ export async function convertToExam(
           },
         })
 
-        // OMR設定をDBに保存（バブルの位置情報含む）
-        if (cell.omrConfigKey) {
-          const omrCfg = omrCellConfigs[cell.omrConfigKey]
-          if (omrCfg) {
-            const bubbles = cell.sourceCell?.omrBubbles
-
-            await upsertOmrConfig({
-              cropRegionId: cropRegion.id,
-              type: "choice",
-              numChoices: omrCfg.numChoices,
-              choiceLayout: omrCfg.layout,
-              choiceOptions: omrCfg.labels.map((label, idx) => ({
-                choiceIndex: idx,
-                label,
-                isCorrect: omrCfg.correctAnswers.includes(idx),
-                normalizedCx: bubbles?.[idx]?.normalizedCx ?? null,
-                normalizedCy: bubbles?.[idx]?.normalizedCy ?? null,
-                normalizedWidth: bubbles?.[idx]?.normalizedWidth ?? null,
-                normalizedHeight: bubbles?.[idx]?.normalizedHeight ?? null,
-              })),
-            })
-          }
+        // OMR設定をDBに保存（行ごとに、バブルの位置情報含む）
+        if (cell.omrRows.length > 0) {
+          await saveOmrRows({
+            cropRegionId: cropRegion.id,
+            omrRowsUnordered: false,
+            rows: cell.omrRows.map((omrRow) => {
+              const bubbles = omrRow.sourceCell.omrBubbles
+              return {
+                label: omrRow.label,
+                type: "choice",
+                numChoices: omrRow.config.numChoices,
+                choiceLayout: omrRow.config.layout,
+                choiceOptions: omrRow.config.labels.map((label, idx) => ({
+                  choiceIndex: idx,
+                  label,
+                  isCorrect: omrRow.config.correctAnswers.includes(idx),
+                  normalizedCx: bubbles?.[idx]?.normalizedCx ?? null,
+                  normalizedCy: bubbles?.[idx]?.normalizedCy ?? null,
+                  normalizedWidth: bubbles?.[idx]?.normalizedWidth ?? null,
+                  normalizedHeight: bubbles?.[idx]?.normalizedHeight ?? null,
+                })),
+              }
+            }),
+          })
         }
       }
 

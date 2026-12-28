@@ -58,7 +58,7 @@ interface NavItem {
   isBeta?: boolean
   /**
    * web 版では出さない（デスクトップ版でだけ動く機能）。AI採点は API キーを暗号化して
-   * 保存できず、事業者への通信もブラウザからは通らない（docs/web-version-plan.md の判断待ち）。
+   * 保存できず、事業者への通信もブラウザからは通らない（plans/web-version-release.md の判断待ち）。
    * 同期設定は、web 版が1人用で共有はデスクトップ版の役目だから
    */
   isDesktopOnly?: boolean

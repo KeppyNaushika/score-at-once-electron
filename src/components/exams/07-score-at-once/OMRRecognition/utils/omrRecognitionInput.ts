@@ -21,7 +21,12 @@ const CORNER_ORDER: Record<DetectedCornerMarker["corner"], number> = {
   BR: 3,
 }
 
-/** OMR設定（選択式のもの）から、採点領域ごとの認識設定を作る */
+/**
+ * OMR設定（選択式のもの）から、マーク欄の行ごとの認識設定を作る。
+ *
+ * 鍵は行の id（`CropRegionOmrConfig.id`）。完答の枠は行を複数持つので、採点領域の id では
+ * 行を区別できない。枠への集約は再評価（`reevaluateResults.ts`）で行う
+ */
 export function buildCellConfigs(
   configs: CropRegionOmrConfigWithOptions[]
 ): Record<string, OMRCellConfig> {
@@ -32,7 +37,7 @@ export function buildCellConfigs(
       const correctAnswers = omrConfig.choiceOptions
         .filter((option) => option.isCorrect)
         .map((option) => option.choiceIndex)
-      cellConfigs[omrConfig.cropRegionId] = {
+      cellConfigs[omrConfig.id] = {
         type: "choice",
         numChoices: omrConfig.numChoices ?? labels.length,
         labels,
@@ -58,6 +63,15 @@ export function expectedCornersOf(
       x: marker.centerX / markerDetection.imageWidth,
       y: marker.centerY / markerDetection.imageHeight,
     })) as [NormalizedPoint, NormalizedPoint, NormalizedPoint, NormalizedPoint]
+}
+
+/** 順不同の採点領域の id（完答の枠で、行の答えの順序を問わないもの） */
+export function unorderedRegionIdsOf(
+  regions: CropRegionWithSubtotals[]
+): string[] {
+  return regions
+    .filter((region) => region.omrRowsUnordered)
+    .map((region) => region.id)
 }
 
 /** 配点マップ（cropRegionId → points。配点の無い領域は載せない） */
@@ -90,8 +104,15 @@ export function buildCellsFromRegions(
     )
     if (!region) continue
 
-    const config = cellConfigs[omrConfig.cropRegionId]
+    const config = cellConfigs[omrConfig.id]
     if (!config) continue
+
+    const regionRows = configs
+      .filter((rowConfig) => rowConfig.cropRegionId === region.id)
+      .sort((rowA, rowB) => rowA.order - rowB.order)
+    const rowIndex = regionRows.findIndex(
+      (rowConfig) => rowConfig.id === omrConfig.id
+    )
 
     const cell: ComputedCell = {
       questionPath: [],
@@ -103,7 +124,7 @@ export function buildCellsFromRegions(
       normalizedY: region.y,
       normalizedW: region.width,
       normalizedH: region.height,
-      label: omrConfig.cropRegionId,
+      label: omrConfig.id,
       points: region.points ?? 0,
       cellType: "answer",
       pageIndex: 0,
@@ -128,7 +149,10 @@ export function buildCellsFromRegions(
             isCorrectAnswer: option.isCorrect,
           }))
       } else {
-        cell.omrBubbles = computeBubblesFromRegion(region, config)
+        cell.omrBubbles = computeBubblesInBox(
+          rowBandOf(region, config.layout, rowIndex, regionRows.length),
+          config
+        )
       }
     }
 
@@ -138,9 +162,42 @@ export function buildCellsFromRegions(
   return cells
 }
 
-/** CropRegionの正規化座標内にバブル位置を等間隔配置 */
-function computeBubblesFromRegion(
-  region: CropRegionWithSubtotals,
+/** 正規化座標（0-1）の矩形 */
+interface NormalizedBox {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * 採点領域を行の数で等分した、その行の帯。
+ *
+ * 横並びの行（選択肢が左右に並ぶ）は上下に積み、縦並びの行は左右に並べる。
+ * 行が1つなら領域そのもの
+ */
+function rowBandOf(
+  region: NormalizedBox,
+  layout: "horizontal" | "vertical",
+  rowIndex: number,
+  rowCount: number
+): NormalizedBox {
+  if (rowCount <= 1 || rowIndex < 0) return region
+  if (layout === "horizontal") {
+    const bandHeight = region.height / rowCount
+    return {
+      ...region,
+      y: region.y + bandHeight * rowIndex,
+      height: bandHeight,
+    }
+  }
+  const bandWidth = region.width / rowCount
+  return { ...region, x: region.x + bandWidth * rowIndex, width: bandWidth }
+}
+
+/** 矩形の中にバブル位置を等間隔配置（位置を保存していない行の推定） */
+function computeBubblesInBox(
+  region: NormalizedBox,
   config: OMRCellConfig & { type: "choice" }
 ): ComputedOMRBubble[] {
   const numChoices = config.numChoices

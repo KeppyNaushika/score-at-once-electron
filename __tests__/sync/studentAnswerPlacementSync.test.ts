@@ -8,8 +8,7 @@
  *
  * 数える対象:
  * - 移動（生徒X → 生徒Y）と入れ替え（生徒X ⇄ 生徒Y）
- * - QuestionScore / DrawingAnnotation / ScoreDecision / CompoundAnswerScore /
- *   StudentAnswerImage が B 側で正しい受験者に付いているか
+ * - QuestionScore / DrawingAnnotation / ScoreDecision / StudentAnswerImage が B 側で正しい受験者に付いているか
  * - A→B のあと B→A も回して両端末が同じ答えに落ちるか
  * - 行が相手へ届かなかった警告（`blockingWarnings`）が出ていないか
  */
@@ -92,16 +91,6 @@ const scoreDecisionsOf = (dbPath: string): ScoreRow[] =>
       .all()
   )
 
-const compoundAnswerScoresOf = (dbPath: string): ScoreRow[] =>
-  withDatabase(dbPath, (db) =>
-    db
-      .prepare<[], ScoreRow>(
-        `SELECT id, "examStudentId" AS examStudentId, "recognizedAnswer" AS content
-           FROM "CompoundAnswerScore" ORDER BY id`
-      )
-      .all()
-  )
-
 const studentAnswerImagesOf = (dbPath: string): ScoreRow[] =>
   withDatabase(dbPath, (db) =>
     db
@@ -161,13 +150,11 @@ const createEnvironment = (name: string): Environment => {
 /**
  * 採点1マスまで届く骨組みを端末A へ入れる。
  *
- * 生徒2人ぶんの受験者・答案画像・採点（QuestionScore + 注釈 / ScoreDecision /
- * CompoundAnswerScore）を、`hasSecondStudentAnswers` で片方だけにも寄せられるようにする。
+ * 生徒2人ぶんの受験者・答案画像・採点（QuestionScore + 注釈 / ScoreDecision）を、`hasSecondStudentAnswers` で片方だけにも寄せられるようにする。
  */
 interface Fixture {
   examPageId: string
   cropRegionId: string
-  compoundAnswerId: string
   examStudentX: string
   examStudentY: string
 }
@@ -180,7 +167,6 @@ const seedExam = (
   const fixture: Fixture = {
     examPageId: "exam-page-1",
     cropRegionId: "crop-region-1",
-    compoundAnswerId: "compound-answer-1",
     examStudentX: "exam-student-x",
     examStudentY: "exam-student-y",
   }
@@ -233,13 +219,6 @@ const seedExam = (
        VALUES (?, ?, '大問1(1)', 'question', 0.1, 0.1, 0.2, 0.1, 10, 0, ?, ?)`
     ).run(fixture.cropRegionId, fixture.examPageId, updatedAt, updatedAt)
 
-    db.prepare(
-      `INSERT INTO "CompoundAnswer"
-         (id, "examPageId", label, "answerFormat", "correctAnswer", points, "orderIndex",
-          "requireReduced", "createdAt", "updatedAt")
-       VALUES (?, ?, 'アイ/ウエ', 'fraction', '-3/14', 5, 0, 0, ?, ?)`
-    ).run(fixture.compoundAnswerId, fixture.examPageId, updatedAt, updatedAt)
-
     const insertExamStudent = db.prepare(
       `INSERT INTO "ExamStudent" (id, "examId", "studentId", status, "createdAt", "updatedAt")
        VALUES (?, 'exam-1', ?, 'participating', ?, ?)`
@@ -283,12 +262,6 @@ const seedExam = (
           "decidedByUserId", "decidedAt", "createdAt", "updatedAt")
        VALUES (?, ?, ?, ?, NULL, NULL, 'user-1', ?, ?, ?)`
     )
-    const insertCompoundAnswerScore = db.prepare(
-      `INSERT INTO "CompoundAnswerScore"
-         (id, "compoundAnswerId", "examStudentId", "userId", "recognizedAnswer", status,
-          "partialScore", "createdAt", "updatedAt")
-       VALUES (?, ?, ?, 'user-1', ?, ?, NULL, ?, ?)`
-    )
 
     insertImage.run(
       "image-x",
@@ -319,15 +292,6 @@ const seedExam = (
       fixture.examStudentX,
       "correct",
       updatedAt,
-      updatedAt,
-      updatedAt
-    )
-    insertCompoundAnswerScore.run(
-      "compound-score-x",
-      fixture.compoundAnswerId,
-      fixture.examStudentX,
-      "-3/14",
-      "correct",
       updatedAt,
       updatedAt
     )
@@ -365,15 +329,6 @@ const seedExam = (
         updatedAt,
         updatedAt
       )
-      insertCompoundAnswerScore.run(
-        "compound-score-y",
-        fixture.compoundAnswerId,
-        fixture.examStudentY,
-        "3/14",
-        "incorrect",
-        updatedAt,
-        updatedAt
-      )
     }
   })
 
@@ -389,12 +344,10 @@ interface Observation {
   fromBtoA: SyncResult
   questionScoresB: ScoreRow[]
   scoreDecisionsB: ScoreRow[]
-  compoundAnswerScoresB: ScoreRow[]
   studentAnswerImagesB: ScoreRow[]
   annotationsB: Array<{ id: string; questionScoreId: string }>
   questionScoresA: ScoreRow[]
   scoreDecisionsA: ScoreRow[]
-  compoundAnswerScoresA: ScoreRow[]
   studentAnswerImagesA: ScoreRow[]
   annotationsA: Array<{ id: string; questionScoreId: string }>
 }
@@ -426,12 +379,10 @@ beforeAll(async () => {
     ...rounds,
     questionScoresB: questionScoresOf(environment.dbB),
     scoreDecisionsB: scoreDecisionsOf(environment.dbB),
-    compoundAnswerScoresB: compoundAnswerScoresOf(environment.dbB),
     studentAnswerImagesB: studentAnswerImagesOf(environment.dbB),
     annotationsB: drawingAnnotationsOf(environment.dbB),
     questionScoresA: questionScoresOf(environment.dbA),
     scoreDecisionsA: scoreDecisionsOf(environment.dbA),
-    compoundAnswerScoresA: compoundAnswerScoresOf(environment.dbA),
     studentAnswerImagesA: studentAnswerImagesOf(environment.dbA),
     annotationsA: drawingAnnotationsOf(environment.dbA),
   })
@@ -579,13 +530,6 @@ describe("答案配置は同期を越えて伝わる: 空きマスへの移動",
         content: "correct",
       },
     ])
-    expect(moveObservation.compoundAnswerScoresB).toEqual([
-      {
-        id: "compound-score-x",
-        examStudentId: "exam-student-y",
-        content: "-3/14",
-      },
-    ])
     expect(moveObservation.studentAnswerImagesB).toEqual([
       {
         id: "image-x",
@@ -607,9 +551,6 @@ describe("答案配置は同期を越えて伝わる: 空きマスへの移動",
     )
     expect(moveObservation.scoreDecisionsA).toEqual(
       moveObservation.scoreDecisionsB
-    )
-    expect(moveObservation.compoundAnswerScoresA).toEqual(
-      moveObservation.compoundAnswerScoresB
     )
     expect(moveObservation.studentAnswerImagesA).toEqual(
       moveObservation.studentAnswerImagesB
@@ -638,7 +579,7 @@ describe("答案配置は同期を越えて伝わる: 入れ替え", () => {
         content: "incorrect",
       },
     ])
-    // unique を持つ3表は行がマスに留まり、中身が入れ替わる（placementApply は
+    // unique を持つ2表は行がマスに留まり、中身が入れ替わる（placementApply は
     // 端末A の表の unique を途中で壊さないよう、行を動かさず中身を置き換える）。
     // その形が端末B でも保たれていることを見る。
     // sqlite-nas-sync 0.19 までは、unique キーの書き換えを相手側が unique 違反で
@@ -654,18 +595,6 @@ describe("答案配置は同期を越えて伝わる: 入れ替え", () => {
         id: "score-decision-y",
         examStudentId: "exam-student-y",
         content: "correct",
-      },
-    ])
-    expect(swapObservation.compoundAnswerScoresB).toEqual([
-      {
-        id: "compound-score-x",
-        examStudentId: "exam-student-x",
-        content: "3/14",
-      },
-      {
-        id: "compound-score-y",
-        examStudentId: "exam-student-y",
-        content: "-3/14",
       },
     ])
     expect(swapObservation.studentAnswerImagesB).toEqual([
@@ -695,9 +624,6 @@ describe("答案配置は同期を越えて伝わる: 入れ替え", () => {
     )
     expect(swapObservation.scoreDecisionsA).toEqual(
       swapObservation.scoreDecisionsB
-    )
-    expect(swapObservation.compoundAnswerScoresA).toEqual(
-      swapObservation.compoundAnswerScoresB
     )
     expect(swapObservation.studentAnswerImagesA).toEqual(
       swapObservation.studentAnswerImagesB

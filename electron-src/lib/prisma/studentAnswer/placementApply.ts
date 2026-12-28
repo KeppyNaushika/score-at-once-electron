@@ -3,20 +3,20 @@
  *
  * 設計:
  * - 2軸移動: examStudentId だけでなく examPageId も更新する（移動先 ExamPage は id 直指定で受ける）。
- * - 採点はページ scoped: 移動元ページの CropRegion / CompoundAnswer × 現生徒の
- *   QuestionScore / ScoreDecision / CompoundAnswerScore のみ対象。
+ * - 採点はページ scoped: 移動元ページの CropRegion × 現生徒の
+ *   QuestionScore / ScoreDecision のみ対象。
  * - carry（追従・同一ページのみ）:
  *   - QuestionScore は unique が無いので **id 指定の updateMany で examStudentId 付け替え**
  *     （id 保持 → 子の DrawingAnnotation を温存）。
- *   - unique を持つ ScoreDecision / CompoundAnswerScore / StudentAnswerImage は
+ *   - unique を持つ ScoreDecision / StudentAnswerImage は
  *     `slotPermutation.ts` の計画に従う（移動先が空くなら行ごと動かし、空かない輪は
  *     行をスロットに残して中身だけ回す）。**削除→再作成はしない**。
- * - discard: 各スコア表（QuestionScore / ScoreDecision / CompoundAnswerScore）を削除。
+ * - discard: 各スコア表（QuestionScore / ScoreDecision）を削除。
  *   DrawingAnnotation は QuestionScore の cascade で道連れになる。
- * - **移動先セルの残存採点を掃除**: 移動先 (finalExamStudentId, 移動先ページの CropRegion /
- *   CompoundAnswer) に既存の採点があり、それが「移動してくる採点（moving 集合）」でない場合は
- *   stale として削除する（さもないと carry で QuestionScore が二重計上、ScoreDecision と
- *   CompoundAnswerScore は unique 違反になる）。
+ * - **移動先セルの残存採点を掃除**: 移動先 (finalExamStudentId, 移動先ページの CropRegion)
+ *   に既存の採点があり、それが「移動してくる採点（moving 集合）」でない場合は
+ *   stale として削除する（さもないと carry で QuestionScore が二重計上、ScoreDecision は
+ *   unique 違反になる）。
  * - ガード: carry かつページ変化はエラー。finalExamStudentId=null（削除）は不可（削除は別操作）。
  *   移動先が batch 外の答案で占有されている場合もエラー（上書きはしない）。
  *
@@ -177,19 +177,16 @@ export async function applyStudentAnswerPlacements(
       // 3. 削除対象の収集。moving 集合も作る（移動先掃除で「動いてくる行」を除くのに使う）。
       const questionScoreIdsToDelete: string[] = [] // discard source + stale destination
       const scoreDecisionIdsToDelete: string[] = [] // discard source + stale destination
-      const compoundAnswerScoreIdsToDelete: string[] = []
       const questionScoreCarryUpdates: Array<{
         ids: string[]
         finalExamStudentId: string
       }> = []
       const movingQuestionScoreIds = new Set<string>()
       const movingScoreDecisionIds = new Set<string>()
-      const movingCompoundAnswerScoreIds = new Set<string>()
-      // 移動先掃除のための (finalExamStudentId, 移動先ページの cropRegionIds/compoundAnswerIds)
+      // 移動先掃除のための (finalExamStudentId, 移動先ページの cropRegionIds)
       const destinationScopes: Array<{
         finalExamStudentId: string
         cropRegionIds: string[]
-        compoundAnswerIds: string[]
       }> = []
       /** carry が表すスロット置換（同一ページ内なので受験者の置換になる） */
       const carryDestinationsByPage = new Map<string, Map<string, string>>()
@@ -209,11 +206,9 @@ export async function applyStudentAnswerPlacements(
         const sourceScope = await getScope(plan.current.examPageId)
         const targetScope = await getScope(plan.targetExamPageId)
         const sourceCropRegionIds = sourceScope.cropRegionIds
-        const sourceCompoundAnswerIds = sourceScope.compoundAnswerIds
         destinationScopes.push({
           finalExamStudentId: plan.finalExamStudentId,
           cropRegionIds: targetScope.cropRegionIds,
-          compoundAnswerIds: targetScope.compoundAnswerIds,
         })
 
         if (plan.move.scorePolicy === "carry") {
@@ -222,26 +217,6 @@ export async function applyStudentAnswerPlacements(
             new Map<string, string>()
           destinations.set(plan.current.examStudentId, plan.finalExamStudentId)
           carryDestinationsByPage.set(plan.targetExamPageId, destinations)
-        }
-
-        // 複合回答の採点（carry は同一ページ限定なので compoundAnswerId はそのまま使える）
-        if (sourceCompoundAnswerIds.length > 0) {
-          const compoundAnswerScores = await tx.compoundAnswerScore.findMany({
-            where: {
-              examStudentId: plan.current.examStudentId,
-              compoundAnswerId: { in: sourceCompoundAnswerIds },
-            },
-          })
-          compoundAnswerScores.forEach((compoundAnswerScore) =>
-            movingCompoundAnswerScoreIds.add(compoundAnswerScore.id)
-          )
-          if (plan.move.scorePolicy === "discard") {
-            compoundAnswerScoreIdsToDelete.push(
-              ...compoundAnswerScores.map(
-                (compoundAnswerScore) => compoundAnswerScore.id
-              )
-            )
-          }
         }
 
         if (sourceCropRegionIds.length === 0) continue
@@ -284,21 +259,6 @@ export async function applyStudentAnswerPlacements(
 
       // 3b. 移動先セルの残存採点（moving でないもの）を stale として掃除する。
       for (const scope of destinationScopes) {
-        if (scope.compoundAnswerIds.length > 0) {
-          const staleCompoundAnswerScores =
-            await tx.compoundAnswerScore.findMany({
-              where: {
-                examStudentId: scope.finalExamStudentId,
-                compoundAnswerId: { in: scope.compoundAnswerIds },
-              },
-            })
-          for (const compoundAnswerScore of staleCompoundAnswerScores) {
-            if (!movingCompoundAnswerScoreIds.has(compoundAnswerScore.id)) {
-              compoundAnswerScoreIdsToDelete.push(compoundAnswerScore.id)
-            }
-          }
-        }
-
         if (scope.cropRegionIds.length === 0) continue
         const staleQuestionScores = await tx.questionScore.findMany({
           where: {
@@ -336,11 +296,6 @@ export async function applyStudentAnswerPlacements(
           where: { id: { in: scoreDecisionIdsToDelete } },
         })
       }
-      if (compoundAnswerScoreIdsToDelete.length > 0) {
-        await tx.compoundAnswerScore.deleteMany({
-          where: { id: { in: compoundAnswerScoreIdsToDelete } },
-        })
-      }
 
       // 5. carry の QuestionScore: id 指定で examStudentId 付け替え（行=注釈を保持）
       for (const carryUpdate of questionScoreCarryUpdates) {
@@ -350,7 +305,7 @@ export async function applyStudentAnswerPlacements(
         })
       }
 
-      // 6. carry の ScoreDecision / CompoundAnswerScore: unique を壊さない手順で置換する。
+      // 6. carry の ScoreDecision: unique を壊さない手順で置換する。
       //    削除は済んでいるので、ここで見える行がそのままスロットの住人になる。
       for (const [examPageId, destinations] of carryDestinationsByPage) {
         const scope = await getScope(examPageId)
@@ -405,58 +360,6 @@ export async function applyStudentAnswerPlacements(
                 },
               })
             }
-          }
-        }
-
-        if (scope.compoundAnswerIds.length === 0) continue
-        const compoundAnswerScores = await tx.compoundAnswerScore.findMany({
-          where: {
-            compoundAnswerId: { in: scope.compoundAnswerIds },
-            examStudentId: { in: involvedExamStudentIds },
-          },
-        })
-        const compoundAnswerScoreById = new Map(
-          compoundAnswerScores.map((compoundAnswerScore) => [
-            compoundAnswerScore.id,
-            compoundAnswerScore,
-          ])
-        )
-        const occupantsByCompoundAnswer = new Map<string, SlotOccupant[]>()
-        for (const compoundAnswerScore of compoundAnswerScores) {
-          const occupants =
-            occupantsByCompoundAnswer.get(
-              compoundAnswerScore.compoundAnswerId
-            ) ?? []
-          occupants.push({
-            rowId: compoundAnswerScore.id,
-            slot: compoundAnswerScore.examStudentId,
-          })
-          occupantsByCompoundAnswer.set(
-            compoundAnswerScore.compoundAnswerId,
-            occupants
-          )
-        }
-
-        for (const occupants of occupantsByCompoundAnswer.values()) {
-          const permutation = planSlotPermutation(occupants, destinations)
-          for (const keyMove of permutation.keyMoves) {
-            await tx.compoundAnswerScore.update({
-              where: { id: keyMove.rowId },
-              data: { examStudentId: keyMove.toSlot },
-            })
-          }
-          for (const payloadCopy of permutation.payloadCopies) {
-            const source = compoundAnswerScoreById.get(payloadCopy.fromRowId)!
-            await tx.compoundAnswerScore.update({
-              where: { id: payloadCopy.intoRowId },
-              data: {
-                userId: source.userId,
-                recognizedAnswer: source.recognizedAnswer,
-                status: source.status,
-                partialScore: source.partialScore,
-                createdAt: source.createdAt,
-              },
-            })
           }
         }
       }
@@ -522,7 +425,6 @@ export async function applyStudentAnswerPlacements(
         ),
         removedQuestionScoreRows: questionScoreIdsToDelete.length,
         removedScoreDecisionRows: scoreDecisionIdsToDelete.length,
-        removedCompoundAnswerScoreRows: compoundAnswerScoreIdsToDelete.length,
       }
     },
     // 学級分の一括移動では plan ごとの照会が積み上がり、既定の 5s を超えうる
@@ -534,9 +436,7 @@ export async function applyStudentAnswerPlacements(
   // 答案の削除（`exam.answer.delete`）と同じく要約に書く — 戻せない変更なので
   const scope = await resolveExamScope(applied.examId)
   const removedRowCount =
-    applied.removedQuestionScoreRows +
-    applied.removedScoreDecisionRows +
-    applied.removedCompoundAnswerScoreRows
+    applied.removedQuestionScoreRows + applied.removedScoreDecisionRows
   await recordAuditLog({
     action: "exam.answer.assign",
     entityType: "StudentAnswerImage",
@@ -546,7 +446,7 @@ export async function applyStudentAnswerPlacements(
     targets: await resolveExamStudentTargets(applied.examStudentIds),
     summary:
       removedRowCount > 0
-        ? `生徒答案の配置を変更（${moves.length} 件。採点を破棄: QuestionScore ${applied.removedQuestionScoreRows} 行 / ScoreDecision ${applied.removedScoreDecisionRows} 行 / CompoundAnswerScore ${applied.removedCompoundAnswerScoreRows} 行）`
+        ? `生徒答案の配置を変更（${moves.length} 件。採点を破棄: QuestionScore ${applied.removedQuestionScoreRows} 行 / ScoreDecision ${applied.removedScoreDecisionRows} 行）`
         : `生徒答案の配置を変更（${moves.length} 件）`,
     extra: { count: moves.length },
   })

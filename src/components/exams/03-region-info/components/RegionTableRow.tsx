@@ -15,7 +15,7 @@ import {
   Trophy,
   User,
 } from "lucide-react"
-import type { ComponentType } from "react"
+import type { ComponentProps, ComponentType } from "react"
 import { useState } from "react"
 
 import { OmrConfigInlineForm } from "@/components/exams/03-region-info/components/OmrConfigInlineForm"
@@ -61,18 +61,9 @@ type RegionTableRowProps = {
   isDragged: boolean
   isDraggedOver: boolean
   disabled: boolean
-  omrConfig: CropRegionOmrConfigWithOptions | null
-  onOmrSave: (data: {
-    cropRegionId: string
-    type: "choice"
-    numChoices?: number | null
-    choiceLayout?: string | null
-    choiceOptions?: Array<{
-      choiceIndex: number
-      label: string
-      isCorrect: boolean
-    }>
-  }) => Promise<boolean>
+  /** この枠のマーク欄の行（無ければ空。2行以上なら完答） */
+  omrRows: CropRegionOmrConfigWithOptions[]
+  onOmrSave: ComponentProps<typeof OmrConfigInlineForm>["onSave"]
   onOmrDelete: (cropRegionId: string) => Promise<boolean>
   /** 入力中の文字を優先して出す（打鍵と取り直しが競り合うため） */
   textOf: (rowId: string, field: string, stored: string) => string
@@ -107,7 +98,7 @@ export const RegionTableRow = ({
   isDragged,
   isDraggedOver,
   disabled,
-  omrConfig,
+  omrRows,
   onOmrSave,
   onOmrDelete,
   textOf,
@@ -128,7 +119,8 @@ export const RegionTableRow = ({
   const [scoringMethodExpanded, setScoringMethodExpanded] = useState(false)
   const regionType = region.type
   const isQuestionAnswer = regionType === "QUESTION_ANSWER"
-  const hasOmrConfig = omrConfig !== null
+  const hasOmrConfig = omrRows.length > 0
+  const isFullCredit = omrRows.length > 1
 
   const isValidType = (type: string): type is CropRegionAreaType =>
     CROP_REGION_AREA_TYPES.includes(type as CropRegionAreaType)
@@ -283,6 +275,7 @@ export const RegionTableRow = ({
               className={`h-7 gap-1 ${hasOmrConfig ? "text-blue-600" : "text-muted-foreground"}`}
             >
               <ScanLine className="h-3.5 w-3.5" />
+              {isFullCredit && <span className="text-xs">完答</span>}
               {omrExpanded ? (
                 <ChevronDown className="h-3 w-3" />
               ) : (
@@ -326,7 +319,8 @@ export const RegionTableRow = ({
           >
             <OmrConfigInlineForm
               cropRegionId={region.id}
-              existingConfig={omrConfig}
+              savedRows={omrRows}
+              omrRowsUnordered={region.omrRowsUnordered}
               onSave={onOmrSave}
               onDelete={onOmrDelete}
             />

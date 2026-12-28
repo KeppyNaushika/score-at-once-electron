@@ -152,15 +152,6 @@ export const SCORED_QUESTION_SCORE_FILTER = {
   OR: [{ status: { not: "unscored" } }, { partialScore: { not: null } }],
 } satisfies Prisma.QuestionScoreWhereInput
 
-/** 「実際に採点された」CompoundAnswerScore の条件（部分点のみ入力済みの状態も拾う） */
-export const SCORED_COMPOUND_ANSWER_SCORE_FILTER = {
-  OR: [
-    { status: { not: "unscored" } },
-    { partialScore: { not: null } },
-    { recognizedAnswer: { not: null } },
-  ],
-} satisfies Prisma.CompoundAnswerScoreWhereInput
-
 /**
  * 答案1枚（ページ scope × 生徒）の採点実績を、削除の確認で見せる形で数える。
  *
@@ -171,49 +162,36 @@ async function countStudentAnswerScoreData(
   scope: PageScoreScope,
   examStudentId: string
 ): Promise<ConfirmedDeletionCount[]> {
-  const { cropRegionIds, compoundAnswerIds } = scope
+  const { cropRegionIds } = scope
 
-  const [
-    scoredQuestionRegions,
-    scoreDecisionCount,
-    drawingAnnotationCount,
-    scoredCompoundAnswerCount,
-  ] = await Promise.all([
-    cropRegionIds.length === 0
-      ? []
-      : prisma.questionScore.findMany({
-          where: {
-            examStudentId,
-            cropRegionId: { in: cropRegionIds },
-            ...SCORED_QUESTION_SCORE_FILTER,
-          },
-          distinct: ["cropRegionId"],
-        }),
-    cropRegionIds.length === 0
-      ? 0
-      : prisma.scoreDecision.count({
-          where: { examStudentId, cropRegionId: { in: cropRegionIds } },
-        }),
-    cropRegionIds.length === 0
-      ? 0
-      : prisma.drawingAnnotation.count({
-          where: {
-            questionScore: {
+  const [scoredQuestionRegions, scoreDecisionCount, drawingAnnotationCount] =
+    await Promise.all([
+      cropRegionIds.length === 0
+        ? []
+        : prisma.questionScore.findMany({
+            where: {
               examStudentId,
               cropRegionId: { in: cropRegionIds },
+              ...SCORED_QUESTION_SCORE_FILTER,
             },
-          },
-        }),
-    compoundAnswerIds.length === 0
-      ? 0
-      : prisma.compoundAnswerScore.count({
-          where: {
-            examStudentId,
-            compoundAnswerId: { in: compoundAnswerIds },
-            ...SCORED_COMPOUND_ANSWER_SCORE_FILTER,
-          },
-        }),
-  ])
+            distinct: ["cropRegionId"],
+          }),
+      cropRegionIds.length === 0
+        ? 0
+        : prisma.scoreDecision.count({
+            where: { examStudentId, cropRegionId: { in: cropRegionIds } },
+          }),
+      cropRegionIds.length === 0
+        ? 0
+        : prisma.drawingAnnotation.count({
+            where: {
+              questionScore: {
+                examStudentId,
+                cropRegionId: { in: cropRegionIds },
+              },
+            },
+          }),
+    ])
 
   return [
     {
@@ -227,10 +205,6 @@ async function countStudentAnswerScoreData(
     {
       countedName: DELETION_COUNT_NAME.drawingAnnotation,
       shownCount: drawingAnnotationCount,
-    },
-    {
-      countedName: DELETION_COUNT_NAME.scoredCompoundAnswer,
-      shownCount: scoredCompoundAnswerCount,
     },
   ].filter((deletionCount) => deletionCount.shownCount > 0)
 }
@@ -258,7 +232,7 @@ export async function getStudentAnswerDeletionCounts(answerSheetId: string) {
  * 答案画像を採点データごと削除する。
  *
  * `StudentAnswerImage` には採点系の子リレーションが無く cascade は走らないため、
- * ページ scoped で QuestionScore / ScoreDecision / CompoundAnswerScore を明示削除する
+ * ページ scoped で QuestionScore / ScoreDecision を明示削除する
  * （placementApply の discard と同じ手順。DrawingAnnotation は tombstone 記録後、
  * 親 QuestionScore の cascade で消える）。
  *
@@ -289,14 +263,14 @@ export async function deleteStudentAnswer(
         await getPageScoreScope(prisma, answerSheet.examPageId),
         answerSheet.examStudentId
       ),
-    // 採点の子（QuestionScore・ScoreDecision・CompoundAnswerScore）を先に、答案の行を
+    // 採点の子（QuestionScore・ScoreDecision）を先に、答案の行を
     // 最後に消す。途中で止まっても残るのは「答案はあるが採点が一部無い」＝未採点と同じ
     // 状態で、もう一度消せば数え直しは減る向きなので通り、残りが消えて完了する。
     // 逆順だと画像の無い採点が残り、結果の出力に混ざる
     remove: async () => {
       const scope = await getPageScoreScope(prisma, answerSheet.examPageId)
       const { examStudentId } = answerSheet
-      const { cropRegionIds, compoundAnswerIds } = scope
+      const { cropRegionIds } = scope
 
       const scoreCounts = await countStudentAnswerScoreData(
         scope,
@@ -306,7 +280,6 @@ export async function deleteStudentAnswer(
       let questionScoreRows = 0
       let drawingAnnotationRows = 0
       let scoreDecisionRows = 0
-      let compoundAnswerScoreRows = 0
 
       if (cropRegionIds.length > 0) {
         // QuestionScore を削除（子の DrawingAnnotation は cascade で道連れ）
@@ -333,16 +306,6 @@ export async function deleteStudentAnswer(
         scoreDecisionRows = removedDecisions.count
       }
 
-      if (compoundAnswerIds.length > 0) {
-        const removedCompound = await prisma.compoundAnswerScore.deleteMany({
-          where: {
-            examStudentId,
-            compoundAnswerId: { in: compoundAnswerIds },
-          },
-        })
-        compoundAnswerScoreRows = removedCompound.count
-      }
-
       await prisma.studentAnswerImage.delete({ where: { id: answerSheetId } })
 
       return {
@@ -351,7 +314,6 @@ export async function deleteStudentAnswer(
           questionScoreRows,
           scoreDecisionRows,
           drawingAnnotationRows,
-          compoundAnswerScoreRows,
         },
       }
     },
@@ -381,7 +343,7 @@ export async function deleteStudentAnswer(
     scopeId: auditScope.scopeId,
     scopeLabel: auditScope.scopeLabel,
     // 監査ログには実際に消えた行数を残す（未採点の初期化行を含むデータの記録）
-    summary: `答案画像を削除（QuestionScore ${removedRows.questionScoreRows} 行 / ScoreDecision ${removedRows.scoreDecisionRows} 行 / DrawingAnnotation ${removedRows.drawingAnnotationRows} 行 / CompoundAnswerScore ${removedRows.compoundAnswerScoreRows} 行を同時削除）`,
+    summary: `答案画像を削除（QuestionScore ${removedRows.questionScoreRows} 行 / ScoreDecision ${removedRows.scoreDecisionRows} 行 / DrawingAnnotation ${removedRows.drawingAnnotationRows} 行を同時削除）`,
   })
 
   return { deletedCounts }

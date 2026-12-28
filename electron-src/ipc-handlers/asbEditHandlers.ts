@@ -19,6 +19,7 @@ import type {
   AsbManuscriptPaperSettings,
   AsbSubQuestionAttributes,
   AsbTextElementAttributes,
+  BranchLabelScope,
   BranchQuestion,
   CellImageElement,
   CellTextElement,
@@ -96,9 +97,16 @@ export const asbEditHandlers = {
     definitionId: string,
     category: LabelCategory,
     preset: string,
-    relabeled: LabelAssignment[]
+    relabeled: LabelAssignment[],
+    branchScope?: BranchLabelScope
   ) => {
-    await applyAsbLabelPreset(definitionId, category, preset, relabeled)
+    await applyAsbLabelPreset(
+      definitionId,
+      category,
+      preset,
+      relabeled,
+      branchScope
+    )
   },
 
   "asb:create-header-field": async (

@@ -44,10 +44,6 @@ export function collectGraderUserIds(
   for (const scoreDecision of importData.scoresData.scoreDecisions ?? []) {
     graderUserIds.add(scoreDecision.decidedByUserId)
   }
-  for (const compoundAnswerScore of importData.examData.compoundAnswerScores ??
-    []) {
-    graderUserIds.add(compoundAnswerScore.userId)
-  }
   return graderUserIds
 }
 

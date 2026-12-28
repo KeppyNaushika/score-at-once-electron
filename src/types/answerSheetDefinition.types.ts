@@ -520,10 +520,18 @@ export interface GlobalSettings {
 // 解答用紙定義（トップレベル）
 // =====================
 
+/**
+ * 枝問の番号の振り方。"subQuestion" は小問ごとに振り直す（既定）、"majorQuestion" は大問の中で
+ * 通しで振る（共通テストの ア・イ・ウ… のように、小問をまたいで続ける）
+ */
+export type BranchLabelScope = "subQuestion" | "majorQuestion"
+
 export interface LabelPresets {
   major?: string
   sub?: string
   branch?: string
+  /** 枝問の番号の振り方。未設定は小問ごと */
+  branchScope?: BranchLabelScope
 }
 
 /** ヘッダー項目（別テーブル）を除いた用紙設定 */
@@ -610,7 +618,18 @@ export type AnswerSheetAction =
         category: LabelCategory
         preset: string
         relabeled: LabelAssignment[]
+        /** 枝問の既定を当てるときの振り方（枝問のときだけ。省くと今の振り方のまま） */
+        branchScope?: BranchLabelScope
       }
+    }
+  | {
+      /**
+       * 大問で通しのとき、枝問を足す・消す・並べ替えた後に大問の中の枝問を振り直す。
+       * 直前の編集の続きなので、元に戻す履歴は直前の編集とひとまとめになる
+       * （`useUndoableReducer`）。書き込みは番号の既定を当てるのと同じ
+       */
+      type: "RENUMBER_BRANCH_QUESTIONS"
+      payload: { preset: string; relabeled: LabelAssignment[] }
     }
   | {
       type: "ADD_HEADER_FIELD"

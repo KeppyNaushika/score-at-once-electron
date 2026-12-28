@@ -326,7 +326,8 @@ score-at-once-electron/
 │       └── prisma/          # データベース操作・マイグレーション
 ├── prisma/                  # データベーススキーマ・マイグレーション
 ├── __tests__/               # Vitest / Playwright テスト
-└── docs/                    # 設計ドキュメント
+├── docs/                    # 設計ドキュメント（今の仕組み・規約・設計判断）
+└── plans/                   # 実装計画（これから作るもの・作業途中のもの）
 ```
 
 ## 🔄 採点ワークフロー
@@ -398,6 +399,7 @@ Electron + React + TypeScriptによる、保守性と拡張性を重視した設
 - [CLAUDE.md](./CLAUDE.md) - 開発ガイド・技術詳細
 - [docs/coding-style.md](./docs/coding-style.md) - コーディングスタイルガイド
 - [docs/](./docs/) - 各機能の設計ドキュメント
+- [plans/](./plans/) - 実装計画（これからの課題は [plans/remaining-work.md](./plans/remaining-work.md)）
 
 ### 開発に参加する
 

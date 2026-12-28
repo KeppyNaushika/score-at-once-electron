@@ -22,6 +22,7 @@ export type CropRegionArea = Omit<
   | "points"
   | "scoringMethod"
   | "scoreScaleId"
+  | "omrRowsUnordered"
 > &
   Partial<
     Pick<
@@ -32,6 +33,7 @@ export type CropRegionArea = Omit<
       | "updatedAt"
       | "scoringMethod"
       | "scoreScaleId"
+      | "omrRowsUnordered"
     >
   > & {
     type: CropRegionAreaType

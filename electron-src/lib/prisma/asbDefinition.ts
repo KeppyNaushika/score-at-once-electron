@@ -14,6 +14,7 @@ import type { ASBDefinitionListItem } from "../../../src/types/answerSheetBuilde
 import type {
   AnswerSheetDefinition,
   AsbDefinitionAttributes,
+  BranchLabelScope,
   LabelCategory,
 } from "../../../src/types/answerSheetDefinition.types"
 import { dbToDefinition } from "./asbDefinitionConverters"
@@ -184,6 +185,7 @@ export function asbDefinitionRow(definition: AsbDefinitionAttributes) {
     labelPresetMajor: definition.labelPresets?.major ?? null,
     labelPresetSub: definition.labelPresets?.sub ?? null,
     labelPresetBranch: definition.labelPresets?.branch ?? null,
+    branchLabelScope: definition.labelPresets?.branchScope ?? "subQuestion",
     ...flattenGlobalSettings(definition.settings),
   }
 }
@@ -227,7 +229,8 @@ export async function applyAsbLabelPreset(
   definitionId: string,
   category: LabelCategory,
   preset: string,
-  relabeled: { id: string; label: string }[]
+  relabeled: { id: string; label: string }[],
+  branchScope?: BranchLabelScope
 ): Promise<void> {
   await editAsbDefinitionContent(definitionId, async (tx) => {
     const existing = await tx.asbDefinition.findUnique({
@@ -238,7 +241,10 @@ export async function applyAsbLabelPreset(
     const presetColumn = {
       major: { labelPresetMajor: preset },
       sub: { labelPresetSub: preset },
-      branch: { labelPresetBranch: preset },
+      branch: {
+        labelPresetBranch: preset,
+        ...(branchScope !== undefined && { branchLabelScope: branchScope }),
+      },
     }[category]
     let changed = await updateRowIfChanged(existing, presetColumn, () =>
       tx.asbDefinition.update({

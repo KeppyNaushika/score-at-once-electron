@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query"
 import { SquareDashedMousePointer } from "lucide-react"
+import type { ComponentProps } from "react"
 import { useCallback } from "react"
 
 import {
@@ -37,18 +38,9 @@ type RegionDetailsTableProps = {
   /** 選択中の採点領域。**添字ではなく id で持つ**（取り直しで並びが変わるため） */
   selectedCropRegionId: string | null
   onSelectCropRegion: (cropRegionId: string | null) => void
-  getOmrConfig: (cropRegionId: string) => CropRegionOmrConfigWithOptions | null
-  onOmrSave: (data: {
-    cropRegionId: string
-    type: "choice"
-    numChoices?: number | null
-    choiceLayout?: string | null
-    choiceOptions?: Array<{
-      choiceIndex: number
-      label: string
-      isCorrect: boolean
-    }>
-  }) => Promise<boolean>
+  /** 枠のマーク欄の行（無ければ空） */
+  getOmrRows: (cropRegionId: string) => CropRegionOmrConfigWithOptions[]
+  onOmrSave: ComponentProps<typeof RegionTableRow>["onOmrSave"]
   onOmrDelete: (cropRegionId: string) => Promise<boolean>
 }
 
@@ -58,7 +50,7 @@ const RegionDetailsTable = ({
   disabled = false,
   selectedCropRegionId,
   onSelectCropRegion,
-  getOmrConfig,
+  getOmrRows,
   onOmrSave,
   onOmrDelete,
 }: RegionDetailsTableProps) => {
@@ -228,7 +220,7 @@ const RegionDetailsTable = ({
                 isDragged={isDragged}
                 isDraggedOver={isDraggedOver}
                 disabled={disabled}
-                omrConfig={getOmrConfig(region.id)}
+                omrRows={getOmrRows(region.id)}
                 onOmrSave={onOmrSave}
                 onOmrDelete={onOmrDelete}
                 textOf={textOf}

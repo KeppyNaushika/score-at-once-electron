@@ -80,6 +80,7 @@ function makeCropRegion(scoringMethod: string): QuestionAnswerRegionRow {
     orderIndex: 0,
     scoringMethod,
     scoreScaleId: null,
+    omrRowsUnordered: false,
     createdAt: FIXED_DATE,
     updatedAt: FIXED_DATE,
     examPage: {

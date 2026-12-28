@@ -47,8 +47,7 @@ export default function RegionInfoPage() {
   const { locked: gradeLocked } = useGradeLock()
 
   // OMR設定管理
-  const { getOmrConfig, upsertOmrConfig, deleteOmrConfig } =
-    useOmrConfig(examId)
+  const { getOmrRows, saveOmrRows, deleteOmrConfig } = useOmrConfig(examId)
 
   const {
     data: fetchedExamPages = EMPTY_EXAM_PAGES,
@@ -196,8 +195,8 @@ export default function RegionInfoPage() {
           disabled={gradeLocked}
           selectedCropRegionId={selectedCropRegionId}
           onSelectCropRegion={setSelectedCropRegionId}
-          getOmrConfig={getOmrConfig}
-          onOmrSave={upsertOmrConfig}
+          getOmrRows={getOmrRows}
+          onOmrSave={saveOmrRows}
           onOmrDelete={deleteOmrConfig}
         />
       </div>
