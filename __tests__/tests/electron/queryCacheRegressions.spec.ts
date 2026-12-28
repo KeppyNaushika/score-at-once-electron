@@ -103,8 +103,13 @@ test("解答用紙を編集して概要へ移り、作成へ戻っても編集�
   await page.goto(`${E2E_BASE_URL}/answer-sheet-builder`, {
     waitUntil: "domcontentloaded",
   })
-  // 「新規作成」→ 作成に成功するとエディタ（/01-edit）へ遷移する
+  // 「新規作成」→ 作成に成功すると概要へ移り、作成の段（/01-edit）で編集する
   await page.getByRole("button", { name: "新規作成" }).click()
+  // 作ったら概要へ移る（試験・試験外成績資料・成績算出の「新規作成」と同じ）。編集は作成の段で
+  await expect(page).toHaveURL(/\/answer-sheet-builder\/[^/]+$/, {
+    timeout: 15_000,
+  })
+  await clickWorkflowTab(page, "1. 作成")
   await expect(page).toHaveURL(/\/answer-sheet-builder\/[^/]+\/01-edit/, {
     timeout: 15_000,
   })
@@ -173,6 +178,11 @@ test("解答用紙の一覧は担当の切り替えを持ち、担当でない�
     waitUntil: "domcontentloaded",
   })
   await page.getByRole("button", { name: "新規作成" }).click()
+  // 作ったら概要へ移る（試験・試験外成績資料・成績算出の「新規作成」と同じ）。編集は作成の段で
+  await expect(page).toHaveURL(/\/answer-sheet-builder\/[^/]+$/, {
+    timeout: 15_000,
+  })
+  await clickWorkflowTab(page, "1. 作成")
   await expect(page).toHaveURL(/\/answer-sheet-builder\/[^/]+\/01-edit/, {
     timeout: 15_000,
   })
@@ -231,7 +241,9 @@ test("解答用紙の一覧は担当の切り替えを持ち、担当でない�
   if (isCollapsed) {
     await page.getByRole("button", { name: "入りきらない操作" }).click()
   }
-  await ownerScopeToggle.click()
+  // react-aria の Checkbox は隠した input を label が包む形なので、押すのは label
+  await ownerScopeToggle.locator("xpath=ancestor::label[1]").click()
+  await expect(ownerScopeToggle).toBeChecked()
   // 「…」の中で切り替えたなら、行の操作を押す前に閉じる
   if (isCollapsed) await page.keyboard.press("Escape")
 
