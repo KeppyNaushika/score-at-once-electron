@@ -90,9 +90,6 @@ function collectExamScopedIds(data: ExtractedArchiveData): string[] {
     ...idsOf(examData.cropRegions),
     ...idsOf(examData.omrConfigs ?? []),
     ...idsOf(examData.omrChoiceOptions ?? []),
-    ...idsOf(examData.compoundAnswers ?? []),
-    ...idsOf(examData.compoundAnswerMembers ?? []),
-    ...idsOf(examData.compoundAnswerScores ?? []),
     ...idsOf(examData.studentAnswerImages ?? []),
     // 旧形式（変換チェーンが畳んだ後は空だが、読み落としを作らないため数える）
     ...idsOf(examData.pageImages),

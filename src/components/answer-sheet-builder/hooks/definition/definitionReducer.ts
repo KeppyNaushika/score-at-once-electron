@@ -47,10 +47,11 @@ export function definitionReducer(
     }
 
     case "APPLY_LABEL_PRESET": {
-      const { category, preset, relabeled } = action.payload
+      const { category, preset, relabeled, branchScope } = action.payload
       const labelPresets: LabelPresets = {
         ...state.labelPresets,
         [category]: preset,
+        ...(branchScope !== undefined && { branchScope }),
       }
       const labels = new Map(
         relabeled.map((assignment) => [assignment.id, assignment.label])
@@ -70,6 +71,21 @@ export function definitionReducer(
             ? mapSubQuestions(state, relabel)
             : mapBranchQuestions(state, relabel)
       return { ...relabeledState, labelPresets }
+    }
+
+    case "RENUMBER_BRANCH_QUESTIONS": {
+      const labels = new Map(
+        action.payload.relabeled.map((assignment) => [
+          assignment.id,
+          assignment.label,
+        ])
+      )
+      return mapBranchQuestions(state, (branchQuestion) => {
+        const label = labels.get(branchQuestion.id)
+        return label === undefined || label === branchQuestion.label
+          ? branchQuestion
+          : { ...branchQuestion, label }
+      })
     }
 
     // ---------- ヘッダー項目 ----------

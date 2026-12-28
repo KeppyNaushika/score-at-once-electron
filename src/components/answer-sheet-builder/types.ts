@@ -9,6 +9,7 @@ import type {
   AsbManuscriptPaperSettings,
   AsbSubQuestionUpdate,
   AsbTextElementAttributes,
+  BranchLabelScope,
   CellImageElement,
   HeaderFieldDefinition,
   LabelCategory,
@@ -29,7 +30,12 @@ import type { OMRCellConfig } from "@/types/omr.types"
  */
 export interface AsbEditorActions {
   updateDefinition: (data: AsbDefinitionUpdate) => void
-  applyLabelPreset: (category: LabelCategory, preset: string) => void
+  /** 番号の既定を当てて振り直す。枝問では振り方（小問ごと／大問で通し）も一緒に変えられる */
+  applyLabelPreset: (
+    category: LabelCategory,
+    preset: string,
+    branchScope?: BranchLabelScope
+  ) => void
 
   addHeaderField: (defaults?: Partial<HeaderFieldDefinition>) => void
   updateHeaderField: (

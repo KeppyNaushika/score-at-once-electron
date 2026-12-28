@@ -485,7 +485,10 @@ export interface SerializedQuestionScore extends Omit<
 
 - [docs/coding-style.md](./docs/coding-style.md) - コーディングスタイルガイド
 - [docs/import-export-architecture.md](./docs/import-export-architecture.md) - 統合アーカイブ（`.sao`）と凍結した旧5種の読み込みの構造、スキーマを変えたときの手順
-- [docs/remaining-work.md](./docs/remaining-work.md) - これからの課題と判断待ち
+- [docs/coding-style.md](./docs/coding-style.md) の補い: [docs/type-assertion-guide.md](./docs/type-assertion-guide.md)（`as` の判断と処方）・[docs/test-audit-procedure.md](./docs/test-audit-procedure.md)（テストの点検の手順と、緑なのに守っていないテストの類型）
+- 設計の正本（今の仕組みと判断の理由）: [docs/unified-archive-design.md](./docs/unified-archive-design.md)（統合アーカイブの規則）・[docs/schema-design-decisions.md](./docs/schema-design-decisions.md)（中間テーブル・冗長な列・null）・[docs/sync-secondary-unique-hazard.md](./docs/sync-secondary-unique-hazard.md)（同期と一意制約）・[docs/ownership-and-sharing-design.md](./docs/ownership-and-sharing-design.md)（3ロール・利用者の削除）・[docs/scoring-scope-and-permissions-design.md](./docs/scoring-scope-and-permissions-design.md)（試験の採点範囲と権限）・[docs/audit-log-redesign.md](./docs/audit-log-redesign.md)（操作履歴）・[docs/vlm-grading-design.md](./docs/vlm-grading-design.md)（AI 採点とルーブリック採点）・[docs/web-version.md](./docs/web-version.md)（web 版の組み立て）
+- [docs/stage-number-index.md](./docs/stage-number-index.md) - コードのコメントに残る「段階N」の索引
+- **[plans/](./plans/) は実装計画の置き場**（これから作るもの・作業途中のものの計画と段取り。済んだら消し、今の仕組みとして残すことは docs/ へ移す）。入口は [plans/remaining-work.md](./plans/remaining-work.md)（これからの課題と判断待ち）
 - [Prisma Schema](./prisma/schema.prisma) - データベース設計
 - [Next.js 15 Docs](https://nextjs.org/docs)
 - [Electron Docs](https://www.electronjs.org/docs)

@@ -84,6 +84,7 @@ function makeCropRegion(
     orderIndex: 0,
     scoringMethod,
     scoreScaleId,
+    omrRowsUnordered: false,
     createdAt: FIXED_DATE,
     updatedAt: FIXED_DATE,
     examPage: {

@@ -32,6 +32,14 @@ const SKIP_HISTORY_ACTIONS = new Set([
   "ADOPT_MANUSCRIPT_PAPER_ID",
 ])
 
+/**
+ * 直前の編集の続きとして、直前の履歴へまとめるアクション。
+ *
+ * `RENUMBER_BRANCH_QUESTIONS` は枝問を足した・消したなどの直後に番号を揃えるだけで、
+ * 別の履歴にすると、元に戻したときに番号だけ戻って重なった姿が1度現れる。
+ */
+const MERGE_INTO_PREVIOUS_ACTIONS = new Set(["RENUMBER_BRANCH_QUESTIONS"])
+
 interface UndoableResult<S, A> {
   state: S
   dispatch: (action: A) => void
@@ -91,6 +99,14 @@ export function useUndoableReducer<S, A extends { type: string }>(
       return {
         ...undoState,
         present: newPresent,
+      }
+    }
+
+    if (MERGE_INTO_PREVIOUS_ACTIONS.has(action.type)) {
+      return {
+        ...undoState,
+        present: newPresent,
+        future: [],
       }
     }
 

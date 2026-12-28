@@ -37,7 +37,6 @@ model User {
   keyboardShortcuts      UserKeyboardShortcut[]
   preferences            UserPreference[]
   answerSheetDefinitions AsbDefinition[]
-  compoundAnswerScores   CompoundAnswerScore[]
   scoreDecisions         ScoreDecision[]
   gradeFrozenScores      GradeFrozenScore[]
   cropRegionAssignments  CropRegionAssignment[]
@@ -170,7 +169,6 @@ model ExamStudent {
   studentAnswerImages   StudentAnswerImage[]
   questionScores        QuestionScore[]
   scoreDecisions        ScoreDecision[]
-  compoundAnswerScores  CompoundAnswerScore[]
   returnSnapshots       ReturnSnapshot[]
   aiGradingJudgments    AiGradingJudgment[]
   aiGradingReplyAnswers AiGradingReplyAnswer[]
@@ -211,7 +209,6 @@ model ExamPage {
   updatedAt           DateTime             @default(now()) @updatedAt
   cropRegions         CropRegion[]
   studentAnswerImages StudentAnswerImage[]
-  compoundAnswers     CompoundAnswer[]
   exam                Exam                 @relation(fields: [examId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
@@ -249,6 +246,8 @@ model CropRegion {
   /// 類型評価（scoringMethod が "scale"）で使う類型評価（類型の組）。共通のものでも、この試験のものでもよい。
   /// 組が消えたら null（その設問は類型を選べない状態になり、画面で知らせる）
   scoreScaleId             String?
+  /// マーク欄の行が複数ある枠（完答）で、行の答えの順序を問わないか（順不同）。行が1つの枠では効かない
+  omrRowsUnordered         Boolean                   @default(false)
   createdAt                DateTime                  @default(now())
   updatedAt                DateTime                  @default(now()) @updatedAt
   examPage                 ExamPage                  @relation(fields: [examPageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -256,8 +255,8 @@ model CropRegion {
   cropSubtotals            CropSubtotal[]
   questionScores           QuestionScore[]
   gradeDataSources         GradeDataSource[]
-  omrConfig                CropRegionOmrConfig?
-  compoundMembership       CompoundAnswerMember?
+  /// マーク欄の行（1行の枠も、完答で複数行の枠もある。plans/compound-answer-design.md §3）
+  omrConfigs               CropRegionOmrConfig[]
   scoreDecisions           ScoreDecision[]
   assignments              CropRegionAssignment[]
   rubricItems              RubricItem[]
@@ -441,7 +440,7 @@ model UserExam {
 ///
 /// **敗者行の属性は表に出ない**（ライブラリは属性をマージせず、勝った行が総取りする）。
 /// selectedForTable / selectedForBoxPlot は「1行でもtrueなら選択」と読まれるのに、
-/// 負けた側の選択は見えなくなる（docs/sync-secondary-unique-hazard.md §6.1 の既知の穴）。
+/// 負けた側の選択は見えなくなる（docs/sync-secondary-unique-hazard.md §4.1 の既知の穴）。
 model ExamSubtotalGroup {
   id                 String        @id @default(uuid())
   examId             String
@@ -1410,11 +1409,16 @@ model ExamIndividualReportGraphSettings {
 }
 
 /// CropRegionに紐づくOMR設定（1:1）
+/// マーク欄の1行。採点枠は行を1つ以上持ち、行が複数なら全部の行が合って配点が入る（完答）
 model CropRegionOmrConfig {
   id             String   @id @default(uuid())
-  cropRegionId   String   @unique
+  cropRegionId   String
+  /// 枠の中での行の順（キーにしない。id 以外の一意制約は張らない）
+  order          Int      @default(0)
+  /// 行の名前（「ア」「イ」など。1行だけの枠では空でよい）
+  label          String?
   type           String // "choice"（旧 "handwritten-digit" は #1103 で廃止）
-  numChoices     Int? // choice: 選択肢数(2-10)
+  numChoices     Int? // choice: 選択肢数(2-12。src/lib/omr/omrChoiceLimits.ts)
   choiceLayout   String? // "horizontal" | "vertical"
   colorThreshold Int? // 認識パラメータ上書き
   areaThreshold  Float? // 認識パラメータ上書き
@@ -1448,66 +1452,6 @@ model CropRegionOmrChoiceOption {
   @@index([omrConfigId])
 }
 
-/// OMR数字欄位置（handwritten-digitタイプ用）
-/// 複合回答グループ（共通テスト数学の分数、SAT Grid-Inなど）
-/// 複数のCropRegionを1つの論理的な回答としてグループ化
-model CompoundAnswer {
-  id                 String   @id @default(uuid())
-  examPageId         String
-  label              String // "アイ/ウエ", "Grid-In #1"
-  answerFormat       String // "fraction" | "multi-digit" | "grid-in"
-  correctAnswer      String // "-3/14", "42"
-  points             Int      @default(0)
-  orderIndex         Int?
-  alternativeAnswers String? // カンマ区切りの別解 (.667,.6667)
-  requireReduced     Boolean  @default(false) // 約分必須か（共通テスト: true）
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @default(now()) @updatedAt
-
-  examPage ExamPage               @relation(fields: [examPageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  members  CompoundAnswerMember[]
-  scores   CompoundAnswerScore[]
-
-  @@index([examPageId])
-}
-
-/// 複合回答のメンバー（CompoundAnswer と CropRegion の紐付け）
-model CompoundAnswerMember {
-  id               String   @id @default(uuid())
-  compoundAnswerId String
-  cropRegionId     String   @unique // 1つのCropRegionは最大1つのCompoundAnswerに所属
-  order            Int // グループ内での連結順序
-  roleLabel        String? // "ア", "分子1桁目" 等
-  separator        String? // この列の後に挿入する文字 ("/" 等)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @default(now()) @updatedAt
-
-  compoundAnswer CompoundAnswer @relation(fields: [compoundAnswerId], references: [id], onDelete: Cascade)
-  cropRegion     CropRegion     @relation(fields: [cropRegionId], references: [id], onDelete: Cascade)
-
-  @@index([compoundAnswerId])
-}
-
-/// 複合回答の採点結果（CompoundAnswer単位で1生徒1スコア）
-model CompoundAnswerScore {
-  id               String   @id @default(uuid())
-  compoundAnswerId String
-  examStudentId    String
-  userId           String
-  recognizedAnswer String? // 組み立てた回答文字列
-  status           String   @default("unscored")
-  partialScore     Decimal?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @default(now()) @updatedAt
-
-  compoundAnswer CompoundAnswer @relation(fields: [compoundAnswerId], references: [id], onDelete: Cascade)
-  examStudent    ExamStudent    @relation(fields: [examStudentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@unique([compoundAnswerId, examStudentId])
-  @@index([compoundAnswerId])
-  @@index([examStudentId])
-}
 
 /// 成績算出プロジェクト
 model Grade {
@@ -2146,6 +2090,8 @@ model AsbDefinition {
   labelPresetMajor  String?
   labelPresetSub    String?
   labelPresetBranch String?
+  /// 枝問の番号の振り方（"subQuestion" 小問ごとに振り直す / "majorQuestion" 大問の中で通しで振る）
+  branchLabelScope  String  @default("subQuestion")
 
   // GlobalSettings (フラット化)
   paperSize                            String  @default("A4")

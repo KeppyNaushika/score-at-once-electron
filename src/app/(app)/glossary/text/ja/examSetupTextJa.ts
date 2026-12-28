@@ -291,13 +291,40 @@ export const EXAM_SETUP_TEXT_JA: Record<ExamSetupTermId, GlossaryTermText> = {
   omr: {
     label: "OMR設定",
     summary:
-      "設問のマーク欄を読み取って自動で採点するための設定。選択肢（OMRの選択肢）の数・並び・読み取りのしきい値を持つ。",
+      "設問のマーク欄を読み取って自動で採点するための設定。マーク欄の行を1つ以上持ち、行ごとに選択肢（OMRの選択肢）の数・並び・読み取りのしきい値を持つ。",
     variants: ["OMR", "OMR自動採点"],
     avoidedAliases: [],
     distinctions: {
       asbOmrConfig:
         "解答用紙作成の「マーク欄」は印刷する側の設定で、試験にするとこれになる。",
     },
+  },
+  omrRow: {
+    label: "マーク欄の行",
+    summary:
+      "OMR設定の中の、選択肢が1列に並んだ1行（「ア」「イ」など）。採点枠は行を1つ以上持ち、行が2つ以上なら完答になる。",
+    variants: [],
+    avoidedAliases: [],
+    distinctions: {},
+  },
+  fullCredit: {
+    label: "完答",
+    summary:
+      "マーク欄の行が2つ以上ある採点枠の採点のしかた。全部の行が合ったときだけ配点が入り、1行でも違えば0点（部分点は出さない）。共通テストの「アイ」のように枠を並べて答える設問もこれで採点する。",
+    variants: [],
+    avoidedAliases: [],
+    distinctions: {
+      asbBranchQuestion:
+        "解答用紙作成で小問の「枝問配点」を切ると、その小問は試験にしたとき完答の採点枠1つになる。",
+    },
+  },
+  omrRowsUnordered: {
+    label: "順不同",
+    summary:
+      "完答の採点枠で、行の答えの順序を問わない設定。各行の答えの組が、各行の正答の組と重複も込みで一致すれば正答（正答 ア=1・イ=2 に 2・1 は正答、1・1 は誤答）。全部の行の選択肢の記号が同じときだけ選べる。",
+    variants: [],
+    avoidedAliases: [],
+    distinctions: {},
   },
   omrChoiceOption: {
     label: "OMRの選択肢",
@@ -308,13 +335,5 @@ export const EXAM_SETUP_TEXT_JA: Record<ExamSetupTermId, GlossaryTermText> = {
     distinctions: {
       asbOmrConfig: "解答用紙作成の側では「マーク欄の選択肢」と呼ぶ。",
     },
-  },
-  compoundAnswer: {
-    label: "複合解答",
-    summary:
-      "複数のマーク欄をつないで1つの答えとして採点するまとまり（共通テストの分数など）。正答・別解・約分が要るか・配点を持つ。今はアーカイブの取り込みでだけ作られる。",
-    variants: ["複合回答"],
-    avoidedAliases: [],
-    distinctions: {},
   },
 }

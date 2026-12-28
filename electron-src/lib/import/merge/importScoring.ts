@@ -3,7 +3,6 @@
  *
  * - QuestionScore（設問スコア。行の同一性は (設問, 受験者, 採点者) の3つ組）
  * - ScoreDecision（OWNER確定スコア。decidedAt LWWで競合解決）
- * - CompoundAnswerScore（複合解答スコア。updatedAt LWWで競合解決）
  * - CropRegionAssignment（設問ごとの採点担当。usernameで照合）
  * - ReturnSnapshot（返却版スナップショット。capturedAt LWWで競合解決）
  *
@@ -278,111 +277,6 @@ export async function processScoreDecisions(
       },
     })
     idMappings.scoreDecision[scoreDecision.id] = scoreDecision.id
-    counts.created.scores++
-  }
-
-  return unresolvedGraderWarnings(unresolvedGraderIds)
-}
-
-/**
- * CompoundAnswerScore（複合解答スコア）を処理
- *
- * 複合解答×生徒で高々1件（@@unique）。同一キーがローカルに既存の場合は
- * updatedAt の新しい方を採用（LWW）。
- *
- * **採点した人はアーカイブに書かれたその人のまま。** QuestionScore と同じ理由だが、
- * こちらは行の同一性を @@unique が持っている（マスごとに1行）ので、採点者は行を引く
- * 鍵ではなく属性である。
- */
-export async function processCompoundAnswerScores(
-  data: ExtractedArchiveData,
-  currentUserId: string,
-  idMappings: IdMappings,
-  counts: ImportCounts,
-  policy: ImportValuePolicy,
-  tx: PrismaTransaction
-): Promise<string[]> {
-  const unresolvedGraderIds = new Set<string>()
-
-  for (const compoundAnswerScore of data.examData.compoundAnswerScores ?? []) {
-    const newCompoundAnswerId =
-      idMappings.compoundAnswer[compoundAnswerScore.compoundAnswerId]
-    const newExamStudentId =
-      idMappings.examStudent[compoundAnswerScore.examStudentId]
-    if (!newCompoundAnswerId || !newExamStudentId) continue
-
-    const graderUserId = resolveGraderUserId(
-      compoundAnswerScore.userId,
-      idMappings,
-      currentUserId,
-      unresolvedGraderIds
-    )
-
-    // id が一致すれば同じ行。無ければ一意キー (複合解答, 受験者) で引く
-    const cellKey = {
-      compoundAnswerId_examStudentId: {
-        compoundAnswerId: newCompoundAnswerId,
-        examStudentId: newExamStudentId,
-      },
-    }
-    const existing =
-      (await tx.compoundAnswerScore.findUnique({
-        where: { id: compoundAnswerScore.id },
-      })) ?? (await tx.compoundAnswerScore.findUnique({ where: cellKey }))
-
-    if (existing) {
-      const replacedUpdatedAt = replacementUpdatedAt(
-        policy,
-        compoundAnswerScore.updatedAt,
-        existing.updatedAt
-      )
-      if (replacedUpdatedAt) {
-        const keyTaken =
-          (existing.compoundAnswerId !== newCompoundAnswerId ||
-            existing.examStudentId !== newExamStudentId) &&
-          (await tx.compoundAnswerScore.findUnique({ where: cellKey })) !== null
-        await tx.compoundAnswerScore.update({
-          where: { id: existing.id },
-          data: {
-            ...(keyTaken
-              ? {}
-              : {
-                  compoundAnswerId: newCompoundAnswerId,
-                  examStudentId: newExamStudentId,
-                }),
-            userId: graderUserId,
-            recognizedAnswer: compoundAnswerScore.recognizedAnswer,
-            status: compoundAnswerScore.status,
-            partialScore: compoundAnswerScore.partialScore
-              ? parseFloat(compoundAnswerScore.partialScore)
-              : null,
-            updatedAt: replacedUpdatedAt,
-          },
-        })
-        counts.updated.scores++
-      } else {
-        counts.skipped.scores++
-      }
-      idMappings.compoundAnswerScore[compoundAnswerScore.id] = existing.id
-      continue
-    }
-
-    await tx.compoundAnswerScore.create({
-      data: {
-        id: compoundAnswerScore.id,
-        compoundAnswerId: newCompoundAnswerId,
-        examStudentId: newExamStudentId,
-        userId: graderUserId,
-        recognizedAnswer: compoundAnswerScore.recognizedAnswer,
-        status: compoundAnswerScore.status,
-        partialScore: compoundAnswerScore.partialScore
-          ? parseFloat(compoundAnswerScore.partialScore)
-          : null,
-        ...policy.createdTimestamps(compoundAnswerScore),
-      },
-    })
-    idMappings.compoundAnswerScore[compoundAnswerScore.id] =
-      compoundAnswerScore.id
     counts.created.scores++
   }
 

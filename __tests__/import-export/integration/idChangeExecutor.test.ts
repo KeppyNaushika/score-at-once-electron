@@ -371,7 +371,7 @@ describe("executeIdChanges", () => {
       expect(moved.updatedAt.toISOString()).toBe(loggedAt.toISOString())
     })
 
-    it("ScoreDecision/CompoundAnswerScore がカスケード削除されず受験者ごと引き継がれる", async () => {
+    it("ScoreDecision がカスケード削除されず受験者ごと引き継がれる", async () => {
       const existingStudentId = generateId()
       const newStudentId = generateId()
       const examId = generateId()
@@ -379,7 +379,6 @@ describe("executeIdChanges", () => {
       const pageId = generateId()
       const regionId = generateId()
       const userId = generateId()
-      const compoundId = generateId()
 
       await prisma.user.create({
         data: { id: userId, username: `u_${Date.now()}`, name: "採点者" },
@@ -433,28 +432,6 @@ describe("executeIdChanges", () => {
         },
       })
 
-      // CompoundAnswer + CompoundAnswerScore（student に onDelete:Cascade）
-      await prisma.compoundAnswer.create({
-        data: {
-          id: compoundId,
-          examPageId: pageId,
-          label: "複合",
-          answerFormat: "fraction",
-          correctAnswer: "1/2",
-          points: 5,
-        },
-      })
-      const compoundAnswerScoreId = generateId()
-      await prisma.compoundAnswerScore.create({
-        data: {
-          id: compoundAnswerScoreId,
-          compoundAnswerId: compoundId,
-          examStudentId,
-          userId,
-          status: "correct",
-        },
-      })
-
       const targets: IdChangeTarget[] = [
         {
           category: "student",
@@ -482,12 +459,6 @@ describe("executeIdChanges", () => {
       })
       expect(decision).not.toBeNull()
       expect(decision!.examStudentId).toBe(examStudentId)
-
-      const compoundAnswerScore = await prisma.compoundAnswerScore.findUnique({
-        where: { id: compoundAnswerScoreId },
-      })
-      expect(compoundAnswerScore).not.toBeNull()
-      expect(compoundAnswerScore!.examStudentId).toBe(examStudentId)
     })
   })
 

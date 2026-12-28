@@ -23,9 +23,6 @@ export interface IdMappings {
   membership: Record<string, string>
   cropRegionOmrConfig: Record<string, string>
   cropRegionOmrChoiceOption: Record<string, string>
-  compoundAnswer: Record<string, string>
-  compoundAnswerMember: Record<string, string>
-  compoundAnswerScore: Record<string, string>
   scoreDecision: Record<string, string>
   /**
    * アーカイブの採点者 → 取り込み先の利用者。
@@ -102,9 +99,6 @@ export function createEmptyIdMappings(): IdMappings {
     membership: {},
     cropRegionOmrConfig: {},
     cropRegionOmrChoiceOption: {},
-    compoundAnswer: {},
-    compoundAnswerMember: {},
-    compoundAnswerScore: {},
     scoreDecision: {},
     user: {},
   }

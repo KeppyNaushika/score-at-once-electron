@@ -297,6 +297,8 @@ export function dbToDefinition(row: DbDefinitionFull): AnswerSheetDefinition {
       major: row.labelPresetMajor ?? undefined,
       sub: row.labelPresetSub ?? undefined,
       branch: row.labelPresetBranch ?? undefined,
+      branchScope:
+        row.branchLabelScope === "majorQuestion" ? "majorQuestion" : undefined,
     },
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

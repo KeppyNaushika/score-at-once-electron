@@ -11,10 +11,10 @@
  * - importExamCore: Exam根・ExamPage・CropRegion・参加情報
  * - importSubtotals: Subtotal・CropSubtotal
  * - importExamExportSettings: 採点マーク/出力設定
- * - importAnswerStructures: OMR・複合解答構造
+ * - importAnswerStructures: OMR設定
  * - importExamTags: タグ
  * - importExamClassrooms: 学級関連
- * - importScoring: QuestionScore・ScoreDecision・CompoundAnswerScore
+ * - importScoring: QuestionScore・ScoreDecision・CropRegionAssignment・ReturnSnapshot
  * - importSyncRecords: DrawingAnnotation・Membership
  */
 
@@ -29,10 +29,7 @@ import prisma from "../../prisma/client"
 import type { ExtractedArchiveData } from "../exam-archive/archiveExtractor"
 import { executeIdChanges } from "./idChangeExecutor"
 import { copyImportImages, createImportImageRecords } from "./imageImporter"
-import {
-  processCompoundAnswers,
-  processOmrConfigs,
-} from "./importAnswerStructures"
+import { processOmrConfigs } from "./importAnswerStructures"
 import { processExamClassrooms } from "./importExamClassrooms"
 import {
   processCropRegions,
@@ -45,7 +42,6 @@ import {
 import { processExamExportSettings } from "./importExamExportSettings"
 import { processTags } from "./importExamTags"
 import {
-  processCompoundAnswerScores,
   processCropRegionAssignments,
   processQuestionScores,
   processReturnSnapshots,
@@ -289,8 +285,8 @@ export async function executeIdIntegrationImport(
         // 10e. OMR設定（CropRegionOmrConfig/ChoiceOption） (v1.7.0+)
         await processOmrConfigs(data, idMappings, warnings, policy, tx)
 
-        // 10f. 複合解答（CompoundAnswer/Member） (v1.11.0+)
-        await processCompoundAnswers(data, idMappings, warnings, policy, tx)
+        // 旧アーカイブの複合解答（compoundAnswers / Members / Scores。v1.11.0+）は表ごと
+        // 廃止したので読み捨てる
 
         // 11. CropSubtotal
         await processCropSubtotals(data, idMappings, warnings, policy, tx)
@@ -310,18 +306,6 @@ export async function executeIdIntegrationImport(
         // 12b. ScoreDecision（OWNER確定スコア。decidedAt LWWで競合解決） (v1.13.0+)
         warnings.push(
           ...(await processScoreDecisions(
-            data,
-            currentUserId,
-            idMappings,
-            counts,
-            policy,
-            tx
-          ))
-        )
-
-        // 12c. CompoundAnswerScore（複合解答スコア。updatedAt LWWで競合解決） (v1.11.0+)
-        warnings.push(
-          ...(await processCompoundAnswerScores(
             data,
             currentUserId,
             idMappings,

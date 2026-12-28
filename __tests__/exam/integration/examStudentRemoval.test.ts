@@ -41,7 +41,7 @@ const testPrisma = createPrismaClientForPath(TEST_DB_PATH)
 
 /**
  * 2生徒・1ページ・1設問の試験に、受験者へぶら下がる採点層を一通り作る。
- * 対象の5テーブル（答案・採点・確定・複合回答・返却版）を全て埋める。
+ * 対象の4テーブル（答案・採点・確定・返却版）を全て埋める。
  */
 async function buildExamWithFullScoringLayer() {
   const exam = await createFullTestExam(testPrisma, {
@@ -57,17 +57,6 @@ async function buildExamWithFullScoringLayer() {
   const cropRegion = exam.cropRegions[0]
   const user = await testPrisma.user.findFirstOrThrow()
 
-  const compoundAnswer = await testPrisma.compoundAnswer.create({
-    data: {
-      id: crypto.randomUUID(),
-      examPageId: exam.pages[0].id,
-      label: "アイ",
-      answerFormat: "multi-digit",
-      correctAnswer: "42",
-      points: 5,
-    },
-  })
-
   for (const examStudent of [examStudentA, examStudentB]) {
     await testPrisma.scoreDecision.create({
       data: {
@@ -76,16 +65,6 @@ async function buildExamWithFullScoringLayer() {
         examStudentId: examStudent.id,
         verdict: "correct",
         decidedByUserId: user.id,
-      },
-    })
-    await testPrisma.compoundAnswerScore.create({
-      data: {
-        id: crypto.randomUUID(),
-        compoundAnswerId: compoundAnswer.id,
-        examStudentId: examStudent.id,
-        userId: user.id,
-        status: "correct",
-        recognizedAnswer: "42",
       },
     })
     await testPrisma.returnSnapshot.create({
@@ -108,14 +87,12 @@ async function countScoringRows(examStudentId: string) {
     studentAnswerImages,
     questionScores,
     scoreDecisions,
-    compoundAnswerScores,
     returnSnapshots,
     drawingAnnotations,
   ] = await Promise.all([
     testPrisma.studentAnswerImage.count({ where: { examStudentId } }),
     testPrisma.questionScore.count({ where: { examStudentId } }),
     testPrisma.scoreDecision.count({ where: { examStudentId } }),
-    testPrisma.compoundAnswerScore.count({ where: { examStudentId } }),
     testPrisma.returnSnapshot.count({ where: { examStudentId } }),
     testPrisma.drawingAnnotation.count({
       where: { questionScore: { examStudentId } },
@@ -125,7 +102,6 @@ async function countScoringRows(examStudentId: string) {
     studentAnswerImages,
     questionScores,
     scoreDecisions,
-    compoundAnswerScores,
     returnSnapshots,
     drawingAnnotations,
   }
@@ -142,16 +118,15 @@ describe("removeStudentsFromExam", () => {
     await disconnectTestPrisma()
   })
 
-  it("外した生徒の採点データが5テーブルとも残らない", async () => {
+  it("外した生徒の採点データが4テーブルとも残らない", async () => {
     const { exam, examStudentA, examStudentB } =
       await buildExamWithFullScoringLayer()
 
-    // 前提: 削除前は5テーブルすべてに行がある
+    // 前提: 削除前は4テーブルすべてに行がある
     const before = await countScoringRows(examStudentA.id)
     expect(before.studentAnswerImages).toBeGreaterThan(0)
     expect(before.questionScores).toBeGreaterThan(0)
     expect(before.scoreDecisions).toBeGreaterThan(0)
-    expect(before.compoundAnswerScores).toBeGreaterThan(0)
     expect(before.returnSnapshots).toBeGreaterThan(0)
 
     await removeStudentsFromExam(
@@ -164,7 +139,6 @@ describe("removeStudentsFromExam", () => {
       studentAnswerImages: 0,
       questionScores: 0,
       scoreDecisions: 0,
-      compoundAnswerScores: 0,
       returnSnapshots: 0,
       drawingAnnotations: 0,
     })
@@ -180,7 +154,6 @@ describe("removeStudentsFromExam", () => {
     const remaining = await countScoringRows(examStudentB.id)
     expect(remaining.questionScores).toBeGreaterThan(0)
     expect(remaining.scoreDecisions).toBe(1)
-    expect(remaining.compoundAnswerScores).toBe(1)
     expect(remaining.returnSnapshots).toBe(1)
   })
 
@@ -202,7 +175,7 @@ describe("removeStudentsFromExam", () => {
   it("削除確認の件数は cascade で消える範囲を数える（安全と誤表示しない）", async () => {
     const { exam, examStudentA } = await buildExamWithFullScoringLayer()
 
-    // 答案と採点行だけを先に消し、確定・複合回答・返却版だけが残った状態にする。
+    // 答案と採点行だけを先に消し、確定・返却版だけが残った状態にする。
     // 数える範囲が削除範囲より狭いと、ここで「採点データなし」と誤表示してしまう。
     await testPrisma.studentAnswerImage.deleteMany({
       where: { examStudentId: examStudentA.id },
@@ -215,11 +188,11 @@ describe("removeStudentsFromExam", () => {
       examStudentA.studentId,
     ])
 
-    // 答案と採点行は消したので、残るのは確定・複合回答・返却版の3件。
-    // 数える範囲が削除範囲より狭いとここが3件に届かず、モーダルが
+    // 答案と採点行は消したので、残るのは確定・返却版の2件。
+    // 数える範囲が削除範囲より狭いとここが2件に届かず、モーダルが
     // 「採点データがないため安全に削除できます」と誤表示してしまう
     expect(deletionCounts).toEqual([
-      { countedName: "採点データ", shownCount: 3 },
+      { countedName: "採点データ", shownCount: 2 },
     ])
   })
 
@@ -256,9 +229,6 @@ describe("removeStudentsFromExam", () => {
       scoreDecisions: await testPrisma.scoreDecision.count({
         where: { examStudent: examStudentOfPerson },
       }),
-      compoundAnswerScores: await testPrisma.compoundAnswerScore.count({
-        where: { examStudent: examStudentOfPerson },
-      }),
       returnSnapshots: await testPrisma.returnSnapshot.count({
         where: { examStudent: examStudentOfPerson },
       }),
@@ -269,7 +239,6 @@ describe("removeStudentsFromExam", () => {
       studentAnswerImages: 0,
       questionScores: 0,
       scoreDecisions: 0,
-      compoundAnswerScores: 0,
       returnSnapshots: 0,
       drawingAnnotations: 0,
     })
@@ -278,7 +247,6 @@ describe("removeStudentsFromExam", () => {
       studentAnswerImages: 0,
       questionScores: 0,
       scoreDecisions: 0,
-      compoundAnswerScores: 0,
       returnSnapshots: 0,
       drawingAnnotations: 0,
     })

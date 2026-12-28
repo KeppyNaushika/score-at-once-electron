@@ -7,6 +7,7 @@
  */
 
 import { evaluateChoiceBubbles } from "@/lib/omr/choiceEvaluation"
+import { combineOmrRows } from "@/lib/omr/omrRowsEvaluation"
 import { computeOtsuThreshold } from "@/lib/omr/otsuThreshold"
 import type {
   CropRegionOmrConfigWithOptions,
@@ -53,6 +54,14 @@ interface ReevaluationInput {
   confidenceThreshold: number
   /** マークと見なす濃さの下限（消し跡の棄却に使う）。null なら濃さでは棄却しない */
   minInkDarkness: number | null
+  /** 順不同の採点領域の id（完答の枠で、行の答えの順序を問わないもの） */
+  unorderedRegionIds: string[]
+}
+
+/** マーク欄の1行の設定と、その行の認識結果 */
+interface RowResult {
+  row: CropRegionOmrConfigWithOptions
+  cellResult: OMRCellResult
 }
 
 interface ReevaluationOutput {
@@ -77,10 +86,16 @@ export function reevaluateWithThreshold(
     areaThreshold,
     confidenceThreshold,
     minInkDarkness,
+    unorderedRegionIds,
   } = input
 
   const allEntries = new Map<string, ReevaluatedScoreEntry[]>()
   const updatedSheetResults: OMRSheetResult[] = []
+  const rowById = new Map(
+    omrConfigs.map((omrConfig) => [omrConfig.id, omrConfig])
+  )
+  const unorderedRegions = new Set(unorderedRegionIds)
+  const blankFillRatio = estimateBlankFillRatio(sheetResults, areaThreshold)
 
   for (const sheet of sheetResults) {
     if (!sheet.success || !sheet.examStudentId) {
@@ -88,51 +103,39 @@ export function reevaluateWithThreshold(
       continue
     }
 
-    const updatedCellResults: OMRCellResult[] = []
-    const entries: ReevaluatedScoreEntry[] = []
-
-    for (const cellResult of sheet.cellResults) {
-      const cropRegionId = cellResult.label
-      const omrConfig = omrConfigs.find(
-        (config) => config.cropRegionId === cropRegionId
-      )
-      const maxPoints = pointsMap[cropRegionId] ?? 0
-
-      // 測定値がない場合（手書き数字型など）は元の結果をそのまま使用
-      if (
-        !cellResult.bubbleMeasurements ||
-        !omrConfig ||
-        omrConfig.type !== "choice"
-      ) {
-        updatedCellResults.push(cellResult)
-        entries.push(
-          buildEntryFromCellResult(
-            cellResult,
-            omrConfig,
-            maxPoints,
-            confidenceThreshold
-          )
-        )
-        continue
+    // 行ごとに閾値で判定し直す（認識のセルは行1つ。鍵は行の id）
+    const updatedCellResults = sheet.cellResults.map((cellResult) => {
+      const row = rowById.get(cellResult.label)
+      if (!cellResult.bubbleMeasurements || !row || row.type !== "choice") {
+        return cellResult
       }
-
-      // 測定値からareaThresholdで再判定
-      const updatedCell = reevaluateChoiceCell(
+      return reevaluateChoiceCell(
         cellResult,
-        omrConfig,
+        row,
         areaThreshold,
-        minInkDarkness
+        minInkDarkness,
+        blankFillRatio
       )
-      updatedCellResults.push(updatedCell)
-      entries.push(
-        buildEntryFromCellResult(
-          updatedCell,
-          omrConfig,
-          maxPoints,
-          confidenceThreshold
-        )
-      )
+    })
+
+    // 採点の行は枠に1つなので、行を枠ごとに集めてから採点エントリにする
+    const rowResultsByRegion = new Map<string, RowResult[]>()
+    for (const cellResult of updatedCellResults) {
+      const row = rowById.get(cellResult.label)
+      if (!row) continue
+      const rowResults = rowResultsByRegion.get(row.cropRegionId) ?? []
+      rowResults.push({ row, cellResult })
+      rowResultsByRegion.set(row.cropRegionId, rowResults)
     }
+    const entries = [...rowResultsByRegion].map(([cropRegionId, rowResults]) =>
+      buildRegionEntry({
+        cropRegionId,
+        rowResults,
+        unordered: unorderedRegions.has(cropRegionId),
+        maxPoints: pointsMap[cropRegionId] ?? 0,
+        confidenceThreshold,
+      })
+    )
 
     updatedSheetResults.push({ ...sheet, cellResults: updatedCellResults })
     allEntries.set(sheet.examStudentId, entries)
@@ -153,7 +156,8 @@ function reevaluateChoiceCell(
   cellResult: OMRCellResult,
   config: CropRegionOmrConfigWithOptions,
   areaThreshold: number,
-  minInkDarkness: number | null
+  minInkDarkness: number | null,
+  blankFillRatio: number
 ): OMRCellResult {
   const evaluation = evaluateChoiceBubbles({
     bubbleMeasurements: cellResult.bubbleMeasurements!,
@@ -162,6 +166,7 @@ function reevaluateChoiceCell(
       .map((option) => option.choiceIndex),
     areaThreshold,
     minInkDarkness,
+    blankFillRatio,
   })
 
   return {
@@ -174,15 +179,80 @@ function reevaluateChoiceCell(
 }
 
 /**
- * OMRCellResultからReevaluatedScoreEntryを構築（部分点・低信頼チェック含む）
+ * 採点枠1つの採点エントリを作る。
+ *
+ * 行が1つの枠は、その行の認識結果をそのまま使う（1行に正答が複数ある設問の部分点も効く）。
+ * 行が複数の枠（完答）は `combineOmrRows` で行の判定を合わせ、部分点は出さない。
+ * どれか1行でも低信頼・消し跡なら、合わせた結果の信頼度・消し跡に乗って枠ごと保留になる
+ */
+function buildRegionEntry(input: {
+  cropRegionId: string
+  rowResults: RowResult[]
+  unordered: boolean
+  maxPoints: number
+  confidenceThreshold: number
+}): ReevaluatedScoreEntry {
+  const {
+    cropRegionId,
+    rowResults,
+    unordered,
+    maxPoints,
+    confidenceThreshold,
+  } = input
+  const orderedRowResults = [...rowResults].sort(
+    (rowResultA, rowResultB) => rowResultA.row.order - rowResultB.row.order
+  )
+  const [firstRowResult] = orderedRowResults
+  if (orderedRowResults.length === 1) {
+    return buildEntryFromCellResult(
+      cropRegionId,
+      firstRowResult.cellResult,
+      firstRowResult.row,
+      maxPoints,
+      confidenceThreshold
+    )
+  }
+
+  const regionJudgment = combineOmrRows(
+    orderedRowResults.map(({ row, cellResult }) => ({
+      autoScoreStatus: cellResult.autoScoreStatus ?? "no_answer",
+      recognizedValues: cellResult.recognizedValues,
+      confidence: cellResult.confidence,
+      residueChoiceIndices: cellResult.residueChoiceIndices ?? [],
+      correctLabels: row.choiceOptions
+        .filter((option) => option.isCorrect)
+        .map((option) => option.label),
+    })),
+    { unordered }
+  )
+  return buildEntryFromCellResult(
+    cropRegionId,
+    {
+      label: cropRegionId,
+      questionPath: firstRowResult.cellResult.questionPath,
+      recognizedValues: regionJudgment.recognizedValues,
+      confidence: regionJudgment.confidence,
+      residueChoiceIndices: orderedRowResults.flatMap(
+        ({ cellResult }) => cellResult.residueChoiceIndices ?? []
+      ),
+      autoScoreStatus: regionJudgment.autoScoreStatus,
+    },
+    undefined,
+    maxPoints,
+    confidenceThreshold
+  )
+}
+
+/**
+ * 認識結果1つから採点エントリを構築（部分点・低信頼チェック含む）
  */
 function buildEntryFromCellResult(
+  cropRegionId: string,
   cellResult: OMRCellResult,
   config: CropRegionOmrConfigWithOptions | undefined,
   maxPoints: number,
   confidenceThreshold: number
 ): ReevaluatedScoreEntry {
-  const cropRegionId = cellResult.label
   let status: ReevaluatedScoreEntry["status"]
   let score: number
 
@@ -251,7 +321,7 @@ function buildEntryFromCellResult(
   }
 
   return {
-    label: cellResult.label,
+    label: cropRegionId,
     cropRegionId,
     questionPath: cellResult.questionPath,
     hasResidue,
@@ -310,6 +380,37 @@ function countSummary(
     residue,
     total: correct + incorrect + noAnswer + doubleMark + partial + pending,
   }
+}
+
+/** 塗っていないバブルの水準を推定するのに要る最小のバブル数 */
+const MIN_BLANK_SAMPLES = 8
+
+/**
+ * 答案群から、塗っていないバブルの塗りつぶし率の水準を推定する
+ *
+ * 閾値に届かなかったバブルの中央値。1つの行で塗るのは1つか2つなので、閾値より下の
+ * バブルの大半は塗っていないバブルで、中央値はその水準になる（薄い塗り・消し跡が
+ * 少し混ざっても動かない）。何も刷っていないバブルならほぼ 0、中に数字を刷った
+ * バブルなら輪郭と数字の分だけ上がる。
+ *
+ * @returns バブルが少なすぎるときは 0（0 から測る従来の信頼度）
+ */
+export function estimateBlankFillRatio(
+  sheetResults: OMRSheetResult[],
+  areaThreshold: number
+): number {
+  const belowThreshold = sheetResults
+    .filter((sheet) => sheet.success)
+    .flatMap((sheet) => sheet.cellResults)
+    .flatMap((cell) => cell.bubbleMeasurements ?? [])
+    .map((measurement) => measurement.fillRatio)
+    .filter((fillRatio) => fillRatio < areaThreshold)
+    .sort((ratioA, ratioB) => ratioA - ratioB)
+  if (belowThreshold.length < MIN_BLANK_SAMPLES) return 0
+  const middle = Math.floor(belowThreshold.length / 2)
+  return belowThreshold.length % 2 === 0
+    ? (belowThreshold[middle - 1] + belowThreshold[middle]) / 2
+    : belowThreshold[middle]
 }
 
 /** 塗りつぶし率ヒストグラムのビン設定（1%刻み） */

@@ -99,7 +99,16 @@ async function writeAnswerSheetEdit(
         definitionId,
         action.payload.category,
         action.payload.preset,
-        action.payload.relabeled
+        action.payload.relabeled,
+        action.payload.branchScope
+      )
+    case "RENUMBER_BRANCH_QUESTIONS":
+      return asb.applyLabelPreset(
+        definitionId,
+        "branch",
+        action.payload.preset,
+        action.payload.relabeled,
+        "majorQuestion"
       )
 
     case "ADD_HEADER_FIELD":

@@ -25,6 +25,7 @@ import type {
   AsbCellParent,
   AsbDefinitionUpdate,
   AsbHeaderFieldAttributes,
+  BranchLabelScope,
   HeaderFieldDefinition,
   LabelCategory,
 } from "@/types/answerSheetDefinition.types"
@@ -143,16 +144,21 @@ export function useAnswerSheetDefinition({
   )
 
   const applyLabelPreset = useCallback(
-    (category: LabelCategory, preset: string) => {
+    (
+      category: LabelCategory,
+      preset: string,
+      branchScope?: BranchLabelScope
+    ) => {
       const labels = parsePresetLabels(preset)
       const relabeled = labelAssignments(
         definitionRef.current,
         category,
-        labels
+        labels,
+        branchScope
       )
       edit({
         type: "APPLY_LABEL_PRESET",
-        payload: { category, preset, relabeled },
+        payload: { category, preset, relabeled, branchScope },
       })
     },
     [edit]

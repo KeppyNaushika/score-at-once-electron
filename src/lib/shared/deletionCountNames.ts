@@ -15,7 +15,6 @@ export const DELETION_COUNT_NAME = {
   scoredQuestion: "採点済みの設問",
   scoreDecision: "確定した得点",
   drawingAnnotation: "注釈",
-  scoredCompoundAnswer: "採点済みの複合解答",
   /** 受験生徒を試験から外すときに消える採点データ（05 の生徒削除） */
   gradingData: "採点データ",
   /** 学級を外すときに一緒に消える、その学級にのみ在籍する生徒（成績・資料） */
@@ -27,7 +26,7 @@ export const DELETION_COUNT_NAME = {
   /** 模範解答ページの削除で一緒に消える答案（01 のページ削除） */
   pageAnswerSheet: "このページの答案",
   /**
-   * ユーザーの削除で消えるもの（設定のユーザータブ）。注釈・確定した得点・複合解答は
+   * ユーザーの削除で消えるもの（設定のユーザータブ）。注釈・確定した得点は
    * 答案の削除と同じ名前を使う
    */
   userQuestionScore: "採点結果",

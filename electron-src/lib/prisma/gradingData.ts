@@ -10,7 +10,6 @@ interface GradingDataInfo {
   answerSheetCount: number
   questionScoreCount: number
   scoreDecisionCount: number
-  compoundAnswerScoreCount: number
   returnSnapshotCount: number
   totalGradingItems: number
 }
@@ -19,9 +18,9 @@ interface GradingDataInfo {
  * 生徒1人が特定の試験で持つ採点データを数える。
  *
  * **数える範囲は削除で消える範囲と一致させること。** 生徒を試験から外すと
- * ExamStudent の cascade で採点層5テーブルがすべて消えるので、ここで数え漏らすと
+ * ExamStudent の cascade で採点層4テーブルがすべて消えるので、ここで数え漏らすと
  * 削除確認モーダルが「採点データがないため安全に削除できます」と表示したまま
- * 取り消せない破棄を実行してしまう（例: OMR の複合回答だけが入っている生徒）。
+ * 取り消せない破棄を実行してしまう（例: 返却版だけが残っている生徒）。
  *
  * 数え直しは削除と同じトランザクションで行うため、client を受け取る。
  */
@@ -35,13 +34,11 @@ const countGradingDataForStudent = async (
     answerSheetCount,
     questionScoreCount,
     scoreDecisionCount,
-    compoundAnswerScoreCount,
     returnSnapshotCount,
   ] = await Promise.all([
     client.studentAnswerImage.count({ where: { examStudent } }),
     client.questionScore.count({ where: { examStudent } }),
     client.scoreDecision.count({ where: { examStudent } }),
-    client.compoundAnswerScore.count({ where: { examStudent } }),
     client.returnSnapshot.count({ where: { examStudent } }),
   ])
 
@@ -49,7 +46,6 @@ const countGradingDataForStudent = async (
     answerSheetCount +
     questionScoreCount +
     scoreDecisionCount +
-    compoundAnswerScoreCount +
     returnSnapshotCount
 
   return {
@@ -57,7 +53,6 @@ const countGradingDataForStudent = async (
     answerSheetCount,
     questionScoreCount,
     scoreDecisionCount,
-    compoundAnswerScoreCount,
     returnSnapshotCount,
     totalGradingItems,
   }

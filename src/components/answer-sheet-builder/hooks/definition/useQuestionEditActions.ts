@@ -20,17 +20,23 @@ import {
   createDefaultBranchQuestion,
   createDefaultMajorQuestion,
   createDefaultSubQuestion,
-  getCircledNumber,
 } from "../../constants"
 import type { AsbEditorActions } from "../../types"
 import { findBranchQuestion, findSubQuestion } from "./definitionLookup"
+import { definitionReducer } from "./definitionReducer"
 import {
   branchQuestionAttributes,
   majorQuestionAttributes,
   subQuestionAttributes,
 } from "./entityAttributes"
 import { conflictingNeighbour } from "./placementConflict"
-import { DEFAULT_BRANCH_LABELS, presetLabel } from "./questionLabels"
+import {
+  branchRenumbering,
+  DEFAULT_BRANCH_LABELS,
+  defaultSubQuestionLabel,
+  nextBranchLabelIndex,
+  presetLabel,
+} from "./questionLabels"
 
 type QuestionEditActions = Pick<
   AsbEditorActions,
@@ -60,6 +66,23 @@ export function useQuestionEditActions({
   definitionRef,
   edit,
 }: UseQuestionEditActionsOptions): QuestionEditActions {
+  /**
+   * 枝問の並びが変わる編集。大問で通しなら、編集後の木で番号がずれた枝問を続けて振り直す
+   * （元に戻す履歴は1つにまとまる）
+   */
+  const editReorderingBranches = useCallback(
+    (action: AnswerSheetEditAction) => {
+      const renumbering = branchRenumbering(
+        definitionReducer(definitionRef.current, action)
+      )
+      edit(action)
+      if (renumbering) {
+        edit({ type: "RENUMBER_BRANCH_QUESTIONS", payload: renumbering })
+      }
+    },
+    [definitionRef, edit]
+  )
+
   // ---------- 大問 ----------
 
   const addMajorQuestion = useCallback(() => {
@@ -70,7 +93,7 @@ export function useQuestionEditActions({
       payload: {
         majorQuestion: createDefaultMajorQuestion(
           presetLabel(labelPresets?.major, index, String(index + 1)),
-          presetLabel(labelPresets?.sub, 0, getCircledNumber(1))
+          presetLabel(labelPresets?.sub, 0, defaultSubQuestionLabel(0))
         ),
       },
     })
@@ -120,7 +143,11 @@ export function useQuestionEditActions({
         payload: {
           majorQuestionId,
           subQuestion: createDefaultSubQuestion(
-            presetLabel(labelPresets?.sub, index, getCircledNumber(index + 1))
+            presetLabel(
+              labelPresets?.sub,
+              index,
+              defaultSubQuestionLabel(index)
+            )
           ),
         },
       })
@@ -161,41 +188,53 @@ export function useQuestionEditActions({
 
   const deleteSubQuestion = useCallback(
     (subQuestionId: string) =>
-      edit({ type: "DELETE_SUB_QUESTION", payload: { subQuestionId } }),
-    [edit]
+      editReorderingBranches({
+        type: "DELETE_SUB_QUESTION",
+        payload: { subQuestionId },
+      }),
+    [editReorderingBranches]
   )
 
   const reorderSubQuestions = useCallback(
     (majorQuestionId: string, orderedIds: string[]) =>
-      edit({
+      editReorderingBranches({
         type: "REORDER_SUB_QUESTIONS",
         payload: { majorQuestionId, orderedIds },
       }),
-    [edit]
+    [editReorderingBranches]
   )
 
   // ---------- 枝問 ----------
 
   const addBranchQuestion = useCallback(
     (subQuestionId: string) => {
-      const found = findSubQuestion(definitionRef.current, subQuestionId)
+      const definition = definitionRef.current
+      const found = findSubQuestion(definition, subQuestionId)
       if (!found) return
-      const index = found.question.branchQuestions.length
-      edit({
+      const labelIndex = nextBranchLabelIndex(
+        definition.majorQuestions.find((majorQuestion) =>
+          majorQuestion.subQuestions.some(
+            (subQuestion) => subQuestion.id === subQuestionId
+          )
+        ),
+        subQuestionId,
+        definition.labelPresets?.branchScope ?? "subQuestion"
+      )
+      editReorderingBranches({
         type: "ADD_BRANCH_QUESTION",
         payload: {
           subQuestionId,
           branchQuestion: createDefaultBranchQuestion(
             presetLabel(
-              definitionRef.current.labelPresets?.branch,
-              index,
-              DEFAULT_BRANCH_LABELS[index] ?? `(${index + 1})`
+              definition.labelPresets?.branch,
+              labelIndex,
+              DEFAULT_BRANCH_LABELS[labelIndex] ?? `(${labelIndex + 1})`
             )
           ),
         },
       })
     },
-    [definitionRef, edit]
+    [definitionRef, editReorderingBranches]
   )
 
   const updateBranchQuestion = useCallback(
@@ -231,17 +270,20 @@ export function useQuestionEditActions({
 
   const deleteBranchQuestion = useCallback(
     (branchQuestionId: string) =>
-      edit({ type: "DELETE_BRANCH_QUESTION", payload: { branchQuestionId } }),
-    [edit]
+      editReorderingBranches({
+        type: "DELETE_BRANCH_QUESTION",
+        payload: { branchQuestionId },
+      }),
+    [editReorderingBranches]
   )
 
   const reorderBranchQuestions = useCallback(
     (subQuestionId: string, orderedIds: string[]) =>
-      edit({
+      editReorderingBranches({
         type: "REORDER_BRANCH_QUESTIONS",
         payload: { subQuestionId, orderedIds },
       }),
-    [edit]
+    [editReorderingBranches]
   )
 
   return useMemo(

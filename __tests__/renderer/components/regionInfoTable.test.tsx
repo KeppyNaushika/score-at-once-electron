@@ -58,6 +58,7 @@ function cropRegionRow(id: string, label: string): CropRegionRow {
     orderIndex: 0,
     scoringMethod: "points",
     scoreScaleId: null,
+    omrRowsUnordered: false,
     createdAt: TIMESTAMP,
     updatedAt: TIMESTAMP,
     examPage: {
@@ -94,7 +95,7 @@ function RegionTableHarness({ regions }: { regions: CropRegionRow[] }) {
         regions={regions}
         selectedCropRegionId={selectedCropRegionId}
         onSelectCropRegion={setSelectedCropRegionId}
-        getOmrConfig={() => null}
+        getOmrRows={() => []}
         onOmrSave={async () => true}
         onOmrDelete={async () => true}
       />

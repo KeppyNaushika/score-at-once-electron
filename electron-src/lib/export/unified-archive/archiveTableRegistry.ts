@@ -220,19 +220,6 @@ export const ARCHIVE_TABLES: Readonly<Record<string, ArchiveTableSpec>> = {
       required("subtotalId", "Subtotal"),
     ],
   },
-  CompoundAnswer: {
-    role: "owned",
-    owner: ["examPageId"],
-    references: [required("examPageId", "ExamPage")],
-  },
-  CompoundAnswerMember: {
-    role: "owned",
-    owner: ["compoundAnswerId"],
-    references: [
-      required("compoundAnswerId", "CompoundAnswer"),
-      required("cropRegionId", "CropRegion"),
-    ],
-  },
   StudentAnswerImage: {
     role: "owned",
     owner: ["examStudentId"],
@@ -292,15 +279,6 @@ export const ARCHIVE_TABLES: Readonly<Record<string, ArchiveTableSpec>> = {
     references: [
       required("combinationId", "RubricAdviceCombination"),
       required("rubricItemId", "RubricItem"),
-    ],
-  },
-  CompoundAnswerScore: {
-    role: "owned",
-    owner: ["examStudentId"],
-    references: [
-      required("examStudentId", "ExamStudent"),
-      required("compoundAnswerId", "CompoundAnswer"),
-      required("userId", "User"),
     ],
   },
   ScoreDecision: {

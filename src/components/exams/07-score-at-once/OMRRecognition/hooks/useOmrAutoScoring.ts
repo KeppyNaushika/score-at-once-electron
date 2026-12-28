@@ -23,6 +23,7 @@ import {
   buildCellsFromRegions,
   expectedCornersOf,
   pointsMapOf,
+  unorderedRegionIdsOf,
 } from "../utils/omrRecognitionInput"
 import {
   recommendAreaThreshold,
@@ -72,6 +73,8 @@ interface OmrAutoScoringState {
   confidenceThreshold: number
   /** 配点マップ（cropRegionId → points） */
   pointsMap: Record<string, number>
+  /** 順不同の採点領域の id（完答の枠） */
+  unorderedRegionIds: string[]
   /** 分布から算出した推奨areaThreshold（算出不能なら null） */
   recommendedAreaThreshold: number | null
   /** 分布から算出したマークと見なす濃さの下限（消し跡が無ければ null） */
@@ -108,6 +111,7 @@ export function useOmrAutoScoring(examId: string) {
     areaThreshold: DEFAULT_AREA_THRESHOLD,
     confidenceThreshold: DEFAULT_CONFIDENCE_THRESHOLD,
     pointsMap: {},
+    unorderedRegionIds: [],
     recommendedAreaThreshold: null,
     minInkDarkness: null,
     markerFailedSheets: [],
@@ -243,6 +247,7 @@ export function useOmrAutoScoring(examId: string) {
 
       // 7. 配点マップ構築
       const pointsMap = pointsMapOf(page1Regions)
+      const unorderedRegionIds = unorderedRegionIdsOf(page1Regions)
 
       // 隅のマーカーで問題のあった答案を、生徒を名指しで出す
       const studentNameOf = new Map(
@@ -296,6 +301,7 @@ export function useOmrAutoScoring(examId: string) {
           sheetResults: results,
           omrConfigs: configs,
           pointsMap,
+          unorderedRegionIds,
           areaThreshold: initialAreaThreshold,
           confidenceThreshold: initialConfidenceThreshold,
           minInkDarkness,
@@ -309,6 +315,7 @@ export function useOmrAutoScoring(examId: string) {
         scoreEntries,
         summary,
         pointsMap,
+        unorderedRegionIds,
         areaThreshold: initialAreaThreshold,
         confidenceThreshold: initialConfidenceThreshold,
         recommendedAreaThreshold: recommended,
@@ -386,6 +393,7 @@ export function useOmrAutoScoring(examId: string) {
           sheetResults: state.originalSheetResults,
           omrConfigs,
           pointsMap: state.pointsMap,
+          unorderedRegionIds: state.unorderedRegionIds,
           areaThreshold: newThreshold,
           confidenceThreshold: state.confidenceThreshold,
           minInkDarkness,
@@ -403,6 +411,7 @@ export function useOmrAutoScoring(examId: string) {
       omrConfigs,
       state.originalSheetResults,
       state.pointsMap,
+      state.unorderedRegionIds,
       state.confidenceThreshold,
     ]
   )
@@ -416,6 +425,7 @@ export function useOmrAutoScoring(examId: string) {
           sheetResults: state.originalSheetResults,
           omrConfigs,
           pointsMap: state.pointsMap,
+          unorderedRegionIds: state.unorderedRegionIds,
           areaThreshold: state.areaThreshold,
           confidenceThreshold: newThreshold,
           minInkDarkness: state.minInkDarkness,
@@ -432,6 +442,7 @@ export function useOmrAutoScoring(examId: string) {
       omrConfigs,
       state.originalSheetResults,
       state.pointsMap,
+      state.unorderedRegionIds,
       state.areaThreshold,
       state.minInkDarkness,
     ]

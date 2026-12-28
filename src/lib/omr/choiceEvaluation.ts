@@ -26,6 +26,15 @@ interface ChoiceEvaluationInput {
    * 薄いマークを拾えるようにする色しきい値の自動決定と正面から衝突する。
    */
   minInkDarkness: number | null
+  /**
+   * 塗っていないバブルの塗りつぶし率の水準（0-1）。信頼度はここから測る。
+   *
+   * バブルの中に数字を刷った用紙（解答用紙作成で作る用紙など）では、塗っていなくても
+   * 輪郭と数字で2割ほど暗い。0 から測ると、塗っていないバブルが閾値に近く見えて
+   * 全部が低信頼になる。答案群から推定する値（`estimateBlankFillRatio`）で、
+   * 省けば 0（何も刷っていないバブル）
+   */
+  blankFillRatio?: number
 }
 
 interface ChoiceEvaluation {
@@ -75,6 +84,11 @@ export function evaluateChoiceBubbles(
     areaThreshold,
     minInkDarkness,
   } = input
+  // 閾値より上の水準は塗っていないバブルの水準ではない（閾値を手で下げたとき）
+  const blankFillRatio =
+    input.blankFillRatio !== undefined && input.blankFillRatio < areaThreshold
+      ? Math.max(0, input.blankFillRatio)
+      : 0
 
   if (bubbleMeasurements.length === 0) {
     return {
@@ -86,7 +100,11 @@ export function evaluateChoiceBubbles(
     }
   }
 
-  const divisor = Math.max(areaThreshold, MIN_DIVISOR)
+  // 信頼度は「塗っていない水準から閾値まで」を物差しにして測る
+  const divisor = Math.max(areaThreshold - blankFillRatio, MIN_DIVISOR)
+  /** 塗っていない水準から上の塗りつぶし率 */
+  const aboveBlank = (measurement: BubbleMeasurement) =>
+    measurement.fillRatio - blankFillRatio
 
   // 塗りつぶし率が閾値を超えたバブルのうち、消し跡と判断したものを退ける
   const exceeded = bubbleMeasurements.filter(
@@ -113,22 +131,15 @@ export function evaluateChoiceBubbles(
   if (marked.length === 0) {
     // 未回答: 全て低い塗りつぶし率なら高信頼。
     // 消し跡として退けたバブルがあれば閾値超えの値が入るので信頼度は0に落ちる
-    const maxRatio = Math.max(
-      ...bubbleMeasurements.map((measurement) => measurement.fillRatio)
-    )
+    const maxRatio = Math.max(...bubbleMeasurements.map(aboveBlank))
     confidence = 1 - maxRatio / divisor
   } else {
     // 回答あり: マーク済みのうち最も薄いものが濃いほど、
     // 閾値未満のうち最も濃いものが薄いほど高信頼。
     // 塗った数では下げない。複数正解の設問を正しく塗った答案が保留に回らないように。
     // 正解数を超えた塗りは ambiguous（→ double_mark）で、低信頼チェックの対象外
-    const weakestMarkedRatio = Math.min(
-      ...marked.map((measurement) => measurement.fillRatio)
-    )
-    const otherMaxRatio = Math.max(
-      ...belowThreshold.map((measurement) => measurement.fillRatio),
-      0
-    )
+    const weakestMarkedRatio = Math.min(...marked.map(aboveBlank))
+    const otherMaxRatio = Math.max(...belowThreshold.map(aboveBlank), 0)
     confidence = Math.min(
       weakestMarkedRatio / divisor,
       1 - otherMaxRatio / divisor

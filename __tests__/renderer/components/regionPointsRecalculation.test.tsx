@@ -61,6 +61,7 @@ function makeCropRegion(scoringMethod: string): CropRegionRow {
     orderIndex: 0,
     scoringMethod,
     scoreScaleId: null,
+    omrRowsUnordered: false,
     createdAt: FIXED_DATE,
     updatedAt: FIXED_DATE,
     examPage: {
@@ -175,7 +176,7 @@ function renderTable(cropRegion: CropRegionRow) {
         regions={[cropRegion]}
         selectedCropRegionId={null}
         onSelectCropRegion={vi.fn()}
-        getOmrConfig={() => null}
+        getOmrRows={() => []}
         onOmrSave={vi.fn(async () => true)}
         onOmrDelete={vi.fn(async () => true)}
       />

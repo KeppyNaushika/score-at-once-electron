@@ -160,6 +160,7 @@ function questionRegion(id: string): QuestionAnswerRegionRow {
     orderIndex: 0,
     scoringMethod: "points",
     scoreScaleId: null,
+    omrRowsUnordered: false,
     createdAt: TIMESTAMP,
     updatedAt: TIMESTAMP,
     examPage: {

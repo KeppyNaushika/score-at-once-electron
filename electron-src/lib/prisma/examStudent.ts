@@ -123,7 +123,7 @@ export async function addStudentsToExam(examId: string, studentIds: string[]) {
 /**
  * 試験から生徒を削除
  *
- * 答案画像・採点・確定・複合回答・返却スナップショットは ExamStudent の子なので、
+ * 答案画像・採点・確定・返却スナップショットは ExamStudent の子なので、
  * この 1 回の deleteMany が DB の cascade でまとめて消す
  * （手書きで子テーブルを列挙すると、テーブルが増えたときに必ず取りこぼす）。
  *

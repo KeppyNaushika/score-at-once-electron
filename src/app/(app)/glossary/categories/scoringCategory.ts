@@ -91,7 +91,6 @@ export const SCORING_CATEGORY: GlossaryCategory<ScoringTermId> = {
     earnedPoints: [
       column("QuestionScore", "partialScore"),
       column("ScoreDecision", "score"),
-      column("CompoundAnswerScore", "partialScore"),
       column("CourseworkScore", "score"),
       identifier("calculateActualScore", "src/lib/shared/actualScore.ts"),
     ],

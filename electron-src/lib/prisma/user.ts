@@ -13,10 +13,7 @@ import { diffFields, recordAuditLog } from "./auditLog"
 import prisma from "./client"
 import { deleteAfterRecount } from "./deleteAfterRecount"
 import { PUBLIC_USER_OMIT, type PublicUser } from "./publicUser"
-import {
-  SCORED_COMPOUND_ANSWER_SCORE_FILTER,
-  SCORED_QUESTION_SCORE_FILTER,
-} from "./studentAnswer/crud"
+import { SCORED_QUESTION_SCORE_FILTER } from "./studentAnswer/crud"
 
 export const fetchUsers = async (): Promise<PublicUser[]> => {
   try {
@@ -195,7 +192,6 @@ const countUserDeletionCounts = async (
     questionScoreCount,
     drawingAnnotationCount,
     scoreDecisionCount,
-    compoundAnswerScoreCount,
     answerSheetDefinitionCount,
     examMembershipCount,
     cropRegionAssignmentCount,
@@ -206,9 +202,6 @@ const countUserDeletionCounts = async (
     }),
     prisma.drawingAnnotation.count({ where: { questionScore: { userId } } }),
     prisma.scoreDecision.count({ where: { decidedByUserId: userId } }),
-    prisma.compoundAnswerScore.count({
-      where: { userId, ...SCORED_COMPOUND_ANSWER_SCORE_FILTER },
-    }),
     prisma.asbDefinition.count({ where: { userId } }),
     prisma.userExam.count({ where: { userId } }),
     prisma.cropRegionAssignment.count({ where: { userId } }),
@@ -227,10 +220,6 @@ const countUserDeletionCounts = async (
     {
       countedName: DELETION_COUNT_NAME.scoreDecision,
       shownCount: scoreDecisionCount,
-    },
-    {
-      countedName: DELETION_COUNT_NAME.scoredCompoundAnswer,
-      shownCount: compoundAnswerScoreCount,
     },
     {
       countedName: DELETION_COUNT_NAME.answerSheetDefinition,
